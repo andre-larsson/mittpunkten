@@ -357,6 +357,12 @@ if os.path.exists(shapes_path):
             if i in guess[kind]:
                 guess[kind][i] = 'gone'
 
+# Streets that met the railway in another way than today, see 1998-crossings.json.
+cross_path = f'data/years/{YEAR}-crossings.json'
+if os.path.exists(cross_path):
+    cross = json.load(open(cross_path)); then['roads'] = then['roads'] + [{**r, 'from': 'crossings'} for r in cross['roads']]
+    for i in cross['gone']: guess['ways'][i] = 'gone'
+
 path = f'data/years/{YEAR}.json'
 old = json.load(open(path)) if os.path.exists(path) else {}
 decided = old.get('decided', {})                       # id -> 'gone' or 'there', set by a person

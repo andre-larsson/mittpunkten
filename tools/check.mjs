@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { openPack } from '../src/pack.js';
 import { World } from '../src/world.js';
+import { Player } from '../src/player.js';
+import { Gate } from '../src/gates.js';
 
 import { MATERIALS, BAYS } from '../src/looks.js';
 let failed = 0;
@@ -74,6 +76,39 @@ for (const place of [pack.spawn, ...pack.places]) {
 }
 check(closest > R - 0.02, `160 walks into walls: never closer than ${closest.toFixed(2)} m`);
 check(stuck === 0, `${stuck} walks went nowhere`);
+
+// The ground and the bridges: a walker follows a road under the railway, and the track over the road.
+let holes = 0, spans = [];
+for (const key of keys) {
+  const [i, k] = key.split(',').map(Number), t = pack.tile(i, k), n = Math.sqrt(t.ground?.length ?? 0), cx = (i + 0.5) * pack.tileSize, cz = (k + 0.5) * pack.tileSize;
+  if (!Number.isInteger(n) || n < 2 || t.ground.some((h) => Math.abs(h) > 3000)) holes++;
+  for (let q = 0; q < (t.decks?.length ?? 0); q += 7) spans.push([...t.decks.subarray(q, q + 7)].map((v, j) => v / 100 + (j < 4 ? (j % 2 ? cz : cx) : 0)));
+}
+check(holes === 0, `${keys.length} tiles have a ground, ${spans.length} railway bridges stand on it`);
+function walk(points, y0 = null) {                           // steers from point to point at walking pace, and gives the heights on the way
+  const p = Object.assign(Object.create(Player.prototype), { world, bounds: pack.bounds, keys: new Set(['KeyW']), stick: { x: 0, y: 0 }, pitch: 0, stride: 0 }), out = [];
+  p.place({ x: points[0][0], z: points[0][1] }); world.update(p.x, p.z, 300); p.place({ x: p.x, z: p.z }); if (y0 !== null) p.y = y0;
+  for (const [x, z] of points.slice(1)) for (let step = 0; Math.hypot(x - p.x, z - p.z) > 0.6; step++) {
+    if (step > 4000) return { out, stuck: [p.x, p.z] };
+    p.yaw = Math.atan2(p.x - x, p.z - z); p.update(1 / 30); out.push(p.y); if (step % 100 === 0) world.update(p.x, p.z, 300);
+  }
+  return { out };
+}
+if (pack.year) {
+  const under = { 'Trehäradsvägen, main line': [[-150, 596], [-107, 607], [-60, 616]], 'Trehäradsvägen, east': [[50, 636], [98, 642], [150, 628]], Östergatan: [[21, -186.5], [71, -180], [101, -175.5]] };
+  for (const [name, points] of Object.entries(under)) {
+    const { out, stuck } = walk(points), over = Math.min(...spans.filter((s) => Math.hypot((s[0] + s[2]) / 2 - points[1][0], (s[1] + s[3]) / 2 - points[1][1]) < 25).map((s) => Math.min(s[4], s[5])));
+    check(!stuck && over - 0.9 - Math.min(...out) > 2.2 && Math.max(...out.slice(1).map((h, n) => Math.abs(h - out[n]))) < 0.25, `${name}: a walk under the railway, down to ${Math.min(...out).toFixed(1)} m with the track at ${over.toFixed(1)} m${stuck ? `, stuck at ${stuck.map(Math.round)}` : ''}`);
+  }
+  let fell = 0;
+  for (const [ax, az, bx, bz, ya, yb] of spans) { const l = Math.hypot(bx - ax, bz - az), u = [(bx - ax) / l, (bz - az) / l], { out, stuck } = walk([[ax - u[0] * 3, az - u[1] * 3], [bx + u[0] * 3, bz + u[1] * 3]]); if (stuck || Math.min(...out) < Math.min(ya, yb) - 0.8) fell++; }
+  check(fell === 0, `${spans.length} walks along the track over a bridge, ${fell} fell or got stuck`);
+  for (const g of pack.gates) {                              // a closed barrier stops a walker, an open one does not
+    world.update(g.x, g.z, 300); const gate = new Gate(new THREE.Scene(), world, g), t = [g.x - g.dx * 25, g.z - g.dz * 25], side = [-g.dz * g.width / 4, g.dx * g.width / 4], from = [t[0] + side[0], t[1] + side[1]], to = [g.x + g.dx * 25 + side[0], g.z + g.dz * 25 + side[1]];
+    world.gates = [gate]; gate.want = 1; gate.down = 1; gate.update(0, 0); const shut = walk([from, to]).stuck; gate.want = 0; gate.down = 0; gate.update(0, 0); const free = !walk([from, to]).stuck; world.gates = [];
+    check(shut && free, `${g.name}: the barrier ${shut ? 'stops' : 'does NOT stop'} a walker when it is down${free ? '' : ', and also when it is up'}`);
+  }
+}
 
 // The town grid: the review page has its own copy, and every spot must come back to its square.
 const gridPart = (f) => /\/\/ <grid>[\s\S]*?\/\/ <\/grid>/.exec(readFileSync(f, 'utf8'))?.[0];

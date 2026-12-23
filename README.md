@@ -84,6 +84,11 @@ The laser reader is `tools/laser.mjs`.
 - `data/years/1998-laser.json` is a list, made by eye, of buildings that the other
   years speak against. `guess.py` puts them on the list of things to check.
 
+- `tools/terrain.py` turns the ground heights into the ground of 1998. Two cuttings that
+  were dug later are filled, and the ramp at the east end of the station tunnel gets its
+  old course: `data/years/1998-crossings.json` says where and why. Out:
+  `1998-ground.gz`. Outside the centre the ground just levels out, which is invented.
+
 What is a guess in there: the height of trees in 1998 (2018 less some growth), all of
 the felled trees' heights, gravel against asphalt, and bushes (they are from 2018).
 Buildings that are gone today have no measured height.
@@ -108,6 +113,7 @@ on the pin. `http://localhost:5198/#comment-3` opens at a comment.
 | P | coarse or fine pixels |
 | F | fast travel |
 | N | walk through walls |
+| B | lower or raise the barriers at the level crossings |
 | H | hide or show the readout |
 | R | back to the start |
 
@@ -130,9 +136,22 @@ the station, facing east.
 The ground plane is x east and z south, in metres from the station. It is a
 local projection, not SWEREF 99 TM.
 
-The ground is painted in a fixed order with no depth test (fields, then areas,
-then roads and rails), so flat layers cannot flicker. Only things that stand up
-use the depth buffer.
+Fields, areas and roads are flat paint. For each tile near the player the game paints
+them in a fixed order into one picture, seen from above, and lays that picture over
+the hills of the tile (`src/ground.js`). So flat layers cannot flicker, and a road
+follows the ground without any work.
+
+### Where roads meet the railway
+
+`tools/build-map.mjs` follows every track. Where the ground drops away under it, it
+puts a bridge: a deck, and the walls that carry it. The underpasses are simply the
+measured ground. Who walks under a bridge stays below, who follows the track walks
+over it (`floor` in `src/world.js`). Too steep a bank stops the player.
+
+Norregatan and Smålandsvägen crossed the track on the level in 1998. Their barriers
+are moving things (`src/gates.js`); B lowers and raises them. Norregatan had drop
+barriers in the railway's handbook of 1959; that Smålandsvägen had any, and what
+both looked like in 1998, is a guess.
 
 ## The 1998 layer
 
@@ -250,6 +269,9 @@ to four bytes:
 | `walls` | Int16 × 4 | collision walls: x, z, x, z |
 | `streets` | Int16 × 5 | pieces of named streets: x, z, x, z, index into `names` |
 | `plants` | Int16 × 5 each | x and z from the middle of the tile, height and radius in cm, then 0 for a tree and 1 for a bush. Only where there are any |
+| `ground` | Int16, n × n | heights in cm over the station, row by row from the north-west; n is 11, 21, 51 or 101 |
+| `decks` | Int16 × 7 each | railway bridges: both ends (x, z, x, z), the height at each, half the width |
+| `under` | Int16 × 5 each | walls that only stop who is under a bridge: x, z, x, z, and the height they reach |
 | `cover` | 200 × 200 bytes | what each square metre of ground is, row by row from the north-west. The colours are `cover` in the head of the pack. Only where it is mapped, and then there is no `area` |
 
 ## What is real and what is not
@@ -281,8 +303,10 @@ to four bytes:
 
 ## Known gaps
 
-- The world is flat. Underpasses and bridges are drawn on the ground, so a road
-  that goes under the railway crosses it on the level.
+- Outside the centre there are no measured heights: Harjagersvägen, Ellingevägen,
+  Trollenäsvägen and Östra vägen still cross the railway on the level.
+- The station tunnel is closed. Only its east end can be seen.
+- The little streams, and the platforms, are only as high as the measured ground.
 - Hedges, walls and fences block the way. Gates are not open. Use N if stuck.
 - Disused and abandoned tracks are left out.
 - Trees only in the centre. No street furniture, no interiors, no sound.

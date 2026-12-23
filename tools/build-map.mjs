@@ -10,6 +10,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import earcut from 'earcut';
 import * as G from './geo.mjs';
 import * as S from './style.mjs';
+import { heightIn } from '../src/ground.js';
 
 const TILE = 200;                                           // metres
 const ORIGIN = { lat: 55.8377321, lon: 13.3051287 };        // the station, as the map has it
@@ -37,6 +38,14 @@ if (layer) for (const f of readdirSync('data/years').filter((n) => n.startsWith(
 const covered = (t) => covers.some((c) => t.i * TILE >= c.x && t.k * TILE >= c.z && (t.i + 1) * TILE <= c.x + c.width && (t.k + 1) * TILE <= c.z + c.height);
 // What each building was used for and about when it was built, from tools/facades.py.
 const useFile = `data/years/${YEAR}-uses.json`, uses = existsSync(useFile) ? JSON.parse(readFileSync(useFile)).uses : {};
+// The ground, from tools/terrain.py: heights over the station in cm, every 2 m in the middle of town and every 20 m around it.
+const groundFile = `data/years/${YEAR}-ground.gz`, relief = existsSync(groundFile) ? readRelief(gunzipSync(readFileSync(groundFile))) : null;
+function readRelief(all) {
+  const cut = all.indexOf(10), head = JSON.parse(all.subarray(0, cut)); let o = cut + 1;
+  const grid = (reach, step) => { const n = 2 * reach / step + 1, cm = new Int16Array(n * n); for (let k = 0; k < n; k++) for (let i = 0, h = 0; i < n; i++, o += 2) cm[k * n + i] = h += all.readInt16LE(o); return { reach, step, n, cm }; };
+  return { near: grid(head.reach, head.step), far: grid(head.far, head.wide) };
+}
+const crossFile = `data/years/${YEAR}-crossings.json`, crossings = layer && existsSync(crossFile) ? JSON.parse(readFileSync(crossFile)) : { hidden: [], barriers: [] };
 const plantFile = `data/years/${YEAR}-trees.json`, plants = layer && existsSync(plantFile) ? JSON.parse(readFileSync(plantFile)) : { trees: [], bushes: [] };
 // Things that stood then with another outline or another course than today.
 const shapes = new Map(Object.entries(layer?.shapes ?? {}).filter(([id]) => !gone.has(id)));
@@ -53,9 +62,31 @@ const tiles = new Map();
 function tileAt(p) {
   const i = Math.floor(p[0] / TILE), k = Math.floor(p[1] / TILE), key = `${i},${k}`;
   let t = tiles.get(key);
-  if (!t) tiles.set(key, t = { i, k, area: [], line: [], solid: { pos: [], col: [] }, wall: { pos: [], col: [], spot: [], size: [], kind: [], extra: [] }, walls: [], streets: [], names: [], plants: [] });
+  if (!t) tiles.set(key, t = { i, k, area: [], line: [], solid: { pos: [], col: [] }, wall: { pos: [], col: [], spot: [], size: [], kind: [], extra: [] }, walls: [], streets: [], names: [], plants: [], decks: [], under: [] });
   return t;
 }
+
+// The heights of one tile, on the coarsest grid that keeps the shape of the ground.
+const grids = new Map();
+function gridOf(i, k) {
+  const id = `${i},${k}`; if (grids.has(id)) return grids.get(id);
+  const x0 = i * TILE, z0 = k * TILE, take = ({ reach, step, n, cm }, by) => {
+    const m = TILE / by + 1, out = new Int16Array(m * m), at = (v) => Math.max(0, Math.min(n - 1, (v + reach) / step));
+    for (let b = 0; b < m; b++) for (let a = 0; a < m; a++) out[b * m + a] = cm[at(z0 + b * by) * n + at(x0 + a * by)];
+    return { n: m, cm: out };
+  };
+  let g = { n: 2, cm: new Int16Array(4) };
+  if (relief && x0 >= -relief.near.reach && x0 + TILE <= relief.near.reach && z0 >= -relief.near.reach && z0 + TILE <= relief.near.reach) {
+    const fine = take(relief.near, 2);
+    for (const by of [20, 10, 4, 2]) {
+      g = by === 2 ? fine : take(relief.near, by); if (by === 2) break;
+      const off = []; for (let b = 0; b < fine.n; b++) for (let a = 0; a < fine.n; a++) off.push(Math.abs(heightIn(g.cm, g.n, a / (fine.n - 1), b / (fine.n - 1)) - fine.cm[b * fine.n + a]));
+      off.sort((p, q) => p - q); if (off[Math.floor(off.length * 0.99)] <= 20 && off.at(-1) <= 70) break;
+    }
+  } else if (relief) g = take(relief.far, 20);
+  grids.set(id, g); return g;
+}
+function groundAt([x, z]) { const i = Math.floor(x / TILE), k = Math.floor(z / TILE), g = gridOf(i, k); return heightIn(g.cm, g.n, x / TILE - i, z / TILE - k) / 100; }
 
 // ---------------------------------------------------------------- shapes from the map
 
@@ -127,18 +158,24 @@ function addArea(poly, colour, order) {
   count.areas++;
 }
 
-// A line on the ground. Each piece goes to the tile under its middle.
+// Paint on the ground, cut at the tile edges: every tile gets a picture of its own ground.
+function lay(poly, order, colour) {
+  const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]);
+  for (let i = Math.floor(Math.min(...xs) / TILE); i <= Math.floor(Math.max(...xs) / TILE); i++) for (let k = Math.floor(Math.min(...zs) / TILE); k <= Math.floor(Math.max(...zs) / TILE); k++) {
+    const cut = G.clipToRect(poly, i * TILE, k * TILE, (i + 1) * TILE, (k + 1) * TILE), tris = [];
+    for (let j = 1; j < cut.length - 1; j++) tris.push([cut[0], cut[j], cut[j + 1]]);
+    if (tris.length) tileAt([(i + 0.5) * TILE, (k + 0.5) * TILE]).line.push({ order, colour, tris });
+  }
+}
+
+// A line on the ground.
 function addStrip(points, { width, colour, order }, caps = true) {
   if (points.length < 2) return;
   const p = G.subdivide(points, 60), { left, right } = G.offsetLine(p, width);
-  for (let i = 0; i < p.length - 1; i++) {
-    tileAt(G.mid(p[i], p[i + 1])).line.push({ order, colour, tris: [[left[i], right[i], right[i + 1]], [left[i], right[i + 1], left[i + 1]]] });
-  }
+  for (let i = 0; i < p.length - 1; i++) lay([left[i], right[i], right[i + 1], left[i + 1]], order, colour);
   if (caps && width >= 1) {
     for (const end of [p[0], p.at(-1)]) {
-      const d = G.disc(end, width / 2), tris = [];
-      for (let j = 1; j < d.length - 1; j++) tris.push([d[0], d[j], d[j + 1]]);
-      tileAt(end).line.push({ order: order - 0.02, colour, tris });      // under the roads, so that two surfaces meet in a straight line
+      lay(G.disc(end, width / 2), order - 0.02, colour);                 // under the roads, so that two surfaces meet in a straight line
     }
   }
 }
@@ -147,13 +184,14 @@ function addStrip(points, { width, colour, order }, caps = true) {
 
 // One flat face of a solid. `towards` is a direction that the face must look
 // in, so that the order of the corners never has to be thought about.
+let lift = 0;                                                // how high over the station the floor is of what is being built
 function face(t, v, cols, towards) {
   const a = v[0], b = v[1], c = v[2];
   let n = unit([(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])]);
   if (n[0] * towards[0] + n[1] * towards[1] + n[2] * towards[2] < 0) { v = v.slice().reverse(); cols = cols.slice().reverse(); n = n.map((x) => -x); }
   const shade = shadeOf(n);
   for (let j = 1; j < v.length - 1; j++) {
-    for (const q of [0, j, j + 1]) { t.solid.pos.push(v[q][0], v[q][1], v[q][2]); t.solid.col.push(cols[q][0] * shade, cols[q][1] * shade, cols[q][2] * shade); }
+    for (const q of [0, j, j + 1]) { t.solid.pos.push(v[q][0], v[q][1] + lift, v[q][2]); t.solid.col.push(cols[q][0] * shade, cols[q][1] * shade, cols[q][2] * shade); }
   }
 }
 
@@ -214,25 +252,39 @@ function families(houses) {
   for (const h of houses) h.family = size.get(root(h)) >= 3 ? root(h).n : h.n;
 }
 
+// The height of the floor: that of the pavement along the door and the street. If the ground rises a lot behind the house, a bit higher.
+function floorOf(ring, faces) {
+  const out = (e) => G.subdivide([e.a, e.b], 3).slice(0, -1).map((p) => groundAt([p[0] + e.out[0] * 1.2, p[1] + e.out[1] * 1.2])), middle = (l) => l.sort((p, q) => p - q)[Math.floor(l.length / 2)];
+  const all = G.subdivide([...ring, ring[0]], 4).map(groundAt).sort((p, q) => p - q), front = faces.filter((e) => e.role === 'front'), street = faces.filter((e) => e.role === 'front' || e.role === 'street');
+  if (!front.length) return middle(all);
+  return Math.max((middle(street.flatMap(out)) + middle(front.flatMap(out))) / 2, all[Math.floor(all.length * 0.8)] - 1.4);
+}
+
 // One wall from the ground to `top`, which can differ from one end to the other and have a point in between (the ridge).
 // The even part gets its bays and storeys up to the eaves at H, the gable above it is divided on its own.
 function facadeWall(t, a, b, H, top, ridge, f, role, above = 0) {
   const l = G.dist(a, b); if (l < 0.02) return;
-  const ya = top(a), yb = top(b), ym = ridge ? top(ridge) : 0, low = Math.min(ya, yb), L = S.wallLayout(f, l, H, role), out = [b[1] - a[1], 0, a[0] - b[0]], light = shadeOf(out);
+  const ya = top(a), yb = top(b), ym = ridge ? top(ridge) : 0, low = Math.min(ya, yb), out = [b[1] - a[1], 0, a[0] - b[0]], light = shadeOf(out);
+  // On a slope every wall towards a street starts from its own pavement, as shopfronts do.
+  const kerb = [0.2, 0.5, 0.8].map((u) => groundAt([a[0] + (b[0] - a[0]) * u + out[0] / l, a[1] + (b[1] - a[1]) * u + out[2] / l]) - lift).sort((p, q) => p - q)[1];
+  const base = (role === 'front' || role === 'street') && Math.abs(kerb) > 0.2 && l > 2.5 && H > 2.8 ? Math.max(-2, Math.min(0.8, kerb)) : 0, L = S.wallLayout(f, l, H - base, role);
   const add = (corners, look, v) => {
     const w = t.wall, n = corners.length;
     for (let j = 1; j < n - 1; j++) for (const q of [0, j, j + 1]) {
-      const [along, y] = corners[q], p = [a[0] + (b[0] - a[0]) * along, a[1] + (b[1] - a[1]) * along], c = y < 0.01 ? 0.8 : 1;
-      w.pos.push(p[0], y, p[1]); w.col.push(...f.wallCol.map((x) => x * light * c)); w.spot.push(along * look.bays, v(y)); w.size.push(...look.size); w.kind.push(...look.kind, light * 255); w.extra.push(...look.extra);
+      const [along, y] = corners[q], p = [a[0] + (b[0] - a[0]) * along, a[1] + (b[1] - a[1]) * along], c = y < base + 0.01 ? 0.8 : 1;
+      w.pos.push(p[0], y + lift, p[1]); w.col.push(...f.wallCol.map((x) => x * light * c)); w.spot.push(along * look.bays, v(y)); w.size.push(...look.size); w.kind.push(...look.kind, light * 255); w.extra.push(...look.extra);
     }
   };
-  const v = (y) => (y - L.plinth) / L.storey + 1, gabled = Math.max(ya, yb, ym) > low + 0.02;
-  const first = above > 0 ? Math.max(1, Math.ceil((above - L.plinth) / L.storey - 0.1)) : 99, W = first < L.size[2] ? S.wallLayout(f, l, H, 'side') : null;      // the first storey with windows over a lower part
+  const v = (y) => (y - base - L.plinth) / L.storey + 1, gabled = Math.max(ya, yb, ym) > low + 0.02;
+  const first = above > 0 ? Math.max(1, Math.ceil((above - base - L.plinth) / L.storey - 0.1)) : 99, W = first < L.size[2] ? S.wallLayout(f, l, H - base, 'side') : null;      // the first storey with windows over a lower part
+  // Where the ground falls away from the floor, the plinth goes down to it.
+  const deep = Math.min(groundAt(a), groundAt(b), groundAt(G.mid(a, b))) - lift - 0.12;
+  if (deep < base) add([[1, deep], [0, deep], [0, base], [1, base]], { ...L, kind: [L.kind[0] | 16, 0, 0], extra: [0, 0, 0, L.extra[3]] }, (y) => (y - deep) / (base - deep) * 0.8 + 0.05);
   if (gabled) L.kind[0] += 16;                               // no line under the eaves where the wall goes on
   if (W) {
-    const cut = L.plinth + first * L.storey; if (gabled) W.kind[0] += 16;
-    add([[1, 0], [0, 0], [0, cut], [1, cut]], { ...L, kind: [L.kind[0] | 16, 0, 0] }, v); add([[1, cut], [0, cut], [0, low], [1, low]], W, v);
-  } else add([[1, 0], [0, 0], [0, low], [1, low]], L, v);
+    const cut = base + L.plinth + first * L.storey; if (gabled) W.kind[0] += 16;
+    add([[1, base], [0, base], [0, cut], [1, cut]], { ...L, kind: [L.kind[0] | 16, 0, 0] }, v); add([[1, cut], [0, cut], [0, low], [1, low]], W, v);
+  } else add([[1, base], [0, base], [0, low], [1, low]], L, v);
   if (gabled) {
     const g = S.gableLayout(f, l, Math.max(ya, yb, ym) - low, ridge ? role : 'blind'), up = [[1, low], [0, low]];
     if (ya > low + 0.01) up.push([0, ya]); if (ridge) up.push([G.dist(a, ridge) / l, ym]); if (yb > low + 0.01) up.push([1, yb]);
@@ -312,8 +364,10 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
     lid(t, { outer, holes: [] }, H, s.roofCol); lid(t, { outer, holes: [] }, H - 0.4, dark(s.wallCol, 0.6), DOWN);
     return;
   }
+  lift = floorOf(outer, []);
   const f = S.facade(e.tags, e.id, area, laser ? Math.max(...laser.parts.map((p) => p.wall)) : H, known, house.family), faces = sides(house);
   if (faces.some((e) => e.role === 'front')) count.doors++;
+  lift = floorOf(outer, faces);
   if (laser) {
     // Its parts have the outline they were measured with, so each goes to the tile of the whole building.
     for (const ring of [outer, ...holes]) for (const [a, b] of edges(ring)) collide(a, b);
@@ -352,15 +406,15 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
 }
 
 function addBarrier(points, { width, height, colour }) {
-  const p = G.subdivide(points, 40), { left, right } = G.offsetLine(p, width), top = dark(colour, 1.1);
+  const dense = G.subdivide(points, 3), p = relief ? bends(dense, dense.map(groundAt), 0.1, 40).map((i) => dense[i]) : G.subdivide(points, 40), { left, right } = G.offsetLine(p, width), top = dark(colour, 1.1), hs = p.map(groundAt), up = (q, n, y) => at(q, hs[n] + y), low = -0.25;
   for (let i = 0; i < p.length - 1; i++) {
     const t = tileAt(G.mid(p[i], p[i + 1]));
-    wall(t, left[i + 1], left[i], 0, height, colour); wall(t, right[i], right[i + 1], 0, height, colour);
-    face(t, [at(left[i], height), at(right[i], height), at(right[i + 1], height), at(left[i + 1], height)], Array(4).fill(top), UP);
+    for (const [q, n, r, m] of [[left[i + 1], i + 1, left[i], i], [right[i], i, right[i + 1], i + 1]]) face(t, [up(q, n, low), up(r, m, low), up(r, m, height), up(q, n, height)], [dark(colour), dark(colour), colour, colour], [r[1] - q[1], 0, q[0] - r[0]]);
+    face(t, [up(left[i], i, height), up(right[i], i, height), up(right[i + 1], i + 1, height), up(left[i + 1], i + 1, height)], Array(4).fill(top), UP);
     if (width >= 0.5) { collide(left[i], left[i + 1]); collide(right[i], right[i + 1]); } else collide(p[i], p[i + 1]);
   }
   for (const [i, j] of [[0, 1], [p.length - 1, p.length - 2]]) {
-    face(tileAt(p[i]), [at(left[i], 0), at(right[i], 0), at(right[i], height), at(left[i], height)], [dark(colour), dark(colour), colour, colour], [p[i][0] - p[j][0], 0, p[i][1] - p[j][1]]);
+    face(tileAt(p[i]), [up(left[i], i, low), up(right[i], i, low), up(right[i], i, height), up(left[i], i, height)], [dark(colour), dark(colour), colour, colour], [p[i][0] - p[j][0], 0, p[i][1] - p[j][1]]);
   }
   count.barriers++;
 }
@@ -389,6 +443,12 @@ function stretches(id, line) {
 
 // ---------------------------------------------------------------- read the map
 
+const toEdge = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - a[0] - dx * u, p[1] - a[1] - dz * u); };
+function nameStreet(line, name) {
+  const p = G.subdivide(line, 60);
+  for (let i = 0; i < p.length - 1; i++) { const t = tileAt(G.mid(p[i], p[i + 1])); if (!t.names.includes(name)) t.names.push(name); t.streets.push([p[i], p[i + 1], t.names.indexOf(name)]); }
+}
+const tracks = [];                                           // laid when all the roads are known
 const roadPoints = [];                                       // places where a person can stand
 for (const e of raw.elements) {
   const tags = e.tags || {};
@@ -415,26 +475,16 @@ for (const e of raw.elements) {
     if (!there) continue;
     if (shapes.has(key(e))) count.reshaped++;
     for (const piece of shapes.has(key(e)) ? [shapes.get(key(e)).line] : stretches(key(e), line)) {
-      for (const s of strips) addStrip(piece, s);
+      if (!crossings.hidden.includes(key(e))) for (const s of strips) addStrip(piece, s);
       if (!tags.tunnel) addStreet(tags.highway, piece);
       if (!tags.tunnel) for (const p of piece) roadPoints.push(p);
-      if (tags.name) {
-        const p = G.subdivide(piece, 60);
-        for (let i = 0; i < p.length - 1; i++) {
-          const t = tileAt(G.mid(p[i], p[i + 1]));
-          if (!t.names.includes(tags.name)) t.names.push(tags.name);
-          t.streets.push([p[i], p[i + 1], t.names.indexOf(tags.name)]);
-        }
-      }
+      if (tags.name) nameStreet(piece, tags.name);
     }
     count.roads++;
   } else if (tags.railway === 'rail' && !tags.tunnel) {
     features.ways.push({ id: key(e), kind: 'rail', width: S.RAIL.ballast.width, line: r2(line) });
     if (!there) continue;
-    addStrip(line, S.RAIL.ballast, false);
-    const side = G.offsetLine(line, S.RAIL.gauge);
-    addStrip(side.left, S.RAIL.rail, false); addStrip(side.right, S.RAIL.rail, false);
-    count.rails++;
+    tracks.push(line); count.rails++;
   } else if (tags.railway === 'platform' || tags.public_transport === 'platform') {
     addStrip(line, { width: 3, colour: [140, 138, 132], order: 7 });
   } else if (S.WATERWAY[tags.waterway] && !tags.tunnel) {
@@ -446,7 +496,7 @@ for (const e of raw.elements) {
 }
 
 for (const r of layer?.roads ?? []) {                         // roads of that year that are not in the map of today
-  for (const piece of stretches(r.id, r.line)) { addStreet(r.kind, piece); for (const s of S.roadStyle({ highway: r.kind }) ?? []) addStrip(piece, s); }
+  for (const piece of stretches(r.id, r.line)) { addStreet(r.kind, piece); if (r.name) nameStreet(piece, r.name); for (const s of S.roadStyle({ highway: r.kind }) ?? []) addStrip(piece, s); }
   roadPoints.push(...r.line); count.roadsBack++;
 }
 for (const b of layer?.added ?? []) {
@@ -455,15 +505,118 @@ for (const b of layer?.added ?? []) {
 }
 families(standing);
 for (const f of raise) f();
+lift = 0;
+
+// ---------------------------------------------------------------- the railway and its bridges
+
+// Tracks come in pieces. Joined, a bridge is never cut in two.
+function joined(lines) {
+  const left = lines.slice(), out = [], same = (p, q) => G.dist(p, q) < 0.05;
+  while (left.length) {
+    let l = left.pop();
+    for (let grew = true; grew;) { grew = false; for (let n = 0; n < left.length; n++) { const o = left[n]; if (same(o[0], l.at(-1))) l = l.concat(o.slice(1)); else if (same(o.at(-1), l[0])) l = o.slice(0, -1).concat(l); else continue; left.splice(n, 1); grew = true; break; } }
+    out.push(l);
+  }
+  return out;
+}
+const DECK = { thick: 0.9, colour: [118, 114, 106], side: [128, 126, 120], under: [70, 68, 66], wall: [122, 120, 114], half: 2.5 };
+const roadsNear = (p, reach) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [s, e, half] of roadCells.get(cellOf(p[0] + a * 20, p[1] + b * 20)) ?? []) if (toEdge(p, s, e) < half + reach) return true; return false; };
+count.bridges = 0; const bridges = [], decks = [];
+function layTrack(line) {
+  // Every metre of the track: the ground, and the height it would have without the dips under it.
+  const p = G.subdivide(line, 1), g = p.map(groundAt), n = p.length, step = p.map((q, i) => (i ? G.dist(q, p[i - 1]) : 0)), y = g.slice(), dip = new Uint8Array(n);
+  const up = g.map((h, i) => { let a = h, b = h; for (let d = 0, j = i; j > 0 && d < 35; j--) { d += step[j]; a = Math.max(a, g[j - 1]); } for (let d = 0, j = i; j < n - 1 && d < 35; j++) { d += step[j + 1]; b = Math.max(b, g[j + 1]); } return Math.min(a, b); });
+  for (let i = 0; i < n; i++) if (up[i] - g[i] > 0.9) {
+    let e = i; while (e + 1 < n && up[e + 1] - g[e + 1] > 0.9) e++;
+    const a = Math.max(0, i - 2), b = Math.min(n - 1, e + 2), ya = g[a], yb = g[b], long = b - a;
+    for (let j = a; j <= b; j++) { y[j] = ya + (yb - ya) * (j - a) / (b - a || 1); dip[j] = long >= 10 ? 1 : 0; }
+    if (long >= 10) decks.push({ a: p[a], b: p[b], ya, yb });
+    i = b;
+  }
+  // Ballast on the ground where there is no bridge, and the two rails.
+  let run = []; const flush = () => { if (run.length > 1) addStrip(thin(run), S.RAIL.ballast, false); run = []; };
+  p.forEach((q, i) => { if (dip[i] && dip[i - 1] && dip[i + 1]) flush(); else run.push(q); }); flush();
+  const flush2 = p.map((c, i) => roadsNear(c, 0.5) && !dip[i]), keep = bends(p, y.map((h, i) => h - (flush2[i] ? 0.13 : 0)), 0.05, 40), q = keep.map((i) => p[i]);
+  for (const s of Object.values(G.offsetLine(q, S.RAIL.gauge))) for (let j = 0; j < s.length - 1; j++) {
+    const t = tileAt(G.mid(s[j], s[j + 1])), h = (m) => y[keep[m]] + (flush2[keep[m]] ? 0.03 : 0.16), l = G.dist(s[j], s[j + 1]) || 1, nx = -(s[j + 1][1] - s[j][1]) / l * 0.05, nz = (s[j + 1][0] - s[j][0]) / l * 0.05;
+    const c = (m, w, d) => at([s[m][0] + nx * w, s[m][1] + nz * w], h(m) - d);
+    face(t, [c(j, -1, 0), c(j, 1, 0), c(j + 1, 1, 0), c(j + 1, -1, 0)], Array(4).fill([132, 126, 120]), UP);
+    for (const w of [-1, 1]) face(t, [c(j, w, 0.2), c(j + 1, w, 0.2), c(j + 1, w, 0), c(j, w, 0)], Array(4).fill([70, 58, 50]), [nx * w, 0, nz * w]);
+  }
+}
+// The points of a line on the ground that matter: where it bends, sideways or up and down, by more than `off` metres.
+function bends(p, y, off, most) {
+  const keep = [0];
+  for (let a = 0; a < p.length - 1;) {
+    let e = a + 1;
+    for (let b = a + 2, d = G.dist(p[a], p[a + 1]); b < p.length; b++) {
+      d += G.dist(p[b - 1], p[b]); if (d > most) break; let fits = true;
+      for (let j = a + 1; j < b && fits; j++) { const l = G.dist(p[a], p[b]) || 1, u = ((p[j][0] - p[a][0]) * (p[b][0] - p[a][0]) + (p[j][1] - p[a][1]) * (p[b][1] - p[a][1])) / (l * l), q = [p[a][0] + (p[b][0] - p[a][0]) * u, p[a][1] + (p[b][1] - p[a][1]) * u]; fits = Math.abs(y[a] + (y[b] - y[a]) * u - y[j]) < off && G.dist(q, p[j]) < 0.04; }
+      if (!fits) break; e = b;
+    }
+    keep.push(a = e);
+  }
+  return keep;
+}
+const thin = (l) => l.filter((p, i) => !i || i === l.length - 1 || i % 8 === 0);
+
+// One bridge for one track, from a to b: the deck, a beam along each side, and the walls that carry it.
+function addDeck({ a, b, ya, yb }, beams = [-1, 1]) {
+  const t = tileAt(G.mid(a, b)), l = G.dist(a, b), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], v = [-u[1], u[0]], w = DECK.half; count.bridges++;
+  const spot = (s, o) => [a[0] + u[0] * s + v[0] * o, a[1] + u[1] * s + v[1] * o], y = (s) => ya + (yb - ya) * s / l, box = (s, o, d) => at(spot(s, o), y(s) + d);
+  const flat = (o0, o1, d, c, way) => face(t, [box(0, o0, d), box(l, o0, d), box(l, o1, d), box(0, o1, d)], Array(4).fill(c), way);
+  const tall = (o, d0, d1, c, sign) => face(t, [box(0, o, d0), box(l, o, d0), box(l, o, d1), box(0, o, d1)], Array(4).fill(c), [v[0] * sign, 0, v[1] * sign]);
+  flat(-w, w, 0, DECK.colour, UP); flat(-w, w, -DECK.thick, DECK.under, DOWN);
+  for (const s of beams) { tall(s * w, -DECK.thick, 0.35, DECK.side, s); tall(s * (w - 0.3), 0, 0.35, DECK.side, -s); flat(s * w, s * (w - 0.3), 0.35, DECK.side, UP); }
+  let floor = Infinity; for (let s = 0; s <= l; s++) floor = Math.min(floor, groundAt(spot(s, 0)));
+  const feet = [];
+  for (const end of [0, 1]) {                                // the wall stands where the ground has come down to the road
+    const foot = [-w, w].map((o) => { for (let s = 0; s < l * 0.45; s += 0.25) { const q = end ? l - s : s; if (groundAt(spot(q, o)) < floor + 0.7) return q; } return end ? l * 0.9 : l * 0.1; });
+    const p = spot(foot[0], -w), q = spot(foot[1], w), sign = end ? -1 : 1;
+    face(t, [at(p, floor - 0.5), at(q, floor - 0.5), at(q, y(foot[1]) - DECK.thick), at(p, y(foot[0]) - DECK.thick)], [dark(DECK.wall), dark(DECK.wall), DECK.wall, DECK.wall], [u[0] * sign, 0, u[1] * sign]);
+    t.under.push([p, q, Math.min(ya, yb) - 1.5]); feet.push([p, q, y(foot[0]), y(foot[1])]);
+  }
+  t.decks.push([a, b, ya, yb, w]); bridges.push({ at: G.mid(a, b), clear: Math.min(ya, yb) - DECK.thick - floor });
+  return { a, b, ya, yb, u, v, floor, feet, w };
+}
+
+// Bridges side by side, with the openings between them closed.
+function addCover(list) {
+  const u = [list[0].b[0] - list[0].a[0], list[0].b[1] - list[0].a[1]], l = Math.hypot(...u), v = [-u[1] / l, u[0] / l], off = (d) => d.a[0] * v[0] + d.a[1] * v[1];
+  for (const d of list) if ((d.b[0] - d.a[0]) * u[0] + (d.b[1] - d.a[1]) * u[1] < 0) [d.a, d.b, d.ya, d.yb] = [d.b, d.a, d.yb, d.ya];
+  const row = list.sort((p, q) => off(p) - off(q)).map((d, n) => addDeck(d, [...(n ? [] : [-1]), ...(n === list.length - 1 ? [1] : [])]));
+  for (let n = 0; n < row.length - 1; n++) {
+    const p = row[n], q = row[n + 1], t = tileAt(G.mid(p.a, p.b)), edge = (d, s, end) => { const c = end ? d.b : d.a; return [c[0] + d.v[0] * d.w * s, c[1] + d.v[1] * d.w * s]; };
+    const top = [[edge(p, 1, 0), p.ya], [edge(p, 1, 1), p.yb], [edge(q, -1, 1), q.yb], [edge(q, -1, 0), q.ya]];
+    if ((top[3][0][0] - top[0][0][0]) * v[0] + (top[3][0][1] - top[0][0][1]) * v[1] < 0.05) continue;                          // these two touch
+    face(t, top.map(([c, y]) => at(c, y)), Array(4).fill(DECK.colour), UP); face(t, top.map(([c, y]) => at(c, y - DECK.thick)), Array(4).fill(DECK.under), DOWN);
+    for (const end of [0, 1]) { const [, a, , ya] = p.feet[end], [b, , yb] = q.feet[end], low = Math.min(p.floor, q.floor) - 0.5, s = end ? -1 : 1; face(t, [at(a, low), at(b, low), at(b, yb - DECK.thick), at(a, ya - DECK.thick)], [dark(DECK.wall), dark(DECK.wall), DECK.wall, DECK.wall], [u[0] * s, 0, u[1] * s]); t.under.push([a, b, Math.min(ya, yb) - 1.5]); }
+    t.decks.push([G.mid(p.a, q.a), G.mid(p.b, q.b), (p.ya + q.ya) / 2, (p.yb + q.yb) / 2, G.dist(p.a, q.a) / 2]);
+  }
+}
+
+// The mouth of a tunnel that nobody can enter yet: a concrete frame around the dark.
+for (const { at: spot, facing: f, width, height, floor } of crossings.portals ?? []) {
+  const t = tileAt(spot), side = [-f[1], f[0]], top = groundAt([spot[0] - f[0] * 3, spot[1] - f[1] * 3]) + 0.5, p = (o, y, d = 0) => at([spot[0] + side[0] * o + f[0] * d, spot[1] + side[1] * o + f[1] * d], y), look = [f[0], 0, f[1]];
+  const sheet = (a, b, y0, y1, c, d) => face(t, [p(a, y0, d), p(b, y0, d), p(b, y1, d), p(a, y1, d)], [dark(c), dark(c), c, c], look), w = width / 2, out = w + 3.5;
+  sheet(-out, -w, floor - 0.6, top, DECK.wall, 0); sheet(w, out, floor - 0.6, top, DECK.wall, 0); sheet(-w, w, floor + height, top, DECK.side, 0); sheet(-w, w, floor - 0.6, floor + height, [16, 17, 19], 0);
+  const cap = [p(-out, top, -0.4), p(out, top, -0.4), p(out, top, 0), p(-out, top, 0)]; face(t, cap, Array(4).fill(DECK.side), UP);
+  collide([spot[0] - side[0] * out, spot[1] - side[1] * out], [spot[0] + side[0] * out, spot[1] + side[1] * out]);
+}
 
 // A crown leans out over the street, and its top is not always above the
 // trunk. A trunk that lands on a road is moved off it, at most 3 m.
 const roadCells = new Map(), cellOf = (x, z) => `${Math.floor(x / 20)},${Math.floor(z / 20)}`;
 const goneWays = new Set(layer?.gone.ways ?? []);
-for (const w of features.ways) if (S.isRoad(w.kind) && !goneWays.has(w.id) && w.level !== 'tunnel') {
-  const p = G.subdivide(layer?.shapes?.[w.id]?.line ?? w.line, 10);
+const nowRoads = features.ways.filter((w) => S.isRoad(w.kind) && !goneWays.has(w.id) && w.level !== 'tunnel').map((w) => ({ ...w, line: layer?.shapes?.[w.id]?.line ?? w.line }));
+for (const w of [...nowRoads, ...(layer?.roads ?? []).map((r) => ({ ...r, width: S.roadStyle({ highway: r.kind })?.at(-1).width ?? 2 }))]) {
+  const p = G.subdivide(w.line, 10);
   for (let i = 0; i < p.length - 1; i++) { const m = cellOf(...G.mid(p[i], p[i + 1])); if (!roadCells.has(m)) roadCells.set(m, []); roadCells.get(m).push([p[i], p[i + 1], w.width / 2 + 0.5]); }
 }
+for (const l of joined(tracks)) layTrack(l);
+for (const d of decks) d.group = (crossings.covered ?? []).findIndex((c) => G.dist(G.mid(d.a, d.b), c.at) < 40);
+for (const d of decks) if (d.group < 0) addDeck(d);
+(crossings.covered ?? []).forEach((c, n) => addCover(decks.filter((d) => d.group === n)));
 function offRoad(p) {
   const from = p;
   for (let pass = 0; pass < 3; pass++) {
@@ -489,7 +642,6 @@ for (const [x, z, h] of plants.bushes) if (offRoad([x, z])?.[0] === x) { tileAt(
 // ---------------------------------------------------------------- places and the start
 
 const yawTowards = (from, to) => Math.atan2(from[0] - to[0], from[1] - to[1]);    // the camera looks along -z at yaw 0
-const toEdge = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - a[0] - dx * u, p[1] - a[1] - dz * u); };
 const toRing = (p, ring) => Math.min(...ring.map((a, i) => toEdge(p, a, ring[(i + 1) % ring.length])));
 const clearance = (p) => Math.min(99, ...outlines.filter((o) => G.dist(p, o.c) < o.reach + 20).map((o) => (G.pointInRing(p, o.ring) ? 0 : toRing(p, o.ring))));
 
@@ -544,6 +696,9 @@ function blob(t) {
   add('walls', seg(t.walls, false));
   add('streets', seg(t.streets, true));
   if (t.plants.length) add('plants', Int16Array.from(t.plants.flatMap((p) => [cm(p[0] - cx, 'tree'), cm(p[1] - cz, 'tree'), cm(p[2], 'tree'), cm(p[3], 'tree'), p[4]])));
+  const ground = gridOf(t.i, t.k); add('ground', ground.cm);
+  if (t.decks.length) add('decks', Int16Array.from(t.decks.flatMap(([a, b, ya, yb, w]) => [cm(a[0] - cx, 'bridge'), cm(a[1] - cz, 'bridge'), cm(b[0] - cx, 'bridge'), cm(b[1] - cz, 'bridge'), cm(ya, 'bridge'), cm(yb, 'bridge'), cm(w, 'bridge')])));
+  if (t.under.length) add('under', Int16Array.from(t.under.flatMap(([a, b, y]) => [cm(a[0] - cx, 'bridge'), cm(a[1] - cz, 'bridge'), cm(b[0] - cx, 'bridge'), cm(b[1] - cz, 'bridge'), cm(y, 'bridge')])));
   if (mapped) { const cells = new Uint8Array(TILE * TILE); for (let z = 0; z < TILE; z++) for (let x = 0; x < TILE; x++) cells[z * TILE + x] = coverAt(t.i * TILE + x + 0.5, t.k * TILE + z + 0.5); add('cover', cells); }
   const head = Buffer.from(JSON.stringify({ i: t.i, k: t.k, names: t.names, sections }));
   const size = Buffer.alloc(4); size.writeUInt32LE(pad(head.length));
@@ -554,6 +709,7 @@ const corners = [project(BOX.north, BOX.west), project(BOX.south, BOX.east)];
 const bounds = { west: corners[0][0], north: corners[0][1], east: corners[1][0], south: corners[1][1] };
 // Roads and fields run on past the box. Tiles that the player can never come near are left out.
 const MARGIN = 500, near = (t) => (t.i + 1) * TILE > bounds.west - MARGIN && t.i * TILE < bounds.east + MARGIN && (t.k + 1) * TILE > bounds.north - MARGIN && t.k * TILE < bounds.south + MARGIN;
+for (let i = Math.floor((bounds.west - MARGIN) / TILE); i * TILE < bounds.east + MARGIN; i++) for (let k = Math.floor((bounds.north - MARGIN) / TILE); k * TILE < bounds.south + MARGIN; k++) tileAt([(i + 0.5) * TILE, (k + 0.5) * TILE]);      // the ground has no holes
 const blobs = [], index = {}, total = { triangles: 0, walls: 0, tiles: 0 };
 let at0 = 0;
 for (const [key, t] of [...tiles].sort((a, b) => a[1].i - b[1].i || a[1].k - b[1].k)) {
@@ -563,9 +719,22 @@ for (const [key, t] of [...tiles].sort((a, b) => a[1].i - b[1].i || a[1].k - b[1
   index[key] = [at0, b.bytes.length]; at0 += b.bytes.length; blobs.push(b.bytes);
   total.triangles += b.triangles; total.walls += t.walls.length;
 }
+// Level crossings with barriers: where the road crosses the track, and which way the road runs.
+function gates() {
+  return crossings.barriers.map(({ name, at: spot, width, way }) => {
+    const road = (layer.roads.find((r) => r.id === way) ?? features.ways.find((w) => w.id === way)).line; let best = null;
+    for (const track of tracks) for (let i = 0; i < track.length - 1; i++) for (let j = 0; j < road.length - 1; j++) {
+      const [a, b, c, d] = [track[i], track[i + 1], road[j], road[j + 1]], k = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (Math.abs(k) < 1e-9) continue;
+      const s = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / k, r = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / k; if (s < 0 || s > 1 || r < 0 || r > 1) continue;
+      const p = [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s], l = G.dist(c, d); if (G.dist(p, spot) < 25 && (!best || G.dist(p, spot) < best.off)) best = { off: G.dist(p, spot), p, way: [(d[0] - c[0]) / l, (d[1] - c[1]) / l], sine: Math.abs(k) / l / G.dist(a, b) };
+    }
+    if (!best) throw new Error(`no crossing at ${name}`);
+    return { name, x: Math.round(best.p[0] * 100) / 100, z: Math.round(best.p[1] * 100) / 100, dx: best.way[0], dz: best.way[1], width, back: Math.round(Math.min(12, 3.2 / best.sine + width / 2 * Math.sqrt(1 - best.sine ** 2) / best.sine) * 10) / 10 };
+  });
+}
 const head = Buffer.from(JSON.stringify({
   version: 1, name: 'Eslöv', year: layer ? YEAR : null, leftOut: count.left, unsure: layer ? layer.unsure.length : 0, tileSize: TILE, origin: ORIGIN, ground: S.GROUND, cover: S.COVER, bounds,
-  spawn, places, mapDate: raw.osm3s.timestamp_osm_base, credit: 'Map data © OpenStreetMap contributors, ODbL' + (layer ? '. Rolled back with aerial photos © Lantmäteriet, CC BY 4.0' : ''), tiles: index,
+  spawn, places, gates: gates(), mapDate: raw.osm3s.timestamp_osm_base, credit: 'Map data © OpenStreetMap contributors, ODbL' + (layer ? '. Rolled back with aerial photos © Lantmäteriet, CC BY 4.0' : ''), tiles: index,
 }));
 const start = Buffer.alloc(8); start.write('KP98'); start.writeUInt32LE(pad(head.length), 4);
 const pack = Buffer.concat([start, head, Buffer.alloc(pad(head.length) - head.length), ...blobs]);
@@ -576,6 +745,7 @@ save('data/work/features.json', JSON.stringify({ bounds, ...features }));
 
 console.log(`Eslöv, map of ${raw.osm3s.timestamp_osm_base.slice(0, 10)}${layer ? `, rolled back to ${YEAR}: ${gone.size} things left out, ${count.added} put back, ${count.cut} lines cut, ${count.reshaped} in their old shape, ${count.roadsBack} old roads, ${layer.unsure.length} unsure` : ', as it is today'}`);
 console.log(`  ${count.buildings} buildings (${count.gabled} gabled, ${count.hipped} hipped, ${count.flat} flat; ${count.measured} measured by laser; ${count.doors} with a front), ${count.roads} roads and paths, ${count.rails} tracks, ${count.areas} areas, ${count.barriers} hedges and walls, ${count.trees} trees, ${count.bushes} bushes`);
+console.log(`  ${count.bridges} railway bridges with ${bridges.length ? `${Math.min(...bridges.map((b) => b.clear)).toFixed(1)} to ${Math.max(...bridges.map((b) => b.clear)).toFixed(1)}` : 'no'} m of room under them`);
 console.log(`  ${total.tiles} tiles, ${Math.round(total.triangles)} triangles, ${total.walls} collision walls, ${places.length} places`);
 console.log(`  public/map/eslov.bin  ${(pack.length / 1048576).toFixed(1)} MB (${(gzipSync(pack).length / 1048576).toFixed(1)} MB gzipped)`);
 

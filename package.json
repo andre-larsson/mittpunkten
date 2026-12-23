@@ -16,7 +16,7 @@
     "recent": "node tools/get-recent.mjs",
     "closer": "node tools/closer.mjs",
     "detail": "node tools/get-detail.mjs",
-    "measure": "python3 tools/heights.py && python3 tools/cover.py && python3 tools/facades.py && node tools/build-map.mjs"
+    "measure": "python3 tools/heights.py && python3 tools/cover.py && python3 tools/facades.py && python3 tools/terrain.py && node tools/build-map.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"

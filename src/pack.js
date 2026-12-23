@@ -33,6 +33,7 @@ export function openPack(buffer) {
     const part = (Type, name) => { const [off, bytes] = info.sections[name]; return new Type(buffer, data + off, bytes / Type.BYTES_PER_ELEMENT); };
     const mesh = (name) => ({ pos: part(Int16Array, `${name}Pos`), col: part(Uint8Array, `${name}Col`) });
     return { i, k, names: info.names, area: mesh('area'), line: mesh('line'), solid: mesh('solid'), wall: info.sections.wallPos ? { ...mesh('wall'), spot: part(Uint16Array, 'wallSpot'), size: part(Uint8Array, 'wallSize'), kind: part(Uint8Array, 'wallKind'), extra: part(Uint8Array, 'wallExtra') } : null, walls: part(Int16Array, 'walls'), streets: part(Int16Array, 'streets'),
+      ground: info.sections.ground ? part(Int16Array, 'ground') : null, decks: info.sections.decks ? part(Int16Array, 'decks') : null, under: info.sections.under ? part(Int16Array, 'under') : null,
       plants: info.sections.plants ? part(Int16Array, 'plants') : null, cover: info.sections.cover ? part(Uint8Array, 'cover') : null };
   }
   return { ...head, tile };

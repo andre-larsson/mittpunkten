@@ -1,0 +1,254 @@
+{
+ "about": "Where roads and the railway met in 1998, where that differs from today. Read by eye from the photos of 1973, 1998 and 2004. `fill` are cuttings that were dug after 1998: tools/terrain.py fills them up again. `cut` are ramps that looked different then. `hidden` are paths inside tunnels, which are not painted on the ground. `gone` and `roads` go into the 1998 layer through tools/guess.py. `portals` are closed tunnel mouths. `barriers` stand in the game.",
+ "fill": [
+  {
+   "name": "Norregatan",
+   "line": [
+    [
+     -49,
+     -561
+    ],
+    [
+     -47,
+     -572
+    ],
+    [
+     -45,
+     -587
+    ],
+    [
+     -35,
+     -646
+    ],
+    [
+     -33,
+     -660
+    ],
+    [
+     -28,
+     -695
+    ],
+    [
+     -22,
+     -728
+    ]
+   ],
+   "half": 17
+  },
+  {
+   "name": "Smålandsvägen",
+   "line": [
+    [
+     -198,
+     -668
+    ],
+    [
+     -185,
+     -711
+    ],
+    [
+     -181,
+     -727
+    ],
+    [
+     -164,
+     -788
+    ],
+    [
+     -155,
+     -818
+    ],
+    [
+     -150,
+     -835
+    ],
+    [
+     -141,
+     -867
+    ],
+    [
+     -131,
+     -905
+    ],
+    [
+     -122,
+     -935
+    ]
+   ],
+   "half": 22
+  },
+  {
+   "name": "East end of the station tunnel, today's ramp",
+   "line": [
+    [
+     50,
+     4
+    ],
+    [
+     80,
+     8
+    ]
+   ],
+   "half": 24
+  }
+ ],
+ "gone": [
+  "w494721466",
+  "w494806468",
+  "w494886210"
+ ],
+ "roads": [
+  {
+   "id": "norregatan",
+   "kind": "tertiary",
+   "name": "Norregatan",
+   "line": [
+    [
+     -49,
+     -561
+    ],
+    [
+     -47,
+     -572
+    ],
+    [
+     -45,
+     -587
+    ],
+    [
+     -35,
+     -646
+    ],
+    [
+     -33,
+     -660
+    ],
+    [
+     -28,
+     -695
+    ]
+   ]
+  },
+  {
+   "id": "tunnel-ramp",
+   "kind": "footway",
+   "line": [
+    [
+     51,
+     8
+    ],
+    [
+     68,
+     13
+    ],
+    [
+     84,
+     17
+    ],
+    [
+     92,
+     14
+    ],
+    [
+     97,
+     3
+    ],
+    [
+     100,
+     -8
+    ]
+   ]
+  }
+ ],
+ "barriers": [
+  {
+   "name": "Norregatan",
+   "way": "norregatan",
+   "at": [
+    -34,
+    -655
+   ],
+   "width": 7,
+   "source": "Drop barriers in the railway's own handbook of 1959 (km 47.770). A level crossing in the photos of 1973, 1998 and 2004. What the barriers looked like in 1998 is a guess."
+  },
+  {
+   "name": "Smålandsvägen",
+   "way": "w494899458",
+   "at": [
+    -159,
+    -804
+   ],
+   "width": 8,
+   "source": "The road is not there in 1973 and crosses on the level in 1998 and 2004. That it had barriers is a GUESS."
+  }
+ ],
+ "cut": [
+  {
+   "name": "East end of the station tunnel, the ramp of 1998",
+   "line": [
+    [
+     51,
+     8
+    ],
+    [
+     68,
+     13
+    ],
+    [
+     84,
+     17
+    ],
+    [
+     92,
+     14
+    ],
+    [
+     97,
+     3
+    ],
+    [
+     100,
+     -8
+    ]
+   ],
+   "from": -3.0,
+   "to": 0.0,
+   "length": 62,
+   "half": 2.2,
+   "source": "The paved ramp is in the photos of 1998 and 2004. How deep it goes is taken from the tunnel mouth of today.",
+   "side": 2.0
+  }
+ ],
+ "hidden": [
+  "w328410815",
+  "w328410804",
+  "w353064009",
+  "w1360697387"
+ ],
+ "portals": [
+  {
+   "name": "East end of the station tunnel",
+   "at": [
+    51.2,
+    8
+   ],
+   "facing": [
+    0.96,
+    0.28
+   ],
+   "width": 4.4,
+   "height": 2.5,
+   "floor": -3.0
+  }
+ ],
+ "covered": [
+  {
+   "name": "Östergatan",
+   "at": [
+    62,
+    -181
+   ],
+   "source": "In 1973 there were openings between the tracks. The photos of 1998 and 2004 show ballast all the way."
+  }
+ ]
+}

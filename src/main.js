@@ -3,6 +3,7 @@ import './style.css';
 import { loadPack } from './pack.js';
 import { World } from './world.js';
 import { Player } from './player.js';
+import { Gate } from './gates.js';
 import { gridRef, gridBox } from './grid.js';
 
 // Colours in the pack are the bytes meant for the screen. Nothing converts them.
@@ -57,7 +58,8 @@ function frame(now) {
   const dt = Math.min(0.05, (now - frame.last) / 1000 || 0);
   frame.last = now;
   player.update(dt);
-  world.update(player.x, player.z, Math.min(settings.fog, 900) + 160);
+  world.update(player.x, player.z, Math.max(150, Math.min(settings.fog, 900) + 40));
+  for (const g of world.gates) g.update(dt, now);
   camera.position.set(player.x, player.height, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0);
   renderer.render(scene, camera);
@@ -69,7 +71,7 @@ function frame(now) {
 function goTo(text) {
   const box = gridBox(text), at = box ? { x: (box[0] + box[2]) / 2, z: (box[1] + box[3]) / 2 } : world.findStreet(text);
   if (!at) return false;
-  world.update(at.x, at.z, 300);
+  world.update(at.x, at.z, 250);
   const [x, z] = world.openSpot(at.x, at.z), far = Math.hypot(at.x - x, at.z - z) > 1;
   player.place({ x, z, yaw: far ? Math.atan2(x - at.x, z - at.z) : player.yaw });
   return true;
@@ -90,6 +92,7 @@ addEventListener('keydown', (e) => {
     const n = FOG_STEPS.indexOf(settings.fog) + (e.code === 'BracketLeft' ? -1 : 1);
     setFog(FOG_STEPS[Math.max(0, Math.min(FOG_STEPS.length - 1, n))]);
   } else if (e.code === 'KeyP') { settings.coarse = !settings.coarse; resize(); }
+  else if (e.code === 'KeyB') { const w = world.gates.some((g) => g.want) ? 0 : 1; for (const g of world.gates) g.want = w; }
   else if (e.code === 'KeyF') player.fast = !player.fast;
   else if (e.code === 'KeyN') player.ghost = !player.ghost;
   else if (e.code === 'KeyH') { settings.hud = !settings.hud; $('hud').hidden = !settings.hud; }
@@ -108,7 +111,8 @@ async function start(saved = {}) {
     $('status').textContent = `The map did not load (${err.message}). Run "npm run map" first.`;
     return;
   }
-  world = new World(scene, pack);
+  world = new World(scene, pack, renderer);
+  world.gates = pack.gates.map((g) => new Gate(scene, world, g));
   player = new Player(canvas, world, pack.bounds);
   // A link can carry a spot: #N15-37, or #x=120&z=-40&yaw=90 (metres east and south of the station, compass degrees).
   const q = new URLSearchParams(location.hash.slice(1));
