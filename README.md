@@ -309,6 +309,26 @@ the walls against the house next door, which stay bare. The windows are not
 geometry: the shader divides each wall into bays and storeys and puts a 64 pixel
 picture in each. All pictures are drawn in `src/walls.js`, none comes from a photo.
 
+### What the plan of 1984 says
+
+The municipality's conservation plan for Eslöv (Bevaringsplan, March 1984) describes about 300 older
+houses one by one: storeys, window rows, wall and roof, shop windows, year. It was read page by
+page and tied to our buildings by the house numbers on its street maps, which were fitted to our
+outlines, and by address. The result is `data/years/1998-plan84.json`.
+
+- 208 buildings use it, and it wins over what is drawn by lot. Shops, flats, public buildings and
+  industry get everything, villas and terraced homes only their material and year: private homes are
+  types, not portraits.
+- It is fourteen years older than the game. A house can have been painted or lost its shop since.
+- Where another house stands on the plot now, the entry is kept in `register` but not used.
+- `there` holds ten houses that the 1998 layer had left out by mistake. Four were found through the
+  plan, the others by the same roof in the photos of 1973, 1998 and 2004.
+- Its maps of 1858-66 and 1872 and its chapter on the old villages are the best source so far for
+  the town before the railway.
+
+The street pages of https://historia.eslov.se/i-eslov/platser/gator/ are mostly captions to photos
+from 1900 to the 1970s. Nothing from them is in the game. The photos belong to their archives.
+
 ## Night
 
 L switches between day and night, and the start page lets one arrive at either.

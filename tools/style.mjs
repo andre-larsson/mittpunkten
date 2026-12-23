@@ -75,7 +75,7 @@ export const BARRIERS = {
 
 const WALLS = { redBrick: [142, 96, 80], darkRed: [124, 80, 68], yellowBrick: [170, 150, 112], brownBrick: [114, 88, 74], whiteBrick: [174, 170, 158],
   plaster: [178, 174, 162], cream: [184, 172, 142], ochre: [180, 156, 106], rose: [172, 146, 128], sage: [146, 152, 132], ash: [148, 147, 143], pale: [156, 148, 132],
-  concrete: [150, 150, 148], sheet: [146, 150, 154], blueSheet: [112, 128, 142], tanSheet: [156, 146, 124], wood: [128, 70, 58], whiteWood: [176, 174, 166], greyWood: [126, 128, 126], yellowWood: [180, 158, 104], brownWood: [96, 76, 62], plain: [144, 140, 134] };
+  concrete: [150, 150, 148], sheet: [146, 150, 154], blueSheet: [112, 128, 142], tanSheet: [156, 146, 124], wood: [128, 70, 58], whiteWood: [176, 174, 166], greyWood: [126, 128, 126], blue: [128, 142, 156], brownPlaster: [126, 108, 90], redPlaster: [150, 98, 80], yellowWood: [180, 158, 104], brownWood: [96, 76, 62], plain: [144, 140, 134] };
 export const ROOF_COLOURS = { tile: [122, 64, 50], dark: [70, 66, 66], brown: [98, 82, 72], felt: [84, 84, 88], copper: [96, 128, 112], grey: [100, 98, 96], light: [122, 122, 119] };
 const ROOFS = ROOF_COLOURS;
 const pick = (list, id, salt) => list[Math.floor(hash01(id, salt) * list.length)];
@@ -146,13 +146,14 @@ const KIND_USE = { house: 'small', detached: 'small', semi: 'terrace', semidetac
 
 // What the walls of one building are made of and what is in them. `known` is [use, built] from tools/facades.py.
 // `family` is the same number for houses that were built as one estate, so that they look alike.
-export function facade(tags, id, area, H, known, family) {
-  let [use, built] = known ?? ['other', 0]; const kind = tags.building, roll = (salt) => hash01(family, salt);
+// `told` is what the plan of 1984 says about this very house, see 1998-plan84.json. It wins over the lot.
+export function facade(tags, id, area, H, known, family, told) {
+  let [use, built] = known ?? ['other', 0]; if (told?.built) built = told.built < 1957 ? 1 : told.built < 1973 ? 2 : 3; const kind = tags.building, roll = (salt) => hash01(family, salt);
   if (use === 'other' || (use === 'shed' && area > 250)) use = KIND_USE[kind] ?? (area < 60 ? 'shed' : area < 260 && H < 5.5 ? 'small' : H < 5.5 || area > 900 ? 'industry' : 'block');
   if (['garage', 'garages', 'shed', 'hut'].includes(kind) && area < 250) use = 'shed';
   if (use === 'block+shop') use = 'block';                     // which walls have shop windows is decided by tools/build-map.mjs
   if (use === 'small' && H > 8 && area > 250) use = 'block';
-  const age = built || (use === 'block' || use === 'industry' ? 2 : 1 + Math.floor(roll(11) * 3)), list = FACES[LIKE[use] ?? use][age];
+  const age = built || (use === 'block' || use === 'industry' ? 2 : 1 + Math.floor(roll(11) * 3)), all = FACES[LIKE[use] ?? use][age], same = told?.wall && !told.wall[1] ? all.filter((l) => l[1] === told.wall[0]) : [], list = same.length ? same : all;
   let at = roll(12) * list.reduce((n, l) => n + l[0], 0); const [, stuff, colour] = list.find((l) => (at -= l[0]) < 0) ?? list[0];
   const f = { use, age, shop: false, stuff, wallCol: WALLS[colour], storey: 2.8, plinth: 0.3, wide: 2.9, upper: 'casement', ground: 'casement', door: 'door', every: 0, balcony: false, attic: 'attic', seed: Math.floor(roll(13) * 250) };
   if (use === 'small' || use === 'terrace') { if (age >= 2) Object.assign(f, { upper: roll(14) < 0.5 ? 'picture' : 'triple', wide: 3.6 }); f.ground = f.upper; }
@@ -164,6 +165,11 @@ export function facade(tags, id, area, H, known, family) {
   else Object.assign(f, age === 1 ? { upper: 'tall', ground: 'tall', wide: 2.6, storey: 3.4, plinth: 0.7, door: 'maindoor' } : { upper: 'ribbon', ground: 'ribbon', wide: 3.2, storey: 3.2, plinth: 0.3, door: 'stairdoor' });
   if (use === 'shop') Object.assign(f, area > 900 ? { ground: 'high', upper: 'high', wide: 4, storey: 3.6 } : { ground: 'ribbon', upper: 'ribbon', wide: 3.2, storey: 3.4 });      // any kind of business
   if (kind === 'greenhouse') Object.assign(f, { stuff: 'sheet', wallCol: WALLS.sheet, upper: 'glass', ground: 'glass', door: 'none', plinth: 0.1, storey: 2.6, attic: 'none' });
+  if (told?.wall) { if (told.wall[1]) Object.assign(f, { stuff: told.wall[0], wallCol: WALLS[told.wall[1]] }); else if (f.stuff !== told.wall[0]) Object.assign(f, { stuff: told.wall[0], wallCol: WALLS[{ brick: 'redBrick', wood: 'whiteWood', timber: 'redBrick' }[told.wall[0]] ?? 'plaster'] }); }
+  if (told?.window) Object.assign(f, { upper: told.window, ground: told.window });
+  if (told?.bays) f.wide = told.bays;
+  if (told?.cellar) f.plinth = 1.1;
+  if (told?.storeys) for (const n of [told.storeys, told.storeys + 1]) { const h = (H - f.plinth) / n; if (h > 2.4 && h < 4.4) { f.storey = h; break; } }      // the plan does not count a storey under the eaves
   if (tags.name && WALLS_OF[tags.name]) { const w = { ...WALLS_OF[tags.name] }; if (w.colour) w.wallCol = WALLS[w.colour]; Object.assign(f, w); }
   return f;
 }

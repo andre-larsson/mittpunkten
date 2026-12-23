@@ -31,6 +31,8 @@ const gone = new Set(layer ? [...layer.gone.buildings, ...layer.gone.ways, ...la
 const parts = new Map(Object.entries(layer?.parts ?? {}).filter(([id]) => !layer.decided[id]));
 // How the roofs looked, read off the aerial photos.
 const roofFile = `data/years/${YEAR}-roofs.json`, roofs = layer && existsSync(roofFile) ? JSON.parse(readFileSync(roofFile)).roofs : {};
+// What the conservation plan of 1984 says about the older houses, one by one.
+const planFile = `data/years/${YEAR}-plan84.json`, PLAN84 = layer && existsSync(planFile) ? JSON.parse(readFileSync(planFile)).houses : {};
 // Walls and roofs measured from laser scans, for the areas that tools/heights.py has done.
 const heightFile = `data/years/${YEAR}-heights.json`, measured = layer && existsSync(heightFile) ? JSON.parse(readFileSync(heightFile)).buildings : {};
 // The ground square metre by square metre, and trees, for the areas that tools/cover.py has done.
@@ -279,8 +281,11 @@ function shopWalls(house, faces, known) {
   const say = THINGS?.shops?.[house.id]; if (say === false) return;
   const open = faces.filter((e) => (e.role === 'front' || e.role === 'street') && e.l > 3), own = SHOPS.filter((s) => s[3] === house.id), front = open.find((e) => e.role === 'front'); if (!open.length) return;
   const some = (e, u) => { const half = Math.min(0.5, 4.8 / e.l); u = Math.max(half, Math.min(1 - half, u)); const s = [u - half, u + half]; e.shop = e.shop ? [Math.min(e.shop[0], s[0]), Math.max(e.shop[1], s[1])] : s; };
+  // The plan of 1984 says which walls of the older houses had shop windows, and which houses had none.
+  const told = house.told?.some((t) => t.shops), seen = (house.told ?? []).flatMap((t) => t.shops ?? []);
+  for (const p of seen) { const e = open.slice().sort((q, r) => toEdge(p, q.a, q.b) - toEdge(p, r.a, r.b))[0]; if (toEdge(p, e.a, e.b) < 2) e.shop = [0, 1]; }
   // On a shopping street a house with a business has shop windows all along the pavement.
-  if (/shop/.test(known?.[0] ?? '')) for (const e of open) if (e.street < 10.5 && busyAt([(e.a[0] + e.b[0]) / 2 + e.out[0] * 6, (e.a[1] + e.b[1]) / 2 + e.out[1] * 6]) >= 5) e.shop = [0, 1];
+  if (!told && /shop/.test(known?.[0] ?? '')) for (const e of open) if (e.street < 10.5 && busyAt([(e.a[0] + e.b[0]) / 2 + e.out[0] * 6, (e.a[1] + e.b[1]) / 2 + e.out[1] * 6]) >= 5) e.shop = [0, 1];
   // Anywhere else there is one shop where the map has one, and the rest of the house has ordinary windows.
   if (!/church|school|station/.test(known?.[0] ?? '')) for (const [, x, z] of own) {
     if (open.some((e) => e.shop?.[1] - e.shop?.[0] === 1)) break;
@@ -313,6 +318,7 @@ function floorOf(ring, faces) {
 let drawn = [];                                              // the walls of the house that is being built, for whoever hangs a sign on them
 function facadeWall(t, a, b, H, top, ridge, f, role, above = 0, shop = null) {
   const l = G.dist(a, b); if (l < 0.02) return;
+  if (f.by) { const own = f.by(G.mid(a, b)); f = { ...own, by: undefined, shop: f.shop }; }
   if (shop && above === 0) {                                 // cut at the edge of a bay, so that the windows upstairs stay in line
     const n = Math.max(1, Math.round(l / f.wide)); let [i, j] = [Math.floor(shop[0] * n + 0.3), Math.ceil(shop[1] * n - 0.3)]; if (j <= i) j = i + 1;
     const cuts = [0, i, j, n].map((k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]), long = i >= n - j ? 0 : 2, on = (p, q) => ridge && G.dist(p, ridge) + G.dist(ridge, q) < G.dist(p, q) + 0.01 ? ridge : null;
@@ -414,7 +420,8 @@ function addBuilding(e, poly) {
   const known98 = byHand ? poly.outer : outer; outlines.push({ c, ring: known98, reach: Math.max(...known98.map((p) => G.dist(p, c))) });
   const edges = (ring) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]]);
   count.buildings++;
-  const house = { rings: [outer, ...holes], c, area, use: known?.[0] ?? e.tags.building, n: standing.length, byHand, id: e.seen ?? (e.type ? key(e) : ''), drawn: [] }; standing.push(house);
+  const told = PLAN84[e.seen ?? (e.type ? key(e) : `${e.id}`)] ?? PLAN84[`${e.id}`]; if (told?.[0].roof) s.roofCol = S.ROOF_COLOURS[told[0].roof];
+  const house = { told, rings: [outer, ...holes], c, area, use: known?.[0] ?? e.tags.building, n: standing.length, byHand, id: e.seen ?? (e.type ? key(e) : ''), drawn: [] }; standing.push(house);
   outer.forEach((p, i) => { for (const q of G.subdivide([p, outer[(i + 1) % outer.length]], 12)) put(standCells, q, house); }); put(standCells, c, house);
   raise.push(() => build(e, house, t, s, H, laser, known, outer, holes, area, c, edges));
 }
@@ -428,7 +435,9 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
     house.canopy = { H: top, under, lift }; return;
   }
   lift = floorOf(outer, []);
-  const f = S.facade(e.tags, e.id, area, laser ? Math.max(...laser.parts.map((p) => p.wall)) : H, known, house.family), faces = sides(house);
+  const tall = laser ? Math.max(...laser.parts.map((p) => p.wall)) : H, looks = (house.told ?? [undefined]).map((told) => S.facade(e.tags, e.id, area, tall, known, house.family, told)), f = looks[0], faces = sides(house);
+  if (looks.length > 1 && house.told.every((t) => t.at)) f.by = (p) => looks[house.told.reduce((best, t, n) => (G.dist(p, t.at) < G.dist(p, house.told[best].at) ? n : best), 0)];      // two houses in one outline: every wall belongs to the nearest
+  if (house.told) count.told = (count.told ?? 0) + 1;
   if (house.byHand) {                                        // the station: its north house has an outline of its own, and the door is in the hall
     const own = house.rings, ring = G.cleanRing(laser.parts.at(-1).rings[0]); house.rings = [G.signedArea(ring) < 0 ? ring.slice().reverse() : ring]; laser.parts.at(-1).rings = house.rings; faces.push(...sides(house)); house.rings = own;
     for (const f of faces) if (f.role === 'front') f.role = 'street';

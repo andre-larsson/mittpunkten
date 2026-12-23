@@ -379,6 +379,12 @@ if os.path.exists(shed_path):
     for b in json.load(open(shed_path))['buildings']:
         if b['id'] in guess['buildings']: guess['buildings'][b['id']] = 'there' if b['stood'] else 'gone'
 
+# 12. Houses that were left out by mistake: the plan of 1984 has them, or the photos of 1973 and 2004 show the same roof. See 1998-plan84.json.
+plan_path = f'data/years/{YEAR}-plan84.json'
+if os.path.exists(plan_path):
+    plan = json.load(open(plan_path)); then['replaced'] = then['replaced'] + plan['replaced']
+    for i in plan['there']: guess['buildings'][i] = 'there'
+
 # What to ask a person. A thing is asked about once: an answer that keeps it as it is is an answer too.
 to_ask = {**{i: 'two looks at the photo did not agree' for i in agents.get('split', []) if i not in decided},
           **{i: f"you set \"{'not there' if decided[i] == 'gone' else 'there'}\", the photo was read as \"{'not there' if s == 'gone' else 'there'}\""

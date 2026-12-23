@@ -28,6 +28,8 @@ const PAINT = {
   },
   wood: (x, y) => { const n = Math.floor(x / 8), e = x % 8; return (e === 0 ? 92 : e === 1 ? 142 : 130 + (rnd(n, 0, 7) - 0.5) * 12) + (rnd(n, y >> 3, 8) - 0.5) * 8 + (rnd(x, y, 9) - 0.5) * 5; },
   concrete: (x, y) => (y < 2 || x < 2 ? 98 : 128 + wavy(x, y, 3, 10) * 18 + (rnd(x, y, 11) - 0.5) * 9),
+  // Half-timbered: dark posts and rails every 1.28 metres with brick between them, and a strut in every other field.
+  timber: (x, y) => { const e = x % 64, k = y % 64, up = Math.floor(x / 64) !== Math.floor(y / 64) && Math.abs(e - k) < 6; return e < 9 || k < 8 || up ? 34 + (rnd(x >> 1, y >> 3, 14) - 0.5) * 14 : PAINT.brick(x, y); },
   sheet: (x, y) => { const e = x % 10; return (e < 2 ? 104 : e < 4 ? 144 : 131) + (rnd(x, 0, 12) - 0.5) * 4 + wavy(x, y, 4, 13) * 8; },
 };
 
@@ -71,6 +73,10 @@ const DRAW = {
   casement: (s, v) => s.window(18, 14, 46, 44, [0.5], [[0.3]], v),
   picture: (s, v) => s.window(8, 16, 56, 44, [0.68], [], v),
   tall: (s, v) => s.window(19, 8, 45, 46, [0.5], [[0.3]], v),
+  single: (s, v) => s.window(19, 8, 45, 46, [], [[0.3]], v),
+  twin: (s, v) => s.window(17, 10, 47, 46, [0.5], [], v),
+  transom: (s, v) => { s.window(19, 8, 45, 46, [], [[0.3]], v); s.box(31, 20, 33, 46, WHITE); },
+  panes: (s, v) => s.window(17, 10, 47, 46, [0.5], [[0.25], [0.5], [0.75]], v),
   triple: (s, v) => s.window(10, 14, 54, 43, [0.34, 0.67], [], v),
   balcony: (s, v) => {
     s.box(2, 6, 62, 58, [30, 30, 32], 0.55); s.glass(8, 10, 38, 44, v); s.box(7, 9, 39, 10, WHITE); s.box(7, 9, 8, 46, WHITE); s.box(38, 9, 39, 58, WHITE); s.box(22, 10, 23, 44, WHITE);
