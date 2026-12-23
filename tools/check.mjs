@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { openPack } from '../src/pack.js';
 import { World } from '../src/world.js';
 
+import { MATERIALS, BAYS } from '../src/looks.js';
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++; };
 
@@ -14,15 +15,24 @@ const pack = openPack(file.buffer.slice(file.byteOffset, file.byteOffset + file.
 const keys = Object.keys(pack.tiles);
 check(keys.length > 500, `${keys.length} tiles in the pack`);
 
-let triangles = 0, walls = 0, streets = 0, bad = 0;
+let triangles = 0, walls = 0, streets = 0, bad = 0, strange = 0, corners = 0; const seen = new Set(['stairwindow']);      // the shader puts that one above every stair door
 for (const key of keys) {
   const [i, k] = key.split(',').map(Number), t = pack.tile(i, k);
   for (const m of [t.area, t.line, t.solid]) { if (m.pos.length % 9 || m.col.length !== m.pos.length) bad++; triangles += m.pos.length / 9; }
+  if (t.wall) {                                              // every wall must point at things that exist, and have bays of a human size
+    const w = t.wall, n = w.pos.length / 3; triangles += n / 3; corners += n;
+    if (n % 3 || w.col.length !== n * 3 || w.spot.length !== n * 2 || [w.size, w.kind, w.extra].some((a) => a.length !== n * 4)) bad++;
+    for (let c = 0; c < n * 4; c += 4) {
+      if (w.kind[c] % 16 >= MATERIALS.length || w.kind[c + 1] >= BAYS.length || w.kind[c + 2] >= BAYS.length || w.extra[c] >= BAYS.length || !w.size[c] || !w.size[c + 1] || !w.size[c + 2]) strange++;
+      seen.add(BAYS[w.kind[c + 1]]).add(BAYS[w.kind[c + 2]]).add(BAYS[w.extra[c]]);
+    }
+  }
   if (t.walls.length % 4 || t.streets.length % 5) bad++;
   for (let n = 4; n < t.streets.length; n += 5) if (!t.names[t.streets[n]]) bad++;
   walls += t.walls.length / 4; streets += t.streets.length / 5;
 }
 check(bad === 0, 'every tile has whole triangles, walls and street names');
+check(strange === 0 && corners > 100000 && BAYS.every((b) => seen.has(b)), `${corners / 3} wall triangles with a known material, and all ${BAYS.length} kinds of bays in use${BAYS.every((b) => seen.has(b)) ? '' : ', except ' + BAYS.filter((b) => !seen.has(b))}`);
 check(triangles > 150000, `${triangles} triangles, ${walls} collision walls, ${streets} named street pieces`);
 
 let mapped = 0, odd = 0, trees = 0, bushes = 0;

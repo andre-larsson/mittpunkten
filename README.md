@@ -77,6 +77,10 @@ The laser reader is `tools/laser.mjs`.
   The later photos and the 1998 one each give points; shadows are worked out from the
   heights and left out. Out: `data/years/1998-cover-<area>.gz`, `1998-trees.json`.
   `python3 tools/cover.py test` learns on the west half and checks on the east half.
+- `tools/facades.py` says what every building is, from the building register, and about
+  when it was built, from the photos of 1957 and 1973. Out: `data/years/1998-uses.json`.
+  99 larger houses that it could not settle were dated by eye, in `1998-ages-looked.json`.
+  `python3 tools/facades.py --unsure` lists what is left to look at.
 - `data/years/1998-laser.json` is a list, made by eye, of buildings that the other
   years speak against. `guess.py` puts them on the list of things to check.
 
@@ -120,6 +124,8 @@ the station, facing east.
     tools/geo.mjs                plane geometry
     data/years/1998.json         the 1998 layer
     src/                         the page: three.js, no other libraries
+    src/walls.js                 draws brick, windows, doors and shopfronts, and the shader for the walls
+    src/looks.js                 the names of those, shared with the map build
 
 The ground plane is x east and z south, in metres from the station. It is a
 local projection, not SWEREF 99 TM.
@@ -213,6 +219,16 @@ In `data/years/1998.json`:
 What a person sets in the review page wins over all of it and is kept when the
 guess is run again. Reload the review page after running the guess.
 
+## The walls
+
+Every house gets a type and not a portrait. `facade` in `tools/style.mjs` picks the
+material, the colour and the windows by lot, from lists for each use and age; houses
+of one estate draw the same lot. `tools/build-map.mjs` then finds the wall with the
+door (long, and towards the nearest street), the other street walls, the back, and
+the walls against the house next door, which stay bare. The windows are not
+geometry: the shader divides each wall into bays and storeys and puts a 64 pixel
+picture in each. All pictures are drawn in `src/walls.js`, none comes from a photo.
+
 ## The pack
 
 `eslov.bin` is one file: the bytes `KP98`, a 32-bit length, an index as JSON,
@@ -226,6 +242,11 @@ to four bytes:
 |---|---|---|
 | `areaPos`, `linePos`, `solidPos` | Int16 × 3 per corner | triangles, in centimetres from the middle of the tile |
 | `areaCol`, `lineCol`, `solidCol` | Uint8 × 3 per corner | colours, with the light already in them |
+| `wallPos`, `wallCol` | as above | the walls of the houses |
+| `wallSpot` | Uint16 × 2 per corner | where on the wall: bays x 256 from the left, (storeys + 1) x 1024 from the plinth |
+| `wallSize` | Uint8 × 4 per corner | width of a bay in 2 cm, height of a storey in 5 cm, storeys, height of the plinth in 2 cm |
+| `wallKind` | Uint8 × 4 per corner | material (+ 16: no line under the eaves), bay of the upper floors, bay of the ground floor, light |
+| `wallExtra` | Uint8 × 4 per corner | a special bay (door, balcony), the first one, one in how many (0: once), a number for the luck of the house |
 | `walls` | Int16 × 4 | collision walls: x, z, x, z |
 | `streets` | Int16 × 5 | pieces of named streets: x, z, x, z, index into `names` |
 | `plants` | Int16 × 5 each | x and z from the middle of the tile, height and radius in cm, then 0 for a tree and 1 for a bush. Only where there are any |
@@ -238,7 +259,12 @@ to four bytes:
 - Measured, in the centre (I10 to R19): walls and roofs of 1,750 buildings, trees and
   the ground, see "More than photos". The two halves of a square or a yard can still
   differ in colour where the stone does, as on Stora torg.
-- Not real: the colour of every wall, and outside the centre almost every height and
+- Not real: the walls. What a house was used for and about when it was built is read from
+  sources in the centre, but its brick, colour, windows and doors are drawn by lot, and the shops
+  are where the register has them today, with blank signs. Outside the centre the age is
+  drawn by lot too. The station (red brick, granite, arched windows, tiled roof) and the civic hall
+  (light plaster) follow the county's descriptions.
+- Not real either: outside the centre almost every height, and
   the form of every roof. The map gives the number of storeys for about one building in
   six. Landmark heights in `tools/style.mjs` are guesses, used where nothing is measured.
 - 1998, after both passes and a review by hand: 1,030 buildings, 507 roads, paths
@@ -259,11 +285,11 @@ to four bytes:
   that goes under the railway crosses it on the level.
 - Hedges, walls and fences block the way. Gates are not open. Use N if stuck.
 - Disused and abandoned tracks are left out.
-- No trees, no street furniture, no interiors, no sound.
+- Trees only in the centre. No street furniture, no interiors, no sound.
 
 ## Credit
 
 Map data © OpenStreetMap contributors, under the Open Database License:
 https://www.openstreetmap.org/copyright
 
-The 1998 layer was made with aerial photos © Lantmäteriet, CC BY 4.0.
+The 1998 layer was made with aerial photos, laser scans and the building register © Lantmäteriet, CC BY 4.0.

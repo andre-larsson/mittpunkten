@@ -2,6 +2,7 @@
 // throws away the ones that are far.
 
 import * as THREE from 'three';
+import { wallMaterial } from './walls.js';
 import { treeShape, bushShape, coverTexture, plantRows } from './green.js';
 
 export class World {
@@ -11,7 +12,7 @@ export class World {
     // roads, then everything that stands up. Flat layers cannot flicker.
     const flat = { vertexColors: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide };
     this.materials = { area: new THREE.MeshBasicMaterial(flat), line: new THREE.MeshBasicMaterial(flat), solid: new THREE.MeshBasicMaterial({ vertexColors: true }) };
-    this.materials.plant = new THREE.MeshBasicMaterial({ vertexColors: true }); this.shapes = [treeShape(), bushShape()];
+    this.materials.wall = wallMaterial(); this.materials.plant = new THREE.MeshBasicMaterial({ vertexColors: true }); this.shapes = [treeShape(), bushShape()];
     const [r, g, b] = pack.ground;
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(r / 255, g / 255, b / 255), depthTest: false, depthWrite: false }));
     this.ground.renderOrder = -3; this.ground.frustumCulled = false;
@@ -42,12 +43,13 @@ export class World {
     const data = this.pack.tile(i, k), t = { meshes: [], walls: new Float32Array(0), streets: [], names: [] };
     if (!data) return t;
     const cx = (i + 0.5) * this.size, cz = (k + 0.5) * this.size;
-    for (const [name, order] of [['area', -2], ['line', -1], ['solid', 0]]) {
-      const { pos, col } = data[name];
-      if (!pos.length) continue;
+    for (const [name, order] of [['area', -2], ['line', -1], ['solid', 0], ['wall', 0]]) {
+      const { pos, col, spot, size, kind, extra } = data[name] ?? {};
+      if (!pos?.length) continue;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+      if (spot) { g.setAttribute('spot', new THREE.BufferAttribute(spot, 2)); for (const [n, a] of Object.entries({ size, kind, extra })) g.setAttribute(n, new THREE.BufferAttribute(a, 4)); }
       g.computeBoundingSphere();
       const m = new THREE.Mesh(g, this.materials[name]);
       m.position.set(cx, 0, cz); m.scale.setScalar(0.01); m.renderOrder = order;
