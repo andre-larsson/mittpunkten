@@ -1,0 +1,226 @@
+# Knutpunkt 98
+
+A horror game set in Eslöv, a junction town in Skåne, in 1998. This is the
+walking prototype: the real town as grey boxes in fog, to find out if it is
+recognisable and if walking it feels right.
+
+## Run
+
+    npm install
+    npm run dev        # builds the map, then serves the page
+    npm run build      # builds the map and the page into dist/
+    npm test           # checks the map pack and the collision
+    npm run shots      # screenshots of dist/ at each place, into shots/ (needs google-chrome)
+    npm run review     # the page for checking the 1998 layer against the old photo
+    npm run rollback   # lays out the photo and guesses again (needs the photo, see below)
+    npm run recent     # downloads a recent aerial photo, as a second background for the review page
+
+## The town grid
+
+A spot has the same name in the game, on the review page and in a conversation.
+Squares of 200 m have a letter from west to east (A to Z) and a number from north
+to south (1 to 27): `N15`. Each is split into 10 x 10 squares of 20 m, first digit
+to the east, second to the south: `N15-37`. An area is two squares: `I7-58 to
+J8-04`. The station is at the north-west corner of N15.
+
+- Review page: the square under the mouse is in the top bar. G goes to a square,
+  an area, a street or an id, K copies the place under the mouse, Ctrl+drag copies
+  an area and marks nothing. `http://localhost:5198/#M11-87` opens at a square.
+- Game: the readout shows the square, G goes to a square or a street.
+- `node tools/where.mjs M11-87 Norregatan w1240529036` looks things up.
+
+The code is `src/grid.js`. The review page holds a copy, and `npm test` compares them.
+
+### A closer look at one area
+
+`npm run closer -- "I7-35 to J8-15"` fetches one area, at most 600 m across, from
+Lantmäteriet's photos of 1973, 2004, 2006, 2007 and 2010 at full detail. It asks
+for the Geotorget login. The review page then has a button for each of those years. For
+what 1998 is too coarse to show: there in 1973 and in 2004 means there in 1998,
+and missing in 2004 means that today's building is newer. The 1998 negative can be
+ordered from Lantmäteriet ("skannad analog flygbild") and should be about twice as
+sharp as the 1 m file.
+
+What such a look finds goes into `data/years/1998-closer.json`, by hand, and
+`guess.py` applies it. So far that is the allotments, I7-35 to J8-15: 37 huts
+moved to where they stood, 11 that the map lacks, 10 that are newer confirmed. The
+map of today traces the dark side and the shadow of those huts, 2 to 4 m off.
+
+### Comments on the map
+
+On the review page, M puts a comment on the thing or spot under the mouse, or on
+the area that was just framed with Ctrl+drag. A click on a pin opens it. They are
+in `data/comments.json`, apart from the 1998 layer. `node tools/comments.mjs`
+lists the open ones, and `reply 3 "text"` answers one: the page shows the answer
+on the pin. `http://localhost:5198/#comment-3` opens at a comment.
+
+## Keys
+
+| Key | Does |
+|---|---|
+| W A S D, arrows | walk and turn |
+| Mouse | look (click to capture, Esc to release) |
+| Shift | run |
+| 1 to 9 | go to a place |
+| [ and ] | fog closer or further |
+| P | coarse or fine pixels |
+| F | fast travel |
+| N | walk through walls |
+| H | hide or show the readout |
+| R | back to the start |
+
+On a phone, drag the left half of the screen to walk and the right half to look.
+
+A link can carry a spot: `#x=120&z=-40&yaw=90` is 120 m east and 40 m north of
+the station, facing east.
+
+## How it is built
+
+    data/raw/eslov.osm.json.gz   the frozen map extract (query.overpassql made it)
+    tools/build-map.mjs          extract -> public/map/eslov.bin
+    tools/style.mjs              tags -> heights, widths and colours: the file to tune
+    tools/geo.mjs                plane geometry
+    data/years/1998.json         the 1998 layer
+    src/                         the page: three.js, no other libraries
+
+The ground plane is x east and z south, in metres from the station. It is a
+local projection, not SWEREF 99 TM.
+
+The ground is painted in a fixed order with no depth test (fields, then areas,
+then roads and rails), so flat layers cannot flicker. Only things that stand up
+use the depth buffer.
+
+## The 1998 layer
+
+The build makes the town of 1998 from today's map and `data/years/1998.json`,
+which lists what to leave out and what to put back. `node tools/build-map.mjs
+--today` builds the town as it is now.
+
+The layer comes from Lantmäteriet's aerial photo of 1998 (1 m per pixel, black
+and white). The photo is not in the repository:
+
+1. `bash tools/get-ortho.sh` downloads the four photo tiles. It needs a
+   Geotorget account with access to "Ortofoto Nedladdning".
+2. `npm run rollback` lays the photo into the game's coordinates
+   (`tools/ortho.py`) and makes a first guess (`tools/guess.py`). Both need
+   Python with Pillow and numpy.
+3. `npm run review` opens a page with today's map over the photo. Click to
+   switch one thing, Shift and drag to mark a box, Space to walk through what
+   needs a person's eye, and draw buildings that the photo shows and the map lacks.
+
+`npm run recent` (in a terminal, it asks for the Geotorget login) fetches the
+2026 aerial photo at about 64 cm per pixel, about 150 MB of the 5 GB that the
+full photo is. After `npm run rollback`, the review page has a button and the
+key T to switch between the photo of 1998 and the recent one. What shows in the
+recent photo and not in the old one is new.
+
+The guess finds buildings and roads that lie on ground that was a smooth field
+in 1998, and roads and paths that do not show as a ribbon in the photo where
+the ground is in the open. Under trees, in a tunnel or on a bridge a path
+cannot be checked, and it is kept. With a recent photo (`npm run recent`) the
+guess also compares the two: the recent photo shows where a path or a drive
+really runs, and if the 1998 photo shows nothing there and nothing within 6 m,
+it is left out. Streets are not removed on that comparison, because a street
+that has moved a little for a roundabout was there all the same. The guess
+prints a line for each decision by hand that the photos contradict. It then lets the
+surroundings settle what is unsure: a house among new houses is new, a house
+in a terrace that is there is there, and a piece of road between roads that
+are there is there if the photo shows some road along it. It cannot see a
+house that replaced another house, or one on an old yard.
+
+`data/years/1998-looked.json` holds things that stayed unsure and were then
+looked at one by one in the photo.
+
+### The look at every sheet
+
+On 2026-12-23 agents went through the whole map, because the guess was wrong
+about 7% of the buildings it kept. `tools/sheets.py` cuts the map into 821
+numbered picture sheets (1998 and today, bare and with outlines), and
+`tools/looking.md` says how to judge them. An agent gave a verdict on every
+building, road, path, hedge and car park without seeing what the guess said, and
+drew the buildings that the photo shows and the map lacks. A second agent looked
+at enlargements of everything that would change (`tools/looking-second.md`). What
+both agreed on is in `data/years/1998-agents.json` and wins over the guess.
+
+    python3 tools/sheets.py                      the sheets, into data/work/sheets
+    python3 tools/looking.py                     hands out batches, checks answers, merges, applies
+    python3 tools/closeup.py out.jpg s123:4,7    enlarges some things of the sheets
+
+### Things that were there, but looked different
+
+A second pass on the same day asked for size and shape. `tools/shapes.md` and
+`tools/shapes-roads.md` say how, `tools/shapes.py` hands out the pictures and
+applies the answers, and the result is in `data/years/1998-shapes.json`: 125
+buildings and grounds with their 1998 outline, 52 garages and other parts joined
+to a house, 61 lines of today that are out, and 84 roads and paths as they ran in
+1998. Every drawing was looked through once more before it went in.
+
+`python3 tools/roofs.py` reads the roofs off both photos into
+`data/years/1998-roofs.json`: how light a roof was in 1998, and its colour today
+if it seems to be the same roof. Run it again when shapes have changed.
+
+The order is: `looking.py apply`, `shapes.py apply a2092 a2405`, `guess.py`,
+`roofs.py`, then the map build.
+
+In `data/years/1998.json`:
+
+- `added` holds the drawn buildings, good to 1 to 3 m.
+- `parts` holds long lines that were there only in part: the build cuts them.
+  Main roads are never cut.
+- `shapes` holds things with another outline or course in 1998, `roads` holds
+  roads that the map of today lacks, `dropped` holds drawings a person took away.
+- `check` is what the review page asks a person to look at: things the two looks
+  did not agree on, and decisions by hand that the photo speaks against.
+
+What a person sets in the review page wins over all of it and is kept when the
+guess is run again. Reload the review page after running the guess.
+
+## The pack
+
+`eslov.bin` is one file: the bytes `KP98`, a 32-bit length, an index as JSON,
+then one blob per 200 m tile. The index gives each tile's offset and length, and
+also the bounds, the start and the named places.
+
+A tile blob is a 32-bit length, a JSON header and these sections, each padded
+to four bytes:
+
+| Section | Type | Holds |
+|---|---|---|
+| `areaPos`, `linePos`, `solidPos` | Int16 × 3 per corner | triangles, in centimetres from the middle of the tile |
+| `areaCol`, `lineCol`, `solidCol` | Uint8 × 3 per corner | colours, with the light already in them |
+| `walls` | Int16 × 4 | collision walls: x, z, x, z |
+| `streets` | Int16 × 5 | pieces of named streets: x, z, x, z, index into `names` |
+
+## What is real and what is not
+
+- Real: the street layout, the railway, building outlines, and land use, as
+  OpenStreetMap had them on 2026-12-23.
+- Not real: almost every height, the colour of every wall and the form of every roof. The map gives the
+  number of storeys for about one building in six. Landmark heights in
+  `tools/style.mjs` are guesses.
+- 1998, after both passes and a review by hand: 1,030 buildings, 507 roads, paths
+  and hedges and 67 areas are left out, 33 lines are cut, 364 buildings and 85
+  roads are drawn in, and 127 things have their 1998 shape. With the allotments:
+  375 buildings drawn in and 164 shapes. In a random sample judged by eye, none of 40 kept
+  buildings was clearly newer than 1998, and 3 were doubtful.
+- For 215 things the photo shows only trees or shadow. They are left as the guess
+  or a person had them.
+- Roads and paths that were there in 1998 and are gone now were looked for in 31
+  places only. There are more. Tracks were compared only as a whole.
+- Roof colours come from the photos. About 850 roofs seem to have been replaced
+  since 1998: their colour is a guess from how light they were.
+
+## Known gaps
+
+- The world is flat. Underpasses and bridges are drawn on the ground, so a road
+  that goes under the railway crosses it on the level.
+- Hedges, walls and fences block the way. Gates are not open. Use N if stuck.
+- Disused and abandoned tracks are left out.
+- No trees, no street furniture, no interiors, no sound.
+
+## Credit
+
+Map data © OpenStreetMap contributors, under the Open Database License:
+https://www.openstreetmap.org/copyright
+
+The 1998 layer was made with aerial photos © Lantmäteriet, CC BY 4.0.

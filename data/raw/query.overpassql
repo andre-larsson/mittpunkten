@@ -1,0 +1,25 @@
+[out:json][timeout:120][bbox:55.815,13.265,55.862,13.345];
+(
+  way["building"];
+  relation["building"]["type"="multipolygon"];
+  way["highway"];
+  way["railway"];
+  way["public_transport"="platform"];
+  way["landuse"];
+  relation["landuse"]["type"="multipolygon"];
+  way["natural"];
+  relation["natural"]["type"="multipolygon"];
+  way["leisure"];
+  way["waterway"];
+  way["amenity"];
+  way["place"];
+  way["man_made"];
+  way["barrier"];
+  node["railway"~"station|halt"];
+  node["natural"="tree"];
+  node["place"];
+  node["amenity"~"place_of_worship|townhall|library|school|theatre|cinema"];
+  node["tourism"];
+  node["historic"];
+);
+out geom;

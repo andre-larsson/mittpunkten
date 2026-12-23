@@ -1,0 +1,38 @@
+// Reads the map pack that tools/build-map.mjs writes. The layout is in README.md.
+
+const text = new TextDecoder();
+
+export async function loadPack(url, progress = () => {}) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  const total = Number(res.headers.get('content-length')) || 0, chunks = [];
+  let got = 0;
+  for (const reader = res.body.getReader(); ;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length; progress(got, total);
+  }
+  const bytes = new Uint8Array(got);
+  let o = 0;
+  for (const c of chunks) { bytes.set(c, o); o += c.length; }
+  return openPack(bytes.buffer);
+}
+
+export function openPack(buffer) {
+  const view = new DataView(buffer);
+  if (text.decode(new Uint8Array(buffer, 0, 4)) !== 'KP98') throw new Error('not a Knutpunkt map pack');
+  const headLen = view.getUint32(4, true), head = JSON.parse(text.decode(new Uint8Array(buffer, 8, headLen)).trimEnd().replace(/\0+$/, ''));
+  const base = 8 + headLen;
+
+  // One tile: arrays that look straight into the pack, nothing is copied.
+  function tile(i, k) {
+    const entry = head.tiles[`${i},${k}`];
+    if (!entry) return null;
+    const start = base + entry[0], len = view.getUint32(start, true);
+    const info = JSON.parse(text.decode(new Uint8Array(buffer, start + 4, len)).replace(/\0+$/, '')), data = start + 4 + len;
+    const part = (Type, name) => { const [off, bytes] = info.sections[name]; return new Type(buffer, data + off, bytes / Type.BYTES_PER_ELEMENT); };
+    const mesh = (name) => ({ pos: part(Int16Array, `${name}Pos`), col: part(Uint8Array, `${name}Col`) });
+    return { i, k, names: info.names, area: mesh('area'), line: mesh('line'), solid: mesh('solid'), walls: part(Int16Array, 'walls'), streets: part(Int16Array, 'streets') };
+  }
+  return { ...head, tile };
+}

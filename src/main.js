@@ -1,0 +1,131 @@
+import * as THREE from 'three';
+import './style.css';
+import { loadPack } from './pack.js';
+import { World } from './world.js';
+import { Player } from './player.js';
+import { gridRef, gridBox } from './grid.js';
+
+// Colours in the pack are the bytes meant for the screen. Nothing converts them.
+THREE.ColorManagement.enabled = false;
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('view');
+const FOG_STEPS = [25, 40, 60, 90, 140, 220, 350, 600, 1200];
+const settings = { fog: 140, coarse: true, lines: 240, sky: [168, 172, 172], hud: true };
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+const sky = new THREE.Color(...settings.sky.map((v) => v / 255));
+const scene = new THREE.Scene();
+scene.background = sky;
+scene.fog = new THREE.Fog(sky, 1, settings.fog);
+const camera = new THREE.PerspectiveCamera(58, 4 / 3, 0.12, 2000);
+camera.rotation.order = 'YXZ';
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  // Coarse: a fixed number of lines, like an old console on a television.
+  const scale = settings.coarse ? settings.lines / h : Math.min(devicePixelRatio, 2);
+  renderer.setPixelRatio(1);
+  renderer.setSize(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+function setFog(far) {
+  settings.fog = far;
+  scene.fog.near = far * 0.08; scene.fog.far = far;
+  camera.far = far + 20; camera.updateProjectionMatrix();
+}
+
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+let world, player, pack, frames = 0, fps = 0, since = 0;
+
+function readout() {
+  $('street').textContent = world.street(player.x, player.z);
+  const east = Math.round(player.x), north = Math.round(-player.z);
+  $('stats').textContent = [
+    `${gridRef(player.x, player.z) || 'off the grid'}   ${Math.abs(east)} m ${east < 0 ? 'west' : 'east'}, ${Math.abs(north)} m ${north < 0 ? 'south' : 'north'} of the station   facing ${COMPASS[Math.round(player.heading / 45) % 8]}`,
+    `${player.speed.toFixed(1)} m/s${player.fast ? '  FAST' : ''}${player.ghost ? '  THROUGH WALLS' : ''}   fog ${settings.fog} m   ${Math.round(world.triangles / 1000)}k triangles   ${fps} fps`,
+    pack.places.map((p, n) => `${n + 1} ${p.name}`).join('   '),
+  ].join('\n');
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - frame.last) / 1000 || 0);
+  frame.last = now;
+  player.update(dt);
+  world.update(player.x, player.z, Math.min(settings.fog, 900) + 160);
+  camera.position.set(player.x, player.height, player.z);
+  camera.rotation.set(player.pitch, player.yaw, 0);
+  renderer.render(scene, camera);
+  frames++; since += dt;
+  if (since >= 0.5) { fps = Math.round(frames / since); frames = 0; since = 0; if (settings.hud) readout(); }
+}
+
+// Goes to a grid square ("N15-37") or a street, facing the middle of the square. False if there is no such place.
+function goTo(text) {
+  const box = gridBox(text), at = box ? { x: (box[0] + box[2]) / 2, z: (box[1] + box[3]) / 2 } : world.findStreet(text);
+  if (!at) return false;
+  world.update(at.x, at.z, 300);
+  const [x, z] = world.openSpot(at.x, at.z), far = Math.hypot(at.x - x, at.z - z) > 1;
+  player.place({ x, z, yaw: far ? Math.atan2(x - at.x, z - at.z) : player.yaw });
+  return true;
+}
+function closeGoTo() { $('goto').hidden = true; $('goto').classList.remove('wrong'); $('goto').blur(); }
+$('goto').addEventListener('keydown', (e) => {
+  e.stopPropagation();                                       // the letters are not for walking
+  if (e.key === 'Escape') closeGoTo();
+  else if (e.key === 'Enter') { if (goTo($('goto').value)) closeGoTo(); else $('goto').classList.add('wrong'); }
+  else $('goto').classList.remove('wrong');
+});
+
+addEventListener('keydown', (e) => {
+  if (!player || e.repeat) return;
+  const digit = /^Digit([1-9])$/.exec(e.code);
+  if (digit && pack.places[digit[1] - 1]) player.place(pack.places[digit[1] - 1]);
+  else if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
+    const n = FOG_STEPS.indexOf(settings.fog) + (e.code === 'BracketLeft' ? -1 : 1);
+    setFog(FOG_STEPS[Math.max(0, Math.min(FOG_STEPS.length - 1, n))]);
+  } else if (e.code === 'KeyP') { settings.coarse = !settings.coarse; resize(); }
+  else if (e.code === 'KeyF') player.fast = !player.fast;
+  else if (e.code === 'KeyN') player.ghost = !player.ghost;
+  else if (e.code === 'KeyH') { settings.hud = !settings.hud; $('hud').hidden = !settings.hud; }
+  else if (e.code === 'KeyR') player.place(pack.spawn);
+  else if (e.code === 'KeyG' && $('start').hidden && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault(); document.exitPointerLock?.(); player.keys.clear();
+    settings.hud = true; $('hud').hidden = false; $('goto').hidden = false; $('goto').focus(); $('goto').select();
+  }
+});
+
+// `saved` is what the page kept from before a reload by its host, if anything.
+async function start(saved = {}) {
+  try {
+    pack = await loadPack('./map/eslov.bin', (got, total) => { $('status').textContent = total ? `Loading the town… ${Math.round(got / total * 100)}%` : `Loading the town… ${(got / 1048576).toFixed(1)} MB`; });
+  } catch (err) {
+    $('status').textContent = `The map did not load (${err.message}). Run "npm run map" first.`;
+    return;
+  }
+  world = new World(scene, pack);
+  player = new Player(canvas, world, pack.bounds);
+  // A link can carry a spot: #N15-37, or #x=120&z=-40&yaw=90 (metres east and south of the station, compass degrees).
+  const q = new URLSearchParams(location.hash.slice(1));
+  player.place(q.has('x') ? { x: Number(q.get('x')), z: Number(q.get('z')), yaw: -Number(q.get('yaw') || 0) * Math.PI / 180 } : pack.spawn);
+  if (location.hash && !q.has('x')) goTo(decodeURIComponent(location.hash.slice(1)));
+  if (Number.isFinite(saved.x) && Number.isFinite(saved.z)) player.place(saved);
+  setFog(FOG_STEPS.includes(saved.fog) ? saved.fog : settings.fog);
+  hot?.snapshot?.(() => ({ x: player.x, z: player.z, yaw: player.yaw, fog: settings.fog }));
+  $('status').textContent = pack.year ? `Eslöv, ${pack.year}.` : `Eslöv, from the map of ${pack.mapDate.slice(0, 10)}.`;
+  $('about').textContent = pack.year
+    ? `Streets and buildings are today's map with ${pack.leftOut} newer buildings left out, after an aerial photo from ${pack.year}. This is a first pass: ${pack.unsure} things are unsure, and buildings lost since then are missing. Heights and colours are placeholders.`
+    : 'Buildings and streets come from the map as it is today. Heights and colours are placeholders.';
+  if (pack.year) $('credit').textContent = `Map data © OpenStreetMap contributors · Aerial photo ${pack.year} © Lantmäteriet`;
+  $('go').disabled = false;
+  $('go').addEventListener('click', (e) => { $('start').hidden = true; $('hud').hidden = !settings.hud; if (e.pointerType !== 'touch') player.capture(); });
+  window.kp = { pack, world, player, settings, setFog, resize, renderer, camera, goTo };
+  requestAnimationFrame(frame);
+}
+const hot = window.claude?.hot;
+if (hot?.ready) hot.ready((data) => start(data || {})); else start(hot?.data ?? {});

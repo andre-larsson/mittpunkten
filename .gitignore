@@ -1,0 +1,10 @@
+node_modules
+dist
+public/map
+shots
+data/raw/ortho
+data/work
+/*.tif
+data/raw/recent
+data/raw/closer
+__pycache__

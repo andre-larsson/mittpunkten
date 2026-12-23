@@ -1,0 +1,76 @@
+// Checks the built map pack without a browser.   npm run map && npm test
+
+import { gridRef, gridBox } from '../src/grid.js';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { openPack } from '../src/pack.js';
+import { World } from '../src/world.js';
+
+let failed = 0;
+const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++; };
+
+const file = readFileSync('public/map/eslov.bin');
+const pack = openPack(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
+const keys = Object.keys(pack.tiles);
+check(keys.length > 500, `${keys.length} tiles in the pack`);
+
+let triangles = 0, walls = 0, streets = 0, bad = 0;
+for (const key of keys) {
+  const [i, k] = key.split(',').map(Number), t = pack.tile(i, k);
+  for (const m of [t.area, t.line, t.solid]) { if (m.pos.length % 9 || m.col.length !== m.pos.length) bad++; triangles += m.pos.length / 9; }
+  if (t.walls.length % 4 || t.streets.length % 5) bad++;
+  for (let n = 4; n < t.streets.length; n += 5) if (!t.names[t.streets[n]]) bad++;
+  walls += t.walls.length / 4; streets += t.streets.length / 5;
+}
+check(bad === 0, 'every tile has whole triangles, walls and street names');
+check(triangles > 150000, `${triangles} triangles, ${walls} collision walls, ${streets} named street pieces`);
+
+const b = pack.bounds, inside = (p) => p.x > b.west && p.x < b.east && p.z > b.north && p.z < b.south;
+check(b.east - b.west > 4500 && b.south - b.north > 4500, `the box is ${Math.round(b.east - b.west)} m by ${Math.round(b.south - b.north)} m`);
+check(pack.places.length >= 5 && pack.places.every(inside), `${pack.places.length} places, all inside the box`);
+
+// Walking: nobody may end up closer to a wall than their own radius.
+const world = new World(new THREE.Scene(), pack), R = 0.32;
+const nearest = (x, z) => {
+  let best = Infinity;
+  for (const t of world.around(x, z)) for (let n = 0, w = t.walls; n < w.length; n += 4) {
+    const dx = w[n + 2] - w[n], dz = w[n + 3] - w[n + 1], u = Math.max(0, Math.min(1, ((x - w[n]) * dx + (z - w[n + 1]) * dz) / (dx * dx + dz * dz || 1)));
+    best = Math.min(best, Math.hypot(x - w[n] - dx * u, z - w[n + 1] - dz * u));
+  }
+  return best;
+};
+let closest = Infinity, stuck = 0;
+for (const place of [pack.spawn, ...pack.places]) {
+  world.update(place.x, place.z, 300);
+  check(nearest(place.x, place.z) > 1, `open ground at ${place.name || 'the start'} (${nearest(place.x, place.z).toFixed(1)} m to the nearest wall)`);
+  for (let dir = 0; dir < 16; dir++) {                       // 16 directions, 40 seconds each at walking pace
+    let x = place.x, z = place.z;
+    const a = dir * Math.PI / 8;
+    for (let step = 0; step < 2400; step++) {
+      [x, z] = world.push(x + Math.sin(a) * 0.04, z - Math.cos(a) * 0.04, R);
+      if (step % 200 === 0) world.update(x, z, 300);
+      closest = Math.min(closest, nearest(x, z));
+    }
+    if (Math.hypot(x - place.x, z - place.z) < 3) stuck++;
+  }
+}
+check(closest > R - 0.02, `160 walks into walls: never closer than ${closest.toFixed(2)} m`);
+check(stuck === 0, `${stuck} walks went nowhere`);
+
+// The town grid: the review page has its own copy, and every spot must come back to its square.
+const gridPart = (f) => /\/\/ <grid>[\s\S]*?\/\/ <\/grid>/.exec(readFileSync(f, 'utf8'))?.[0];
+check(gridPart('src/grid.js') && gridPart('src/grid.js') === gridPart('tools/review/index.html'), 'the review page has the same grid as the game');
+let astray = 0;
+for (let x = -2595; x < 2600; x += 37) for (let z = -2795; z < 2600; z += 41) { const b = gridBox(gridRef(x, z)); if (!b || x < b[0] || x >= b[2] || z < b[1] || z >= b[3]) astray++; }
+check(astray === 0 && gridRef(0, 0) === 'N15-00' && gridRef(-2601, 0) === '' && gridBox('Norregatan') === null, `grid squares: ${astray} spots astray, the station is at ${gridRef(0, 0)}`);
+let indoors = 0, tried = 0;
+for (let x = -900; x < 900; x += 150) for (let z = -900; z < 900; z += 150) {      // going to a square must not end in a wall
+  world.update(x, z, 300); const [a, b] = world.openSpot(x, z); tried++;
+  if (nearest(a, b) < 0.75 || Math.hypot(a - x, b - z) > 80) indoors++;
+}
+check(indoors === 0, `${tried} squares visited, ${indoors} landed in a wall`);
+const street = world.findStreet('smalandsv');
+check(street && (world.update(street.x, street.z, 300), world.street(street.x, street.z)) === 'Smålandsvägen', 'a street is found by the start of its name');
+
+console.log(failed ? `\n${failed} failed` : '\nall passed');
+process.exit(failed ? 1 : 0);

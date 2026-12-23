@@ -1,0 +1,27 @@
+{
+  "name": "knutpunkt",
+  "version": "0.1.0",
+  "description": "Knutpunkt 98. A walk through a junction town in Skåne, built from map data.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "map": "node tools/build-map.mjs",
+    "dev": "npm run map && vite",
+    "build": "npm run map && vite build",
+    "preview": "vite preview",
+    "test": "node tools/check.mjs",
+    "shots": "node tools/shots.mjs",
+    "rollback": "node tools/build-map.mjs && python3 tools/ortho.py && python3 tools/guess.py && node tools/build-map.mjs",
+    "review": "node tools/review.mjs",
+    "recent": "node tools/get-recent.mjs",
+    "closer": "node tools/closer.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "earcut": "^3.3.0",
+    "geotiff": "^3.0.5",
+    "vite": "^8.4.5"
+  }
+}

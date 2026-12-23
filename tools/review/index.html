@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Knutpunkt 98: review of 1998</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; color: #eee; font: 13px/1.4 system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  #bar { position: fixed; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 12px; background: #16191ce6; }
+  #bar b { font-weight: 600; }
+  button, label.pill { font: inherit; color: #eee; background: #2b3035; border: 1px solid #4a5158; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+  button:hover { background: #3a4047; }
+  #years button { padding: 4px 7px; margin-left: 3px; } #years button.away { opacity: 0.45; }
+  button.on { background: #e9e6da; color: #16191c; border-color: #e9e6da; }
+  .key { font: 12px ui-monospace, monospace; background: #0008; border: 1px solid #555; border-radius: 3px; padding: 0 4px; }
+  .sw { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: -1px; }
+  #bottom { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; pointer-events: none; }
+  #info { margin: 0 0 6px 12px; background: #16191ce6; padding: 6px 10px; border-radius: 4px; max-width: 60vw; }
+  #info:empty { display: none; }
+  #help { align-self: stretch; padding: 6px 12px; background: #16191ce6; font-size: 12px; color: #c9c6ba; }
+  #log { position: fixed; right: 12px; bottom: 70px; background: #16191cf2; padding: 8px 10px; border-radius: 4px; white-space: pre-wrap; font: 12px ui-monospace, monospace; max-width: 50vw; }
+  #log:empty { display: none; }
+  #saved { margin-left: auto; color: #c9c6ba; }
+  #goto { font: inherit; width: 190px; color: #eee; background: #0c0e10; border: 1px solid #ffb454; border-radius: 4px; padding: 4px 8px; }
+  #note, #notes { position: fixed; background: #16191cf5; border: 1px solid #c58bff; border-radius: 6px; padding: 10px 12px; box-shadow: 0 4px 18px #000a; }
+  #note { width: 300px; } #notes { right: 12px; width: 310px; overflow: auto; }
+  #note[hidden], #notes[hidden] { display: none; }
+  #note textarea { box-sizing: border-box; width: 100%; height: 76px; margin: 8px 0; font: inherit; color: #eee; background: #0c0e10; border: 1px solid #4a5158; border-radius: 4px; padding: 6px 8px; resize: vertical; }
+  #noteAt { color: #d9b5ff; font-weight: 600; } #noteReply, .reply { white-space: pre-wrap; border-left: 2px solid #5ae678; padding-left: 8px; margin: 6px 0; } #noteReply:empty { display: none; }
+  .entry { padding: 7px 0; border-top: 1px solid #333a40; cursor: pointer; white-space: pre-wrap; overflow-wrap: anywhere; } .entry:hover { background: #2b3035; } .entry b { color: #d9b5ff; } .entry.done { opacity: 0.55; }
+  #where { font: 600 15px ui-monospace, monospace; color: #ffb454; min-width: 62px; }
+</style>
+</head>
+<body>
+<canvas id="map"></canvas>
+<div id="bar">
+  <b>Eslöv 1998</b>
+  <span id="where" title="The square under the mouse. K copies it."></span>
+  <input id="goto" placeholder="Go to: N15-37 or a street" spellcheck="false" autocomplete="off">
+  <span id="counts"></span>
+  <span id="years" hidden>Photo:</span>
+  <button id="next">Next to check</button>
+  <span>Box marks as: <button id="boxGone" class="on">not there</button> <button id="boxThere">there</button></span>
+  <button id="draw">Draw a missing building</button>
+  <button id="road">Draw a missing road</button>
+  <select id="kind"><option>residential</option><option>tertiary</option><option>secondary</option><option>primary</option><option>unclassified</option><option>service</option><option>track</option><option>cycleway</option><option>footway</option><option>path</option></select>
+  <label><input type="checkbox" id="areas"> areas</label>
+  <label><input type="checkbox" id="grid" checked> grid</label>
+  <button id="comment">Add a comment</button>
+  <button id="list">Comments</button>
+  <button id="undo">Undo</button>
+  <button id="build">Rebuild the game map</button>
+  <span id="saved"></span>
+</div>
+<div id="log"></div>
+<div id="notes" hidden><label><input type="checkbox" id="showDone"> show the done ones</label><div id="entries"></div></div>
+<div id="note" hidden>
+  <div id="noteAt"></div>
+  <textarea id="noteText" placeholder="What about this place? Enter saves, Shift+Enter for a new line."></textarea>
+  <div id="noteReply"></div>
+  <button id="noteSave">Save</button> <button id="noteDone">Done</button> <button id="noteDelete">Delete</button>
+</div>
+<div id="bottom">
+<div id="info"></div>
+<div id="help">
+  <span class="sw" style="background:#ff3c3c"></span>not there in 1998
+  <span class="sw" style="background:#ffdc00;margin-left:10px"></span>unsure
+  <span class="sw" style="border:1px solid #5ae678;margin-left:10px"></span>there
+  <span class="sw" style="background:#2fd6ff;margin-left:10px"></span>drawn from the 1998 photo, not in the map, or its shape in 1998
+  &nbsp;·&nbsp; Click: switch one &nbsp;·&nbsp; <span class="key">Shift</span>+drag: box &nbsp;·&nbsp; Drag: move &nbsp;·&nbsp; Wheel: zoom
+  &nbsp;·&nbsp; <span class="key">Space</span> next to check, then <span class="key">X</span> not there, <span class="key">C</span> there, <span class="key">R</span> there but changed: draw its 1998 shape &nbsp;·&nbsp; <span class="key">Delete</span> take a drawing away
+  &nbsp;·&nbsp; hold <span class="key">V</span> photo only &nbsp;·&nbsp; <span class="key">Ctrl+Z</span> undo
+  &nbsp;·&nbsp; <span class="key">T</span> next photo, <span class="key">Shift+T</span> the one before
+  &nbsp;·&nbsp; <span class="key">G</span> go to a square, street or id &nbsp;·&nbsp; <span class="key">K</span> copy the place under the mouse, <span class="key">Ctrl</span>+drag copy an area (changes nothing)
+  &nbsp;·&nbsp; <span class="key">M</span> comment on the place under the mouse, or on the area you just framed
+  &nbsp;·&nbsp; <span id="credit"></span>. Map data © OpenStreetMap contributors.
+</div>
+</div>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const canvas = $('map'), ctx = canvas.getContext('2d');
+const view = { x: -150, z: -50, s: 1.2 };            // the middle of the screen in metres, and pixels per metre
+let photo, photos = [], items = [], byId = new Map(), added = [], decided = {}, history = [];
+let shapes = {}, roads = [], dropped = [], target = null, roadKind = null;      // 1998 shapes, 1998 roads, drawings taken away, and what is being drawn
+let parts = {}, check = {};                          // lines that were there in part, and what a person should look at
+let comments = [], editing = null, placing = false;  // the pins, the one that is open, and waiting for a click to put one
+let marked = null;                                   // the place that was asked for: { box, list }
+let stamp = '', boxMode = 'gone', drawing = null, current = null, hidden = false, hover = null, mouse = null, box = null, saveTimer = 0;
+
+// <grid>
+const GRID = { west: -2600, north: -2800, size: 200, fine: 20, cols: 26, rows: 27 };
+// The square of a point in metres from the station, or '' outside the grid.
+function gridRef(x, z) {
+  const e = x - GRID.west, s = z - GRID.north, col = Math.floor(e / GRID.size), row = Math.floor(s / GRID.size);
+  if (!(col >= 0 && row >= 0 && col < GRID.cols && row < GRID.rows)) return '';
+  return `${String.fromCharCode(65 + col)}${row + 1}-${Math.floor(e % GRID.size / GRID.fine)}${Math.floor(s % GRID.size / GRID.fine)}`;
+}
+// What "N15", "N15-37" or "N15-37 to N15-59" covers: [west, north, east, south] in metres, or null.
+function gridBox(text) {
+  const one = '([a-z])\\s?([1-9]\\d?)(?:-(\\d)(\\d))?', m = new RegExp(`^\\s*${one}(?:\\s*(?:to|\\s)\\s*${one})?\\s*$`, 'i').exec(text);
+  if (!m) return null;
+  const square = (letter, row, e, s) => {
+    if (row > GRID.rows) return null;
+    const x = GRID.west + (letter.toUpperCase().charCodeAt(0) - 65) * GRID.size + (e ? e * GRID.fine : 0), z = GRID.north + (row - 1) * GRID.size + (s ? s * GRID.fine : 0), size = e ? GRID.fine : GRID.size;
+    return [x, z, x + size, z + size];
+  };
+  const a = square(...m.slice(1, 5)), b = m[5] ? square(...m.slice(5, 9)) : a;
+  return a && b && [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+}
+// </grid>
+
+// ------------------------------------------------------------ load
+
+async function load() {
+  const [features, layer, list] = await Promise.all(['/features', '/layer', '/photos'].map((u) => fetch(u).then((r) => r.json())));
+  photos = list.map((info) => ({ ...info, tiles: new Map() }));
+  for (const p of photos) {                          // one button for each year
+    const b = p.button = document.createElement('button'); b.textContent = p.year;
+    b.onclick = () => { b.blur(); if (!inView(p)) { const a = p.parts[0]; view.x = a.west + a.size[0] / 2; view.z = a.north + a.size[1] / 2; view.s = Math.max(view.s, 2.5); } showPhoto(p); };
+    $('years').append(b);
+  }
+  showPhoto(photos.find((p) => p.year === 1998) || photos[0]);
+  const gone = new Set([...layer.gone.buildings, ...layer.gone.ways, ...layer.gone.areas]), unsure = new Set(layer.unsure);
+  const state = (id) => (gone.has(id) ? 'gone' : unsure.has(id) ? 'unsure' : 'there');
+  const boundsOf = (pts) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of pts) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); } return [a, b, c, d]; };
+  for (const b of features.buildings) items.push({ type: 'buildings', id: b.id, rings: [b.outer, ...b.holes], pts: b.outer, name: b.name, label: b.name || b.kind, size: b.area });
+  for (const w of features.ways) items.push({ type: 'ways', id: w.id, pts: w.line, width: w.width, name: w.name, label: w.name || w.kind, kind: w.kind });
+  for (const a of features.areas) items.push({ type: 'areas', id: a.id, rings: a.outers, pts: a.outers.flat(), label: a.kind });
+  for (const it of items) { it.state = state(it.id); it.box = boundsOf(it.pts); byId.set(it.id, it); }
+  decided = layer.decided || {}; added = layer.added || []; stamp = layer.stamp; parts = layer.parts || {}; check = layer.check || {}; shapes = layer.shapes || {}; roads = layer.roads || []; dropped = layer.dropped || [];
+  resize(); counts();
+  await loadComments();
+  followLink();
+}
+
+// ------------------------------------------------------------ draw
+
+const sx = (x) => (x - view.x) * view.s + canvas.width / 2, sy = (z) => (z - view.z) * view.s + canvas.height / 2;
+const wx = (px) => (px - canvas.width / 2) / view.s + view.x, wz = (py) => (py - canvas.height / 2) / view.s + view.z;
+
+function tileImage(name, p = photo) {
+  let im = p.tiles.get(name);
+  if (!im) { im = new Image(); im.onload = draw; im.src = `/photo/${p.year}/${name}.jpg`; p.tiles.set(name, im); }
+  return im.complete && im.naturalWidth ? im : null;
+}
+
+// Which photo lies under the map: the old one to judge by, or a recent one to see what today's outlines are.
+function showPhoto(p) {
+  photo = p;
+  $('years').hidden = photos.length < 2;
+  for (const o of photos) o.button?.classList.toggle('on', o === p);
+  $('credit').textContent = p.credit;
+  draw();
+}
+
+// A photo that was fetched for a few areas only (tools/closer.mjs) lies on top of the 1998 one.
+const inView = (p) => !p.parts || p.parts.some((a) => a.west < wx(canvas.width) && a.west + a.size[0] > wx(0) && a.north < wz(canvas.height) && a.north + a.size[1] > wz(0));
+function drawPhoto() {
+  if (photo.parts) {
+    const over = photo; photo = photos.find((p) => p.year === 1998); drawPhoto(); photo = over;
+    for (const a of photo.parts) {
+      const im = tileImage(a.name), x = sx(a.west), y = sy(a.north), w = a.size[0] * view.s, h = a.size[1] * view.s;
+      if (im) ctx.drawImage(im, x, y, w, h);
+      ctx.strokeStyle = '#fff8'; ctx.lineWidth = 1; ctx.strokeRect(x, y, w, h);
+    }
+    return;
+  }
+  const x0 = wx(0), x1 = wx(canvas.width), z0 = wz(0), z1 = wz(canvas.height), m = photo.metresPerPixel;
+  const over = tileImage('overview');
+  if (over) ctx.drawImage(over, sx(photo.west), sy(photo.north), photo.width * m * view.s, photo.height * m * view.s);
+  if (view.s * m * photo.overview < 1.8) return;     // zoomed out: the overview is enough
+  const t = photo.tile * m;                          // metres across one tile
+  for (let ty = Math.max(0, Math.floor((z0 - photo.north) / t)); ty * photo.tile < photo.height && photo.north + ty * t < z1; ty++) {
+    for (let tx = Math.max(0, Math.floor((x0 - photo.west) / t)); tx * photo.tile < photo.width && photo.west + tx * t < x1; tx++) {
+      const im = tileImage(`${tx}_${ty}`);
+      if (im) ctx.drawImage(im, sx(photo.west + tx * t), sy(photo.north + ty * t), im.naturalWidth * m * view.s, im.naturalHeight * m * view.s);
+    }
+  }
+}
+
+const COLOUR = { gone: '#ff3c3c', unsure: '#ffdc00', there: '#5ae678' };
+function trace(pts, close) { ctx.moveTo(sx(pts[0][0]), sy(pts[0][1])); for (let i = 1; i < pts.length; i++) ctx.lineTo(sx(pts[i][0]), sy(pts[i][1])); if (close) ctx.closePath(); }
+
+const partly = (it) => it.state === 'there' && parts[it.id] && !decided[it.id];
+function draw() {
+  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (!photo) return;
+  for (const p of photos) if (p.parts && p.button) { const away = !inView(p); if (away !== p.away) { p.away = away; p.button.classList.toggle('away', away); p.button.title = away ? `Only of ${p.parts.map((a) => a.area).join(', ')}. A click goes there.` : ''; } }
+  ctx.imageSmoothingEnabled = view.s * photo.metresPerPixel < 3;
+  drawPhoto();
+  if (!hidden) {
+    const x0 = wx(0), x1 = wx(canvas.width), z0 = wz(0), z1 = wz(canvas.height), showAreas = $('areas').checked;
+    const seen = items.filter((it) => it.box[2] > x0 && it.box[0] < x1 && it.box[3] > z0 && it.box[1] < z1);
+    for (const it of seen) {
+      if (it.type !== 'areas' || !showAreas) continue;
+      ctx.beginPath(); for (const r of it.rings) trace(r, true);
+      ctx.fillStyle = it.state === 'gone' ? '#ff3c3c30' : it.state === 'unsure' ? '#ffdc0030' : '#ffffff10'; ctx.fill('evenodd');
+      ctx.strokeStyle = it.state === 'there' ? '#ffffff60' : COLOUR[it.state]; ctx.lineWidth = 1; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    for (const it of seen) {
+      if (it.type !== 'ways') continue;
+      const fence = /hedge|fence|wall/.test(it.kind);
+      ctx.beginPath(); trace(it.pts, false);
+      ctx.strokeStyle = it.state === 'there' ? (it.kind === 'rail' ? '#ff78ff' : fence ? '#9be07a90' : '#3caaff') : COLOUR[it.state];
+      ctx.lineWidth = it.state === 'there' ? (fence ? 1 : 1.5) : 2.5; ctx.stroke();
+      if (partly(it)) {                              // red where the line was not there
+        ctx.save(); ctx.beginPath(); for (const [x, z, size] of parts[it.id]) ctx.rect(sx(x), sy(z), size * view.s, size * view.s); ctx.clip();
+        ctx.beginPath(); trace(it.pts, false); ctx.strokeStyle = COLOUR.gone; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore();
+      }
+    }
+    for (const it of seen) {
+      if (it.type !== 'buildings') continue;
+      ctx.beginPath(); for (const r of it.rings) trace(r, true);
+      if (it.state !== 'there') { ctx.fillStyle = it.state === 'gone' ? '#ff3c3c70' : '#ffdc0060'; ctx.fill('evenodd'); }
+      ctx.strokeStyle = COLOUR[it.state]; ctx.lineWidth = it.state === 'there' ? 1 : 2; ctx.stroke();
+    }
+    for (const a of added) { ctx.beginPath(); trace(a.outer, true); ctx.fillStyle = '#2fd6ff60'; ctx.fill(); ctx.strokeStyle = '#2fd6ff'; ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.strokeStyle = '#2fd6ff';
+    for (const it of seen) {                         // its shape in 1998, over today's
+      const then = it.state === 'there' && shapes[it.id];
+      if (!then || (it.type === 'areas' && !showAreas)) continue;
+      ctx.beginPath(); trace(then.outer || then.line, !!then.outer); ctx.lineWidth = 2.5; ctx.stroke();
+      if (then.outer && it.type === 'buildings') { ctx.fillStyle = '#2fd6ff40'; ctx.fill(); }
+    }
+    for (const r of roads) { ctx.beginPath(); trace(r.line, false); ctx.lineWidth = 3; ctx.stroke(); }
+    for (const it of [hover, current]) {
+      if (!it || !it.pts) continue;
+      ctx.beginPath(); if (it.rings) for (const r of it.rings) trace(r, true); else trace(it.pts, false);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = it === current ? 4 : 2; ctx.stroke();
+    }
+  }
+  if (!hidden && $('grid').checked) drawGrid();
+  if (!hidden && marked) drawMarked();
+  if (!hidden) drawPins();
+  if (drawing) {
+    ctx.beginPath(); trace(mouse ? [...drawing, mouse] : drawing, false);
+    ctx.strokeStyle = '#2fd6ff'; ctx.lineWidth = 2; ctx.stroke();
+    for (const p of drawing) { ctx.fillStyle = '#2fd6ff'; ctx.fillRect(sx(p[0]) - 3, sy(p[1]) - 3, 6, 6); }
+  }
+  if (box) { ctx.strokeStyle = '#fff'; ctx.setLineDash([5, 4]); ctx.strokeRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0); ctx.setLineDash([]); }
+  // A scale bar of 100 m.
+  const bar = Math.min(100 * view.s, 400), top = canvas.height - $('help').offsetHeight - 18;
+  ctx.fillStyle = '#fff'; ctx.fillRect(canvas.width - 24 - bar, top, bar, 3);
+  ctx.font = '12px system-ui'; ctx.fillText(`${Math.round(bar / view.s)} m`, canvas.width - 24 - bar, top - 6);
+}
+
+// The town grid: 200 m squares with their names, and 20 m squares when there is room for them.
+function drawGrid() {
+  const big = GRID.size * view.s, small = GRID.fine * view.s, top = $('bar').offsetHeight, bottom = canvas.height - $('help').offsetHeight;
+  const c0 = Math.max(0, Math.floor((wx(0) - GRID.west) / GRID.size)), c1 = Math.min(GRID.cols - 1, Math.floor((wx(canvas.width) - GRID.west) / GRID.size));
+  const r0 = Math.max(0, Math.floor((wz(0) - GRID.north) / GRID.size)), r1 = Math.min(GRID.rows - 1, Math.floor((wz(canvas.height) - GRID.north) / GRID.size));
+  const text = (t, x, y, colour) => { ctx.lineWidth = 3; ctx.strokeStyle = '#000b'; ctx.strokeText(t, x, y); ctx.fillStyle = colour; ctx.fillText(t, x, y); };
+  ctx.save(); ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+  for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) {
+    const x = sx(GRID.west + c * GRID.size), y = sy(GRID.north + r * GRID.size);
+    if (small >= 45) {
+      ctx.beginPath(); for (let n = 1; n < 10; n++) { ctx.moveTo(x + n * small, y); ctx.lineTo(x + n * small, y + big); ctx.moveTo(x, y + n * small); ctx.lineTo(x + big, y + n * small); }
+      ctx.strokeStyle = '#ffb45440'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.font = '10px ui-monospace, monospace';
+      for (let e = 0; e < 10; e++) for (let s = 0; s < 10; s++) {
+        const px = x + e * small, py = y + s * small;
+        if ((e || s) && px > -small && px < canvas.width && py > top - 4 && py < bottom) text(`${e}${s}`, px + 3, py + 3, '#ffb454b0');
+      }
+    }
+    ctx.strokeStyle = '#ffb454a0'; ctx.lineWidth = 1; ctx.strokeRect(x, y, big, big);
+    if (big < 26) continue;
+    ctx.font = `600 ${big < 60 ? 10 : big < 160 ? 13 : 17}px ui-monospace, monospace`;
+    // The name stays in view when the corner of the square does not.
+    const name = `${String.fromCharCode(65 + c)}${r + 1}`, lx = Math.max(x, 0) + 5, ly = Math.max(y, top) + 4;
+    if (lx < x + big - 30 || big < 60) if (ly < y + big - 16 || big < 60) text(name, lx, ly, '#ffb454');
+  }
+  ctx.restore();
+}
+function drawMarked() {
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+  for (const it of marked.list) { ctx.beginPath(); if (it.rings) for (const r of it.rings) trace(r, true); else trace(it.pts, false); ctx.stroke(); }
+  const [x0, z0, x1, z1] = marked.box, room = marked.list.length ? 8 : 0;
+  ctx.setLineDash([8, 5]); ctx.strokeStyle = '#ffb454'; ctx.strokeRect(sx(x0) - room, sy(z0) - room, (x1 - x0) * view.s + 2 * room, (z1 - z0) * view.s + 2 * room); ctx.setLineDash([]);
+}
+
+// A comment is a pin with its number. The tip is the spot, a dot means that it has an answer.
+const shown = () => comments.filter((c) => !c.done || $('showDone').checked || c === editing);
+function drawPins() {
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const c of [...shown(), ...(editing && !editing.id ? [editing] : [])]) {
+    const x = sx(c.x), y = sy(c.z), colour = c.done ? '#8a8f94' : '#a45cf0';
+    if (c.box) { ctx.setLineDash([4, 4]); ctx.strokeStyle = colour; ctx.lineWidth = 2; ctx.strokeRect(sx(c.box[0]), sy(c.box[1]), (c.box[2] - c.box[0]) * view.s, (c.box[3] - c.box[1]) * view.s); ctx.setLineDash([]); }
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 8, y - 14); ctx.lineTo(x + 8, y - 14); ctx.closePath(); ctx.fillStyle = colour; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y - 21, 11, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = c === editing ? 3 : 1.5; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.fillText(c.id || '+', x, y - 20.5);
+    if (c.reply) { ctx.beginPath(); ctx.arc(x + 9, y - 30, 4.5, 0, 7); ctx.fillStyle = '#5ae678'; ctx.fill(); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+const pinAt = (px, py) => (hidden ? null : shown().findLast((c) => Math.hypot(px - sx(c.x), py - sy(c.z) + 21) < 13) || null);
+
+function resize() { canvas.width = innerWidth; canvas.height = innerHeight; draw(); }
+addEventListener('resize', resize);
+
+// ------------------------------------------------------------ find and change
+
+function inRing(p, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i], b = ring[j];
+    if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
+function toLine(p, pts) {
+  let best = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    best = Math.min(best, Math.hypot(p[0] - a[0] - dx * u, p[1] - a[1] - dz * u));
+  }
+  return best;
+}
+// What is under a point: a drawn building, then a building, then a road, then an area.
+function pick(p) {
+  const drawn = added.find((a) => inRing(p, a.outer));
+  if (drawn) return { type: 'added', id: drawn.id, pts: drawn.outer, rings: [drawn.outer], label: drawn.what ? `drawn from the 1998 photo: ${drawn.what}${drawn.today ? ', still stands today' : ', gone today'}` : 'building drawn by hand' };
+  let road = null, close = Math.max(2, 4 / view.s);
+  for (const r of roads) { const d = toLine(p, r.line); if (d < close) { close = d; road = r; } }
+  if (road) return { type: 'road', id: road.id, pts: road.line, label: `${road.kind} of 1998, not in the map of today` };
+  const near = items.filter((it) => p[0] > it.box[0] - 6 && p[0] < it.box[2] + 6 && p[1] > it.box[1] - 6 && p[1] < it.box[3] + 6);
+  const b = near.find((it) => it.type === 'buildings' && inRing(p, it.rings[0]));
+  if (b) return b;
+  let best = null, reach = Math.max(2.5, 5 / view.s);
+  for (const it of near) if (it.type === 'ways') { const d = toLine(p, it.pts); if (d < reach) { reach = d; best = it; } }
+  if (best) return best;
+  if ($('areas').checked) return near.filter((it) => it.type === 'areas' && it.rings.some((r) => inRing(p, r))).sort((x, y) => (x.box[2] - x.box[0]) - (y.box[2] - y.box[0]))[0] || null;
+  return null;
+}
+
+function set(list, state) {
+  const before = list.map((it) => [it.id, it.state, decided[it.id], check[it.id]]);
+  for (const it of list) { it.state = state; decided[it.id] = state; delete check[it.id]; }
+  history.push(() => { for (const [id, s, d, c] of before) { byId.get(id).state = s; if (c) check[id] = c; if (d) decided[id] = d; else delete decided[id]; } });
+  changed();
+}
+
+function changed() {
+  counts(); draw();
+  $('saved').textContent = 'Saving…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    const of = (type, state) => items.filter((it) => it.type === type && it.state === state).map((it) => it.id).sort();
+    const layer = { gone: { buildings: of('buildings', 'gone'), ways: of('ways', 'gone'), areas: of('areas', 'gone') }, unsure: items.filter((it) => it.state === 'unsure').map((it) => it.id).sort(), decided, added, check, shapes, roads, dropped, stamp };
+    try { const r = await fetch('/layer', { method: 'POST', body: JSON.stringify(layer) }); if (!r.ok) throw new Error(await r.text()); const said = await r.json(); stamp = said.stamp; $('saved').textContent = said.keys?.includes('shapes') ? `Saved ${new Date().toLocaleTimeString()}` : 'SHAPES NOT SAVED: stop "npm run review", start it again, reload'; }
+    catch (err) { $('saved').textContent = `NOT SAVED: ${err.message}`; }
+  }, 400);
+}
+
+function counts() {
+  const n = (type, state) => items.filter((it) => it.type === type && it.state === state).length;
+  $('counts').textContent = `${n('buildings', 'gone')} buildings and ${n('ways', 'gone')} roads, paths and hedges not there · ${added.length} buildings and ${roads.length} roads drawn from the photo · ${Object.keys(shapes).length} in their 1998 shape`;
+  $('next').textContent = `Next to check (${items.filter(open).length} left)`;
+}
+
+const open = (it) => it.state === 'unsure' || check[it.id];
+function nextUnsure() {
+  const list = items.filter(open);
+  if (!list.length) { current = null; $('info').textContent = 'Nothing is left to check.'; draw(); return; }
+  // The nearest one to where the map is now, so that the walk through them does not jump around.
+  current = list.sort((a, b) => Math.hypot((a.box[0] + a.box[2]) / 2 - view.x, (a.box[1] + a.box[3]) / 2 - view.z) - Math.hypot((b.box[0] + b.box[2]) / 2 - view.x, (b.box[1] + b.box[3]) / 2 - view.z))[0];
+  if (current.type === 'areas') $('areas').checked = true;   // else it could not be seen
+  view.x = (current.box[0] + current.box[2]) / 2; view.z = (current.box[1] + current.box[3]) / 2;
+  view.s = Math.max(2, Math.min(6, 0.35 * Math.min(canvas.width, canvas.height) / Math.max(20, current.box[2] - current.box[0], current.box[3] - current.box[1])));
+  $('info').textContent = `${describe(current)}, now "${current.state === 'gone' ? 'not there' : current.state}". To check: ${check[current.id] || 'unsure'}. Hold V to see the bare photo, T for today's. X = not there in 1998, C = there, R = there but changed: draw its 1998 shape.`;
+  draw();
+}
+
+// A long line is named by the spot under the mouse, anything else by its middle.
+const refOf = (it) => {
+  if (it === hover && mouse && (it.type === 'ways' || it.type === 'road')) return gridRef(...mouse);
+  const xs = it.pts.map((p) => p[0]), zs = it.pts.map((p) => p[1]);
+  return gridRef((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2);
+};
+const describe = (it) => `${refOf(it)} ${it.type === 'buildings' ? 'building' : it.type === 'ways' ? 'line' : it.type === 'areas' ? 'area' : ''} ${it.label || ''}${it.size ? `, ${it.size} m²` : ''}${byId.has(it.id) ? ` (${it.id})` : ''}`.trim();
+
+// ------------------------------------------------------------ places
+
+const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// Shows a square, an area ("N15-37 to N15-59"), a street, a named building, an id, or metres east and south of the station.
+function goTo(text) {
+  text = text.trim(); if (!text) return;
+  const nr = /^comment[ -]?(\d+)$/i.exec(text);
+  if (nr) { const c = comments.find((o) => o.id === Number(nr[1])); if (c) showComment(c); else $('info').textContent = `There is no comment ${nr[1]}.`; return; }
+  let box = gridBox(text), list = [];
+  const metres = /^(-?[\d.]+)\s*,\s*(-?[\d.]+)$/.exec(text);
+  if (!box && metres) { const [x, z] = [Number(metres[1]), Number(metres[2])]; box = [x - 5, z - 5, x + 5, z + 5]; }
+  if (!box) {
+    const q = plain(text), named = items.filter((it) => it.name), by = (test) => named.filter((it) => test(plain(it.name)));
+    list = byId.has(text) ? [byId.get(text)] : [by((n) => n === q), by((n) => n.startsWith(q)), by((n) => n.includes(q))].find((l) => l.length) || [];
+    if (!list.length) { $('info').textContent = `Nothing found for "${text}". Try a square (N15 or N15-37), an area (N15-37 to N15-59), a street name or an id.`; return; }
+    if (list.some((it) => it.type === 'areas')) $('areas').checked = true;
+    box = [Math.min(...list.map((it) => it.box[0])), Math.min(...list.map((it) => it.box[1])), Math.max(...list.map((it) => it.box[2])), Math.max(...list.map((it) => it.box[3]))];
+  }
+  marked = { box, list }; current = null; hover = null;
+  view.x = (box[0] + box[2]) / 2; view.z = (box[1] + box[3]) / 2;
+  view.s = Math.max(0.08, Math.min(6, 0.6 * Math.min(canvas.width, canvas.height) / Math.max(60, box[2] - box[0], box[3] - box[1])));
+  const names = [...new Set(list.map((it) => it.label))];
+  $('info').textContent = list.length === 1 ? describe(list[0]) : list.length ? `${names.slice(0, 4).join(', ')}${names.length > 4 ? ' and more' : ''}: ${list.length} pieces, around ${gridRef(view.x, view.z)}` : `${text}. Esc takes the frame away.`;
+  draw();
+}
+// ------------------------------------------------------------ comments
+
+const about = (c) => `${c.square || gridRef(c.x, c.z)}${c.label ? ` ${c.label}` : ''}`;
+async function loadComments() {
+  const r = await fetch('/comments').catch(() => null);
+  if (!r?.ok) { $('list').textContent = r ? 'Comments: restart "npm run review"' : 'Comments: no contact'; $('comment').disabled = true; return; }
+  $('comment').disabled = false; takeComments(await r.json());
+}
+function takeComments(all) {
+  const same = JSON.stringify(all.comments) === JSON.stringify(comments); comments = all.comments;
+  $('list').textContent = `Comments (${comments.filter((c) => !c.done).length})`;
+  if (editing?.id) editing = comments.find((c) => c.id === editing.id) || null;
+  if (!editing) $('note').hidden = true; else $('noteReply').textContent = editing.reply || '';
+  if (same) return;
+  listComments(); draw();
+}
+function listComments() {
+  $('entries').replaceChildren(...shown().map((c) => {
+    const e = document.createElement('div'), b = document.createElement('b'); e.className = `entry${c.done ? ' done' : ''}`;
+    b.textContent = `${c.id}  ${about(c)}\n`; e.append(b, c.text);
+    if (c.reply) { const a = document.createElement('div'); a.className = 'reply'; a.textContent = c.reply; e.append(a); }
+    e.onclick = () => showComment(c); return e;
+  }));
+  if (!shown().length) $('entries').textContent = 'None yet. Point at something on the map and press M.';
+}
+async function sendComment(what) {
+  try {
+    const r = await fetch('/comments', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(what) });
+    if (!r.ok) throw new Error(await r.text()); takeComments(await r.json()); return true;
+  } catch (err) { $('log').textContent = `THE COMMENT IS NOT SAVED: ${err.message}`; return false; }
+}
+function openComment(c) {
+  editing = c; hover = null;
+  $('noteAt').textContent = about(c); $('noteText').value = c.text || ''; $('noteReply').textContent = c.reply || '';
+  $('noteDone').hidden = $('noteDelete').hidden = !c.id; $('noteDone').textContent = c.done ? 'Open again' : 'Done';
+  const n = $('note'); n.hidden = false;
+  n.style.left = `${Math.max(8, Math.min(innerWidth - 340, sx(c.x) + 22))}px`; n.style.top = `${Math.max($('bar').offsetHeight + 8, Math.min(innerHeight - n.offsetHeight - 80, sy(c.z) - 40))}px`;
+  draw(); $('noteText').focus();
+}
+function closeComment() { editing = null; $('note').hidden = true; $('noteText').blur(); draw(); }
+async function saveComment() {
+  const c = editing, text = $('noteText').value.trim();
+  if (!c || !text || text === c.text) { closeComment(); return; }
+  if (await sendComment(c.id ? { op: 'edit', id: c.id, text } : { op: 'add', ...c, text })) { if (!c.id) marked = null; closeComment(); }
+}
+function showComment(c) { marked = null; current = null; if (c.done) { $('showDone').checked = true; listComments(); } view.x = c.x; view.z = c.z; view.s = Math.max(view.s, 3); openComment(c); }
+// On the area framed with Ctrl+drag if the mouse is in it, else on the thing under the mouse, else on the spot.
+function commentHere(p) {
+  if ($('comment').disabled) return;
+  const r1 = (v) => Math.round(v * 10) / 10, b = marked?.drawn && marked.box, inArea = b && p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3], it = !inArea && pick(p);
+  openComment({ x: r1(p[0]), z: r1(p[1]), ...(inArea && { box: b.map(r1), square: `${gridRef(b[0], b[1])} to ${gridRef(b[2], b[3])}` }),
+    ...(it && { about: String(it.type === 'added' ? `added-${it.id}` : it.id), label: `${it.type === 'buildings' ? 'building ' : it.type === 'ways' ? 'line ' : it.type === 'areas' ? 'area ' : ''}${it.label || ''}` }) });
+}
+setInterval(() => { if (!document.hidden && !$('comment').disabled) loadComments(); }, 8000);      // an answer shows up by itself
+
+const followLink = () => { const at = decodeURIComponent(location.hash.slice(1)); if (at) { $('goto').value = at; goTo(at); } };
+addEventListener('hashchange', followLink);
+let logTimer = 0;
+async function copy(text) {
+  let said = 'Copied'; try { await navigator.clipboard.writeText(text); } catch { said = 'Could not copy, here it is'; }
+  $('log').textContent = `${said}: ${text}`; clearTimeout(logTimer); logTimer = setTimeout(() => { $('log').textContent = ''; }, 6000);
+}
+
+// ------------------------------------------------------------ mouse and keys
+
+let down = null;
+canvas.addEventListener('mousedown', (e) => { down = { x: e.clientX, y: e.clientY, vx: view.x, vz: view.z, moved: false, shift: e.shiftKey, ctrl: e.ctrlKey }; });
+addEventListener('mousemove', (e) => {
+  mouse = [wx(e.clientX), wz(e.clientY)];
+  $('where').textContent = gridRef(...mouse);
+  if (down) {
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) down.moved = true;
+    if (down.shift || down.ctrl) box = { x0: down.x, y0: down.y, x1: e.clientX, y1: e.clientY };
+    else if (down.moved) { view.x = down.vx - (e.clientX - down.x) / view.s; view.z = down.vz - (e.clientY - down.y) / view.s; }
+  } else if (!drawing) {
+    const pin = e.target === canvas ? pinAt(e.clientX, e.clientY) : null;
+    hover = e.target === canvas && !pin && !editing ? pick(mouse) : null;
+    if (pin) $('info').textContent = `Comment ${pin.id}, ${about(pin)}: ${pin.text}${pin.reply ? ` | Answer: ${pin.reply}` : ''}`;
+    else if (!current || hover) $('info').textContent = hover ? `${describe(hover)}${hover.state ? `: ${hover.state === 'gone' ? 'not there in 1998' : partly(hover) ? 'there in part, red is not there' : shapes[hover.id] ? 'there, with the blue shape' : hover.state}${decided[hover.id] ? ', set by hand' : ''}` : ''}` : '';
+  }
+  draw();
+});
+addEventListener('mouseup', (e) => {
+  if (!down) return;
+  const d = down; down = null;
+  if (d.ctrl) {                                      // an area to talk about: nothing is marked
+    if (box && d.moved) { const a = gridRef(wx(Math.min(box.x0, box.x1)), wz(Math.min(box.y0, box.y1))), b = gridRef(wx(Math.max(box.x0, box.x1)), wz(Math.max(box.y0, box.y1))); if (a && b) { copy(a === b ? a : `${a} to ${b}`); marked = { box: [wx(Math.min(box.x0, box.x1)), wz(Math.min(box.y0, box.y1)), wx(Math.max(box.x0, box.x1)), wz(Math.max(box.y0, box.y1))], list: [], drawn: true }; } }
+    box = null; draw(); return;
+  }
+  if (d.shift && box) {
+    const x0 = wx(Math.min(box.x0, box.x1)), x1 = wx(Math.max(box.x0, box.x1)), z0 = wz(Math.min(box.y0, box.y1)), z1 = wz(Math.max(box.y0, box.y1));
+    box = null;
+    const inside = items.filter((it) => (it.type !== 'areas' || $('areas').checked) && it.kind !== 'rail' && it.box[0] >= x0 && it.box[2] <= x1 && it.box[1] >= z0 && it.box[3] <= z1 && it.state !== boxMode);
+    if (inside.length) set(inside, boxMode); else draw();
+    return;
+  }
+  if (d.moved || e.target !== canvas) return;
+  const p = [wx(e.clientX), wz(e.clientY)];
+  if (drawing) { drawing.push(p); draw(); return; }
+  if (editing) { saveComment(); return; }            // a click beside an open comment only closes it
+  if (placing) { placing = false; $('comment').classList.remove('on'); commentHere(p); return; }
+  const pin = pinAt(e.clientX, e.clientY);
+  if (pin) { openComment(pin); return; }
+  const it = pick(p);
+  if (!it) return;
+  if (it.type === 'road') return;                    // Delete takes it away
+  if (it.type === 'added') { const gone = added.find((a) => a.id === it.id); added = added.filter((a) => a !== gone); dropped.push(`added-${gone.id}`); history.push(() => { added.push(gone); dropped = dropped.filter((x) => x !== `added-${gone.id}`); }); hover = null; changed(); return; }
+  set([it], it.state === 'gone' ? 'there' : 'gone');
+});
+canvas.addEventListener('dblclick', () => { if (drawing) finishDrawing(); });
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const before = [wx(e.clientX), wz(e.clientY)];
+  view.s = Math.max(0.08, Math.min(12, view.s * Math.exp(-e.deltaY * 0.0015)));
+  view.x += before[0] - wx(e.clientX); view.z += before[1] - wz(e.clientY);
+  draw();
+}, { passive: false });
+
+function finishDrawing() {
+  const pts = drawing.filter((p, i) => i === 0 || Math.hypot(p[0] - drawing[i - 1][0], p[1] - drawing[i - 1][1]) > 0.5).map((p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
+  drawing = null; $('draw').classList.remove('on');
+  if (roadKind) {
+    const kind = roadKind; roadKind = null; $('road').classList.remove('on');
+    if (pts.length < 2) { draw(); return; }
+    const r = { id: `h${Date.now()}`, kind, line: pts, from: 'hand' };
+    roads.push(r); history.push(() => { roads = roads.filter((x) => x !== r); }); changed(); return;
+  }
+  if (pts.length < (target?.type === 'ways' ? 2 : 3)) { target = null; draw(); return; }
+  if (target) { const t = target; target = null; reshape(t, t.type === 'ways' ? { line: pts, from: 'hand' } : { outer: pts, from: 'hand' }); return; }
+  const item = { id: Math.max(0, ...added.map((a) => a.id)) + 1, kind: 'yes', outer: pts };
+  added.push(item); history.push(() => { added = added.filter((a) => a !== item); });
+  changed();
+}
+// "There, but changed": the thing keeps its place in the map and gets the shape it had.
+function reshape(it, shape) {
+  const before = [it.state, decided[it.id], check[it.id], shapes[it.id]];
+  it.state = 'there'; decided[it.id] = 'there'; delete check[it.id];
+  if (shape) shapes[it.id] = shape; else { delete shapes[it.id]; dropped.push(it.id); }
+  history.push(() => {
+    const [s, d, c, h] = before; it.state = s;
+    for (const [o, v] of [[decided, d], [check, c], [shapes, h]]) if (v) o[it.id] = v; else delete o[it.id];
+    if (!shape) dropped = dropped.filter((x) => x !== it.id);
+  });
+  if (current === it) nextUnsure();
+  changed();
+}
+function redraw() {
+  const it = hover && byId.has(hover.id) ? hover : current;
+  if (!it || drawing) return;
+  target = it; drawing = []; hover = null;
+  $('info').textContent = `${it.type === 'ways' ? 'Click along' : 'Click the corners of'} ${describe(it)} as it was in 1998${it.type === 'ways' ? ', from end to end' : ''}. Enter or double-click finishes, Esc cancels.`;
+  draw();
+}
+function takeAway() {
+  if (!hover) return;
+  if (hover.type === 'road') {
+    const r = roads.find((x) => x.id === hover.id);
+    roads = roads.filter((x) => x !== r); if (r.from !== 'hand') dropped.push(r.id);
+    history.push(() => { roads.push(r); dropped = dropped.filter((x) => x !== r.id); }); hover = null; changed();
+  } else if (shapes[hover.id]) reshape(hover, null);
+}
+function drawRoad() {
+  if (drawing) { toggleDrawing(); return; }
+  roadKind = $('kind').value; drawing = []; $('road').classList.add('on');
+  $('info').textContent = 'Click along a road that the 1998 photo shows and the map lacks. Enter or double-click finishes, Esc cancels.';
+  draw();
+}
+function toggleDrawing() {
+  target = null; roadKind = null; $('road').classList.remove('on');
+  drawing = drawing ? null : []; $('draw').classList.toggle('on', !!drawing);
+  $('info').textContent = drawing ? 'Click the corners of a building that the photo shows and the map does not. Enter or double-click finishes, Esc cancels.' : '';
+  draw();
+}
+function undo() { const back = history.pop(); if (back) { back(); changed(); } }
+
+addEventListener('keydown', (e) => {
+  if (e.target === $('goto') || e.target === $('noteText')) return;      // typing must not mark anything
+  if (editing) { if (e.code === 'Escape') closeComment(); return; }
+  if (e.code === 'KeyV') { hidden = true; draw(); }
+  else if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undo(); }
+  else if (e.code === 'Space') { e.preventDefault(); nextUnsure(); }
+  else if ((e.code === 'KeyX' || e.code === 'KeyC') && current) { set([current], e.code === 'KeyX' ? 'gone' : 'there'); nextUnsure(); }
+  else if (e.code === 'KeyB') toggleDrawing();
+  else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey) redraw();
+  else if (e.code === 'Delete' || e.code === 'Backspace') takeAway();
+  else if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey) nextPhoto(e.shiftKey ? -1 : 1);
+  else if (e.code === 'KeyG' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); $('goto').focus(); $('goto').select(); }
+  else if (e.code === 'KeyM' && mouse && !drawing && !e.ctrlKey && !e.metaKey) { e.preventDefault(); commentHere(mouse); }
+  else if (e.code === 'KeyK' && mouse && !e.ctrlKey && !e.metaKey) copy(hover ? describe(hover) : gridRef(...mouse));
+  else if (e.code === 'Enter' && drawing) finishDrawing();
+  else if (e.code === 'Escape') { if (drawing) toggleDrawing(); current = null; marked = null; placing = false; $('comment').classList.remove('on'); draw(); }
+});
+addEventListener('keyup', (e) => { if (e.code === 'KeyV') { hidden = false; draw(); } });
+
+// The next year that has a photo of what is on the screen.
+const nextPhoto = (step = 1) => { for (let n = 1; n < photos.length; n++) { const p = photos[(photos.indexOf(photo) + n * step + photos.length * n) % photos.length]; if (inView(p)) { showPhoto(p); return; } } };
+$('next').onclick = nextUnsure;
+$('undo').onclick = undo;
+$('draw').onclick = toggleDrawing;
+$('road').onclick = drawRoad;
+$('kind').onchange = () => { if (roadKind) roadKind = $('kind').value; $('kind').blur(); };
+$('noteText').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); saveComment(); } else if (e.key === 'Escape') closeComment(); };
+$('noteSave').onclick = saveComment;
+$('noteDone').onclick = async () => { const c = editing, text = $('noteText').value.trim(); if (await sendComment({ op: 'edit', id: c.id, text, done: !c.done })) closeComment(); };
+$('noteDelete').onclick = async () => { if (confirm(`Delete comment ${editing.id}?`) && await sendComment({ op: 'delete', id: editing.id })) closeComment(); };
+$('comment').onclick = () => { if (drawing) return; placing = !placing; $('comment').classList.toggle('on', placing); $('comment').blur(); if (placing) $('info').textContent = 'Click the place the comment is about. Esc cancels.'; };
+$('list').onclick = () => { const n = $('notes'); n.hidden = !n.hidden; n.style.top = `${$('bar').offsetHeight + 8}px`; n.style.maxHeight = `${innerHeight - $('bar').offsetHeight - 120}px`; $('list').blur(); listComments(); };
+$('showDone').onchange = () => { $('showDone').blur(); listComments(); draw(); };
+$('goto').onkeydown = (e) => { if (e.key === 'Enter') { goTo($('goto').value); $('goto').blur(); } else if (e.key === 'Escape') $('goto').blur(); };
+$('grid').onchange = () => { $('grid').blur(); draw(); };
+$('areas').onchange = () => { counts(); draw(); };
+$('boxGone').onclick = () => { boxMode = 'gone'; $('boxGone').classList.add('on'); $('boxThere').classList.remove('on'); };
+$('boxThere').onclick = () => { boxMode = 'there'; $('boxThere').classList.add('on'); $('boxGone').classList.remove('on'); };
+$('build').onclick = async () => {
+  $('log').textContent = 'Building…';
+  const r = await fetch('/build', { method: 'POST' });
+  $('log').textContent = (await r.text()).trim() + '\n\nReload the game page to see it.';
+  setTimeout(() => { $('log').textContent = ''; }, 12000);
+};
+load();
+</script>
+</body>
+</html>

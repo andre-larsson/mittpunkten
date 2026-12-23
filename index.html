@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Knutpunkt 98</title>
+  <meta name="claude:search" content="Knutpunkt 98 is a walking prototype for a first-person horror game set in Eslöv, a junction town in Skåne, Sweden. You walk the town's real street layout in fog, with buildings as plain coloured boxes made from OpenStreetMap data, and jump between named places with the number keys. It looks like a late-1990s console game: coarse pixels, flat colours and a short view distance. Other names: walking simulator, 3D town map, PS1-style game.">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div id="hud" hidden>
+    <div id="street"></div>
+    <input id="goto" placeholder="N15-37 or a street, then Enter" spellcheck="false" autocomplete="off" hidden>
+    <pre id="stats"></pre>
+  </div>
+  <div id="credit">Map data © OpenStreetMap contributors</div>
+
+  <div id="start">
+    <div class="card">
+      <h1>Knutpunkt 98</h1>
+      <p class="sub">A junction town in Skåne. Walking prototype.</p>
+      <p id="status">Loading the town…</p>
+      <button id="go" disabled>Step off the train</button>
+      <table>
+        <tr><td>W A S D, arrows</td><td>walk and turn</td></tr>
+        <tr><td>Mouse</td><td>look (click to capture, Esc to release)</td></tr>
+        <tr><td>Shift</td><td>run</td></tr>
+        <tr><td>1 to 9</td><td>go to a place</td></tr>
+        <tr><td>G</td><td>go to a grid square (N15-37) or a street</td></tr>
+        <tr><td>[ and ]</td><td>fog closer or further</td></tr>
+        <tr><td>P</td><td>coarse or fine pixels</td></tr>
+        <tr><td>F, N</td><td>fast travel, walk through walls</td></tr>
+        <tr><td>H</td><td>hide or show the readout</td></tr>
+      </table>
+      <p class="small">On a phone: drag the left half to walk and the right half to look.</p>
+      <p class="small" id="about"></p>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
