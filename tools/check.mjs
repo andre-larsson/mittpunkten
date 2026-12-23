@@ -1,6 +1,6 @@
 // Checks the built map pack without a browser.   npm run map && npm test
 
-import { Gloson } from '../src/gloson.js';
+import { Blackout } from '../src/tunnel.js';
 import { gridRef, gridBox } from '../src/grid.js';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
@@ -142,11 +142,9 @@ const { things, roofs } = JSON.parse(readFileSync('data/work/things.json', 'utf8
   const within = ([x, z], r) => { let odd = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) odd = !odd; return odd; };
   const inside = posts.filter((l) => (cells.get(cell(l[0], l[1])) ?? []).some((b) => within(l, b.outer) && !roofs.some((r) => r.id === b.id))), spots = new Map(); let close = 0; for (const l of posts) { const [i, k] = [Math.floor(l[0] / 10), Math.floor(l[1] / 10)]; for (let a = i - 1; a <= i + 1; a++) for (let b = k - 1; b <= k + 1; b++) for (const q of spots.get(`${a},${b}`) ?? []) if (Math.hypot(q[0] - l[0], q[1] - l[1]) < 6) close++; const c = `${i},${k}`; if (!spots.has(c)) spots.set(c, []); spots.get(c).push(l); }
   check(lamps.length > 2000 && !inside.length && !close, `${lamps.length} street lamps, ${inside.length} inside a house, ${close} too close to another`);
-  const T = pack.tunnel, play = (from, way, how, night = true) => { const g = new Gloson(T), log = []; let s = from; for (let n = 0; n < 60 * 50; n++) { const q = how(g, s); s = Math.max(1, Math.min(T.end - 1, s + (q.walk ? way * 2.4 : 0) / 60)); log.push(...g.step(1 / 60, { s, under: !q.up, night, crossed: Boolean(q.crossed) })); } return { log, g }; };
-  const still = (g) => ({ walk: g.state === 'calm' && !g.done, crossed: g.state === 'run' }), a = play(5, 1, still), b = play(62, -1, still), c = play(5, 1, (g) => ({ walk: g.state === 'calm' })), d = play(5, 1, (g) => ({ walk: g.state === 'calm', up: g.state === 'run' || g.state === 'left' })), e = play(5, 1, () => ({ walk: true }), false);
-  const lit = (r) => T.tubes.every(([, works], n) => r.g.tubes[n] === works) && r.g.dim === 1;
-  check(a.g.done && b.g.done && !a.log.includes('caught') && !b.log.includes('caught') && lit(a) && lit(b), 'the tunnel: with crossed legs she passes, from both ends, and the light comes back');
-  check(c.log.includes('caught') && c.log.includes('woke') && !c.g.done && d.log.includes('left') && !d.log.includes('caught') && !e.log.length, 'the tunnel: she takes who does not, lets go who runs up the stairs, and never comes by day');
+  const T = pack.tunnel, play = (from, way, night = true, upAt = Infinity) => { const g = new Blackout(T), log = []; let s = from, fewest = 99; for (let n = 0; n < 60 * 50; n++) { if (g.state === 'calm') s = Math.max(1, Math.min(T.end - 1, s + way * 2.4 / 60)); log.push(...g.step(1 / 60, { s, under: n / 60 < upAt, night })); fewest = Math.min(fewest, g.tubes.filter(Boolean).length); } return { log, fewest, lit: T.tubes.every(([, works], n) => g.tubes[n] === works) && g.dim === 1 }; };
+  const a = play(5, 1), b = play(62, -1), c = play(5, 1, true, 13), d = play(5, 1, false), once = (r) => r.log.filter((w) => w === 'hush').length === 1;
+  check([a, b].every((r) => once(r) && r.fewest === 1 && r.lit) && once(c) && c.lit && !d.log.length, 'the tunnel: the lamps go out but one and come back, once a night, sooner for who goes up, never by day');
 }
 
 // The drawing of the town, for the map in the game.

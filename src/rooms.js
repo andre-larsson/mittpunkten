@@ -60,7 +60,6 @@ const LINES = {
   timetable: (g) => { box(g, '#e6e3d6', 0, 0, P, P); box(g, '#1f4a86', 0, 0, P, 20); for (let y = 28; y < 122; y += 7) for (let x = 8; x < 116; x += 14) if (rnd(x, y, 40) < 0.8) box(g, '#55565a', x, y, 9, 3); },
   posters: (g) => { box(g, '#8d8a80', 0, 0, P, P); for (const [n, [c, d]] of [['#a63a32', '#f0e6c8'], ['#d9cfae', '#2c3a4e'], ['#2f4f6e', '#e8d27a'], ['#c9b45a', '#4a2a24']].entries()) { const x = 4 + (n & 1) * 62, y = 4 + (n >> 1) * 62; box(g, c, x, y, 57, 57); box(g, d, x + 7, y + 8, 43, 9); box(g, d, x + 14, y + 22, 28, 18); for (const k of [45, 50]) box(g, d, x + 9, y + k, 39, 2); } g.clearRect(0, 0, 0, 0); },
   hoop: (g) => { box(g, '#d9d7cc', 0, 0, P, P); g.strokeStyle = '#a8412c'; g.lineWidth = 6; g.strokeRect(5, 5, P - 10, P - 10); g.strokeRect(42, 58, 44, 44); },
-  note: (g) => { box(g, '#e8e2cc', 0, 0, P, P); box(g, '#cfc6a4', 44, 0, 40, 9); g.fillStyle = '#26304e'; g.font = 'italic 21px "Segoe Print", "Comic Sans MS", "URW Chancery L", cursive'; g.textAlign = 'center'; for (const [n, t] of ['Till dig som', 'går här i natt:', 'KORSA BENEN', 'om hon kommer'].entries()) { g.save(); g.translate(64, 34 + n * 27); g.rotate(-0.03); g.scale(0.8, 1); g.fillText(t, 0, 0); g.restore(); } },
   plate: (g) => { box(g, '#e4e2d8', 0, 0, P, P); text(g, 'KNP 098', 64, 68, 92, '#1c1c1e', 3.4); },
 };
 function paint(name) {

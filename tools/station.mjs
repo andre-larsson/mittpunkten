@@ -21,8 +21,7 @@ export function buildStation(D, tracks, shadeOf) {
   const [cx, cz] = D.at, [ux, uz] = D.along, T = D.tunnel, TOP = D.top;
   const spot = (s, o) => [cx + ux * s - uz * o, cz + uz * s + ux * o];
   const local = ([x, z]) => [(x - cx) * ux + (z - cz) * uz, -(x - cx) * uz + (z - cz) * ux];
-  const NOTES = [12.2, 44.2];                                  // someone has taped a piece of paper to the wall, twice
-  const out = { tunnel: { at: D.at, along: D.along, floor: T.floor, half: T.half, low: T.low, end: T.end, stairs: D.stairs, tubes: TUBES, notes: NOTES, bench: [-15.05, 4.3], top: TOP }, faces: [], floors: [], holes: [], bars: [], spot, local };
+  const out = { tunnel: { at: D.at, along: D.along, floor: T.floor, half: T.half, low: T.low, end: T.end, stairs: D.stairs, tubes: TUBES, top: TOP }, faces: [], floors: [], holes: [], bars: [], spot, local };
 
   // -------------------------------------------------------------- light, worked out once for every corner
 
@@ -90,7 +89,6 @@ export function buildStation(D, tracks, shadeOf) {
     for (const [s, works] of TUBES) { const dead = !works; ZONES.tunnel.ambient = dead ? DIM : [1.1, 1.05, 0.85]; box('plain', s - 0.6, s + 0.6, T.low - 0.13, T.low - 0.05, -1.78, -1.62, dead ? [120, 118, 104] : [250, 246, 226]); }
     ZONES.tunnel.ambient = DIM;
     picture('steeldoor', [3.3, F + 0.02, -W], 1.8, 2.1, [0, 0, 1]); picture('luggage', [3.3, F + 2.16, -W], 1.3, 0.26, [0, 0, 1]);      // the closed tunnel for luggage and mail
-    for (const s of NOTES) picture('note', [s, F + 1.32, -W], 0.3, 0.42, [0, 0, 1]);
     for (const o of [-1, 1]) alongO('brick', 0, o < 0 ? -W : 1.9, o < 0 ? -1.9 : W, F, T.low, BRICK, 1);
   });
   floor(rect(F, 0, T.end + 0.6, -W, W), 1);

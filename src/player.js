@@ -7,7 +7,7 @@ export class Player {
   constructor(canvas, world, bounds) {
     this.canvas = canvas; this.world = world; this.bounds = bounds;
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.pitch = 0; this.height = EYE;
-    this.fast = false; this.ghost = false; this.speed = 0; this.stride = 0; this.crossed = false;
+    this.fast = false; this.ghost = false; this.speed = 0; this.stride = 0;
     this.keys = new Set(); this.stick = { x: 0, y: 0 }; this.touches = new Map();
     this.flow = { x: 0, y: 0, at: -1e9, far: 0, nothing: 0, since: -1e9 }; this.grabbing = false; this.grabbed = -1e9; this.stuck = 0;
     this.listen();
@@ -78,8 +78,6 @@ export class Player {
     this.yaw += ((on('ArrowLeft', 'KeyQ') ? 1 : 0) - (on('ArrowRight', 'KeyE') ? 1 : 0)) * TURN * dt;
     let ahead = (on('KeyW', 'ArrowUp') ? 1 : 0) - (on('KeyS', 'ArrowDown') ? 1 : 0) - this.stick.y;
     let side = (on('KeyD') ? 1 : 0) - (on('KeyA') ? 1 : 0) + this.stick.x;
-    this.crossed = on('KeyC') && !this.fast && !this.ghost;        // with crossed legs nobody walks
-    if (this.crossed) ahead = side = 0;
     const len = Math.hypot(ahead, side);
     if (len > 1) { ahead /= len; side /= len; }
     const pace = this.fast ? FAST : on('ShiftLeft', 'ShiftRight') ? RUN : WALK;
@@ -94,7 +92,7 @@ export class Player {
     this.x = x; this.z = z; this.y = this.world.floor(x, z, this.y); this.indoors = this.world.indoors;
     this.feet += (this.y - this.feet) * Math.min(1, dt * 14);                        // the eyes follow softly
     // A small bob at walking pace: one step is about 0.75 m.
-    this.height = this.feet + EYE + (this.fast ? 0 : Math.sin(this.stride / 0.75 * Math.PI) * 0.03 * Math.min(1, this.speed / WALK)) - (this.low = (this.low ?? 0) + ((this.crossed ? 0.07 : 0) - (this.low ?? 0)) * Math.min(1, dt * 9));
+    this.height = this.feet + EYE + (this.fast ? 0 : Math.sin(this.stride / 0.75 * Math.PI) * 0.03 * Math.min(1, this.speed / WALK));
   }
 
   // Nobody walks up a wall, or over the edge of one. If the way is too steep, the part of the step along x or along z may still do.

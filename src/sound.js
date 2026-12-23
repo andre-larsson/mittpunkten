@@ -39,7 +39,4 @@ export class Sound {
   tubeOut(at) { this.puff({ f0: 3600, f1: 1800, q: 3, long: 0.06, loud: 2, at }); this.tone({ f0: 1900, f1: 1500, long: 0.5, loud: 0.2, at }); }
   tubeOn(at) { for (const w of [0, 0.13, 0.3]) this.tone({ f0: 2300, f1: 2050, long: 0.09, loud: 0.1, wait: w, at }); }
   train() { this.puff({ f0: 60, f1: 85, q: 0.7, long: 6.5, loud: 1.5, rise: 2.6, type: 'lowpass' }); for (let n = 0; n < 14; n++) for (const d of [0, 0.13]) this.puff({ f0: 240, f1: 110, q: 1.2, long: 0.16, loud: 0.34 * Math.sin((n + 1) / 15 * Math.PI), wait: 0.6 + n * 0.38 + d }); }      // over your head
-  hoof(at, loud) { this.puff({ f0: 2100, f1: 900, q: 2.4, long: 0.05, loud: 0.9 * loud, at }); this.tone({ f0: 210, f1: 80, long: 0.11, loud: 0.8 * loud, at }); }
-  snort(at) { this.puff({ f0: 520, f1: 260, q: 1.5, long: 0.75, loud: 0.9, rise: 0.12, at }); this.tone({ f0: 88, f1: 54, long: 0.6, loud: 0.35, rise: 0.08, type: 'sawtooth', at }); }
-  saw(at) { this.puff({ f0: 5200, f1: 1100, q: 4, long: 1.1, loud: 0.9, rise: 0.05, at }); this.puff({ f0: 900, f1: 240, q: 0.7, long: 0.8, loud: 0.4, rise: 0.1 }); this.tone({ f0: 1480, f1: 610, long: 0.9, loud: 0.16, type: 'sawtooth', at }); }
 }

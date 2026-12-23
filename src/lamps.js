@@ -31,7 +31,7 @@ export function readLamps(data, cx, cz, ground) {
 
 export class Lamps {
   constructor(renderer, scene) {
-    this.renderer = renderer; this.list = []; this.seen = -1; this.dark = null; this.nearest = null;
+    this.renderer = renderer; this.list = []; this.seen = -1; this.nearest = null;
     const shape = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('lamp', this.where); g.setAttribute('shine', this.shine); g.instanceCount = 0; return g; };
     this.where = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); this.shine = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 2), 2); this.shine.setUsage(THREE.DynamicDrawUsage);
     const add = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, glslVersion: THREE.GLSL3 };
@@ -63,7 +63,7 @@ export class Lamps {
     }
     let best = 1e9; this.nearest = null;
     for (const [n, l] of this.list.entries()) {
-      const want = l.state !== 2 && night > 0.35 + l.luck * 0.5 && !(this.dark && this.dark(l)); if (want && l.on === 0) l.struck = t;
+      const want = l.state !== 2 && night > 0.35 + l.luck * 0.5; if (want && l.on === 0) l.struck = t;
       l.on = want ? Math.min(1, l.on + dt / (1.2 + l.luck * 2)) : Math.max(0, l.on - dt * 6);
       let i = l.on; const age = t - l.struck; if (i > 0 && age < 1.1 + l.luck) i *= noise(Math.floor(t * 17) + l.luck * 1e4) > 0.45 ? 0.9 : 0.12;      // it blinks a few times before it stays on
       if (l.state === 1 && noise(Math.floor(t / 1.7) + l.luck * 7e3) > 0.42) i *= noise(Math.floor(t * 19) + l.luck * 3e4) > 0.5 ? 1 : 0.08;             // a bad one never settles

@@ -37,4 +37,3 @@ td:first-child { opacity: 0.75; white-space: nowrap; }
 #flash { position: fixed; left: 0; right: 0; top: 34px; text-align: center; text-shadow: 0 1px 2px #000, 0 0 6px #0008; pointer-events: none; }
 #black { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 #say { position: fixed; left: 50%; bottom: 24%; transform: translateX(-50%); width: min(620px, calc(100vw - 48px)); text-align: center; font-size: 17px; text-shadow: 0 1px 3px #000, 0 0 10px #000; pointer-events: none; }
-#cross { position: fixed; right: 24px; bottom: 34%; padding: 16px 18px; touch-action: none; } #cross[hidden] { display: none; }

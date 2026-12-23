@@ -98,8 +98,6 @@ function flash(text) { $('flash').textContent = text; clearTimeout(flashed); fla
 let saying = 0;
 function say(text, seconds) { $('say').textContent = text; clearTimeout(saying); if (seconds) saying = setTimeout(() => { $('say').textContent = ''; }, seconds * 1000); }
 function black(v, seconds) { $('black').style.transition = `opacity ${seconds}s`; $('black').style.opacity = v; }
-const cross = $('cross'), crossed = (on) => (e) => { e.preventDefault(); if (on) player.keys.add('KeyC'); else player.keys.delete('KeyC'); };
-for (const [n, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) cross.addEventListener(n, crossed(on));
 function openMap() { document.exitPointerLock?.(); player.keys.clear(); map.show(); }
 function closeMap() { map.hide(); player.keys.clear(); }
 $('mapclose').addEventListener('click', closeMap);
@@ -154,7 +152,7 @@ async function start(saved = {}) {
   player.place(q.has('x') ? { x: Number(q.get('x')), z: Number(q.get('z')), yaw: -Number(q.get('yaw') || 0) * Math.PI / 180 } : pack.spawn);
   if (location.hash && !q.has('x')) goTo(decodeURIComponent(location.hash.slice(1)));
   if (Number.isFinite(saved.x) && Number.isFinite(saved.z)) player.place(saved);
-  night = new Night({ scene, renderer, world, player, pack, sky, say, black, cross: (on) => { cross.hidden = !(on && player.touched); } });
+  night = new Night({ scene, renderer, world, player, pack, sky });
   setFog(FOG_STEPS.includes(saved.fog) ? saved.fog : settings.fog);
   hot?.snapshot?.(() => ({ x: player.x, z: player.z, yaw: player.yaw, fog: settings.fog }));
   $('status').textContent = pack.year ? `Eslöv, ${pack.year}.` : `Eslöv, from the map of ${pack.mapDate.slice(0, 10)}.`;

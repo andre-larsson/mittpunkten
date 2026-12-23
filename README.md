@@ -114,7 +114,6 @@ on the pin. `http://localhost:5198/#comment-3` opens at a comment.
 | F | fast travel |
 | N | walk through walls |
 | B | lower or raise the barriers at the level crossings |
-| C | stand still with your legs crossed |
 | L | day or night |
 | K | sound on or off |
 | M | the map: drag, zoom, click a spot and go there. The years show aerial photos |
@@ -340,7 +339,7 @@ L switches between day and night, and the start page lets one arrive at either.
 
 ### What happens in the tunnel
 
-At night, somebody who walks past the middle of the station tunnel meets the gloson, the ghost sow of southern Swedish folklore, who runs between people's legs and splits them. Who stands still with crossed legs (hold C) is safe, and the stairs are a way out. `src/gloson.js` has the rules and nothing else, so `npm test` can play it through. `src/night.js` gives it light, shape and sound. It happens once; switch to day and back to have it again.
+At night, for somebody who walks past the middle of the station tunnel, a train passes overhead and the lamps go out one by one until a single one is left. After a while they come back. `src/tunnel.js` has the rules and nothing else, so `npm test` can play it through; `src/night.js` gives it light and sound. It happens once; switch to day and back to have it again.
 
 All sound is made in `src/sound.js` from noise and tones. K turns it off.
 
