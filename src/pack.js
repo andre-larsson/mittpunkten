@@ -32,7 +32,8 @@ export function openPack(buffer) {
     const info = JSON.parse(text.decode(new Uint8Array(buffer, start + 4, len)).replace(/\0+$/, '')), data = start + 4 + len;
     const part = (Type, name) => { const [off, bytes] = info.sections[name]; return new Type(buffer, data + off, bytes / Type.BYTES_PER_ELEMENT); };
     const mesh = (name) => ({ pos: part(Int16Array, `${name}Pos`), col: part(Uint8Array, `${name}Col`) });
-    return { i, k, names: info.names, area: mesh('area'), line: mesh('line'), solid: mesh('solid'), walls: part(Int16Array, 'walls'), streets: part(Int16Array, 'streets') };
+    return { i, k, names: info.names, area: mesh('area'), line: mesh('line'), solid: mesh('solid'), walls: part(Int16Array, 'walls'), streets: part(Int16Array, 'streets'),
+      plants: info.sections.plants ? part(Int16Array, 'plants') : null, cover: info.sections.cover ? part(Uint8Array, 'cover') : null };
   }
   return { ...head, tile };
 }

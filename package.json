@@ -14,14 +14,18 @@
     "rollback": "node tools/build-map.mjs && python3 tools/ortho.py && python3 tools/guess.py && node tools/build-map.mjs",
     "review": "node tools/review.mjs",
     "recent": "node tools/get-recent.mjs",
-    "closer": "node tools/closer.mjs"
+    "closer": "node tools/closer.mjs",
+    "detail": "node tools/get-detail.mjs",
+    "measure": "python3 tools/heights.py && python3 tools/cover.py && node tools/build-map.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "copc": "^0.0.9",
     "earcut": "^3.3.0",
     "geotiff": "^3.0.5",
+    "laz-perf": "^0.0.7",
     "vite": "^8.4.5"
   }
 }

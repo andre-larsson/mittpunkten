@@ -73,6 +73,78 @@ export function clipToRect(poly, x0, z0, x1, z1) {
   return poly;
 }
 
+// Cuts a polygon (outer ring first, then holes) along the line p.n = at.
+// Returns the pieces, each a list of rings with the outer one first. The same
+// as cut() in tools/heights.py.
+export function cutPolygon(rings, n, at) {
+  const t = [-n[1], n[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+  rings = rings.map((r, i) => ((signedArea(r) > 0) === (i === 0) ? r : r.slice().reverse()));
+  while (rings.some((r) => r.some((p) => Math.abs(dot(p, n) - at) < 1e-6))) at += 1.7e-5;      // never exactly through a corner
+  const meet = (a, b) => { const u = (at - dot(a, n)) / (dot(b, n) - dot(a, n)), s = dot([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], t); return s; };
+  const spot = (s) => [n[0] * at + t[0] * s, n[1] * at + t[1] * s], marks = [], pieces = [];
+  for (const r of rings) r.forEach((a, i) => { const b = r[(i + 1) % r.length]; if ((dot(a, n) > at) !== (dot(b, n) > at)) marks.push(meet(a, b)); });
+  marks.sort((a, b) => a - b);
+  for (const side of [1, -1]) {
+    const links = new Map(), name = (p) => `${p[0].toFixed(5)},${p[1].toFixed(5)}`, put = (a, b) => links.set(name(a), b);
+    for (const r of rings) r.forEach((a, i) => {
+      const b = r[(i + 1) % r.length], ina = (dot(a, n) - at) * side > 0, inb = (dot(b, n) - at) * side > 0;
+      if (ina && inb) put(a, b); else if (ina) put(a, spot(meet(a, b))); else if (inb) put(spot(meet(a, b)), b);
+    });
+    for (let i = 0; i + 1 < marks.length; i += 2) { const a = spot(marks[i]), b = spot(marks[i + 1]); if (side > 0) put(b, a); else put(a, b); }
+    const outs = [], holes = [];
+    while (links.size) {
+      const first = links.keys().next().value, loop = []; let k = first;
+      while (links.has(k)) { const p = links.get(k); links.delete(k); loop.push(p); k = name(p); }
+      if (k !== first) return [rings];                       // should not happen; then it stays whole
+      if (loop.length >= 3 && Math.abs(signedArea(loop)) > 0.02) (signedArea(loop) > 0 ? outs : holes).push(loop);
+    }
+    const made = outs.map((o) => [o]);
+    for (const h of holes) (made.find((m) => pointInRing(h[0], m[0])) ?? made[0])?.push(h);
+    pieces.push(...made);
+  }
+  return pieces;
+}
+
+// The outline moved inwards by d: for every corner of every ring the point it
+// moves to. Walls that get too short on the way vanish, and their corners end
+// up on the same spot. Null if the outline is too narrow for it.
+export function insetPolygon(rings, d) {
+  const out = [];
+  for (const [index, ring] of rings.entries()) {
+    const n = ring.length, turn = (signedArea(ring) > 0) === (index === 0) ? 1 : -1;       // the building is on the left, or on the right
+    const lines = ring.map((a, i) => { const b = ring[(i + 1) % n], l = dist(a, b) || 1, u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { u, p: [a[0] - u[1] * d * turn, a[1] + u[0] * d * turn] }; });
+    const meet = (e, f) => {
+      const k = e.u[0] * f.u[1] - e.u[1] * f.u[0];
+      if (Math.abs(k) < 0.08) { const m = [(e.p[0] + f.p[0]) / 2, (e.p[1] + f.p[1]) / 2]; return m; }                // two walls in line, with a jog between them that has vanished
+      const s = ((f.p[0] - e.p[0]) * f.u[1] - (f.p[1] - e.p[1]) * f.u[0]) / k; return [e.p[0] + e.u[0] * s, e.p[1] + e.u[1] * s];
+    };
+    const live = lines.map(() => true); let spots;
+    for (;;) {
+      if (live.filter(Boolean).length < 3) return null;
+      const before = (i) => { let k = (i + n - 1) % n; while (!live[k]) k = (k + n - 1) % n; return k; }, after = (i) => { let k = i % n; while (!live[k]) k = (k + 1) % n; return k; };
+      spots = ring.map((_, i) => meet(lines[before(i)], lines[after(i)]));
+      let worst = -1, least = 0.05;
+      for (let i = 0; i < n; i++) if (live[i]) { const a = spots[i], b = spots[(i + 1) % n], len = (b[0] - a[0]) * lines[i].u[0] + (b[1] - a[1]) * lines[i].u[1]; if (len < least) { least = len; worst = i; } }
+      if (worst < 0) break;
+      live[worst] = false;
+    }
+    out.push(spots);
+  }
+  const toWall = (p) => Math.min(...rings.flatMap((r) => r.map((a, i) => { const b = r[(i + 1) % r.length], dx = b[0] - a[0], dz = b[1] - a[1], u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - a[0] - dx * u, p[1] - a[1] - dz * u); })));
+  const ok = out.every((r, k) => r.every((p) => pointInRing(p, rings[0]) && rings.slice(1).every((h) => !pointInRing(p, h)) && toWall(p) > d * 0.7) && signedArea(r) * signedArea(rings[k]) > 0);
+  if (!ok || out.slice(1).some((h) => h.some((p) => !pointInRing(p, out[0])))) return null;
+  // The halfway points too: a wall must not cut a corner on its way.
+  return out.every((r) => r.every((p, i) => { const q = r[(i + 1) % r.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; return dist(p, q) < 0.01 || toWall(m) > d * 0.6; })) ? out : null;
+}
+
+// The direction most of the walls run in, [along, across], along the longer side. As in tools/heights.py.
+export function axes(ring) {
+  let s = 0, c = 0;
+  ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length], l = dist(a, b), w = Math.atan2(b[1] - a[1], b[0] - a[0]) * 4; s += l * Math.sin(w); c += l * Math.cos(w); });
+  const w = Math.atan2(s, c) / 4, u = [Math.cos(w), Math.sin(w)], v = [-u[1], u[0]], size = (n) => { const d = ring.map((p) => p[0] * n[0] + p[1] * n[1]); return Math.max(...d) - Math.min(...d); };
+  return size(u) >= size(v) ? [u, v] : [v, [-u[0], -u[1]]];
+}
+
 // Extra points so that no piece of a line is longer than `max` metres.
 export function subdivide(points, max) {
   const out = [points[0]];
@@ -136,4 +208,4 @@ function gaussKruger(lat, lon, lon0, k0, north0, east0) {
 export const rt90 = (lat, lon) => gaussKruger(lat, lon, 15 + 48 / 60 + 22.624306 / 3600, 1.00000561024, -667.711, 1500064.274);
 // SWEREF 99 TM (EPSG:3006), the grid of the newer ones.
 export const sweref99tm = (lat, lon) => gaussKruger(lat, lon, 15, 0.9996, 0, 500000);
-export const GRIDS = { 'EPSG:3021': rt90, 'EPSG:3006': sweref99tm };
+export const GRIDS = { 'EPSG:3021': rt90, 'EPSG:3006': sweref99tm, 'EPSG:5845': sweref99tm };      // 5845 is 3006 with heights

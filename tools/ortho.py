@@ -33,7 +33,7 @@ NORTH = (A * (1 - E2) / w0 ** 3) * math.pi / 180
 def grid(crs, lat, lon):
     """Latitude and longitude (arrays, degrees) to easting and northing in a Swedish map grid."""
     lon0, k0, north0, east0 = {'EPSG:3021': (15 + 48 / 60 + 22.624306 / 3600, 1.00000561024, -667.711, 1500064.274),      # RT90 2.5 gon V
-                               'EPSG:3006': (15.0, 0.9996, 0.0, 500000.0)}[crs]                                           # SWEREF 99 TM
+                               'EPSG:3006': (15.0, 0.9996, 0.0, 500000.0)}['EPSG:3006' if crs == 'EPSG:5845' else crs]                                           # SWEREF 99 TM
     a, f = 6378137.0, 1 / 298.257222101
     e2 = f * (2 - f); n = f / (2 - f); ahat = a / (1 + n) * (1 + n * n / 4 + n ** 4 / 64)
     aa, bb, cc, dd = e2, (5 * e2 ** 2 - e2 ** 3) / 6, (104 * e2 ** 3 - 45 * e2 ** 4) / 120, 1237 * e2 ** 4 / 1260

@@ -25,6 +25,14 @@ for (const key of keys) {
 check(bad === 0, 'every tile has whole triangles, walls and street names');
 check(triangles > 150000, `${triangles} triangles, ${walls} collision walls, ${streets} named street pieces`);
 
+let mapped = 0, odd = 0, trees = 0, bushes = 0;
+for (const key of keys) {
+  const [i, k] = key.split(',').map(Number), t = pack.tile(i, k);
+  if (t.cover) { mapped++; if (t.cover.length !== pack.tileSize ** 2 || t.cover.some((c) => c === 0 || c >= pack.cover.length)) odd++; }
+  for (let n = 0; n < (t.plants?.length ?? 0); n += 5) { const [x, z, h, r, kind] = t.plants.subarray(n, n + 5); if (kind) bushes++; else trees++; if (Math.abs(x) > 10000 || Math.abs(z) > 10000 || h < 50 || h > 4500 || r < 50 || r > 900) odd++; }
+}
+check(odd === 0 && (!pack.year || (mapped >= 100 && trees > 3000)), `${mapped} tiles have a mapped ground, with ${trees} trees and ${bushes} bushes of a sensible size`);
+
 const b = pack.bounds, inside = (p) => p.x > b.west && p.x < b.east && p.z > b.north && p.z < b.south;
 check(b.east - b.west > 4500 && b.south - b.north > 4500, `the box is ${Math.round(b.east - b.west)} m by ${Math.round(b.south - b.north)} m`);
 check(pack.places.length >= 5 && pack.places.every(inside), `${pack.places.length} places, all inside the box`);

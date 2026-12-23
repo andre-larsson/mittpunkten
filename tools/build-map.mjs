@@ -5,7 +5,7 @@
 // The same input always gives the same output. The layout of the pack is
 // described in README.md.
 
-import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import earcut from 'earcut';
 import * as G from './geo.mjs';
@@ -27,11 +27,20 @@ const gone = new Set(layer ? [...layer.gone.buildings, ...layer.gone.ways, ...la
 const parts = new Map(Object.entries(layer?.parts ?? {}).filter(([id]) => !layer.decided[id]));
 // How the roofs looked, read off the aerial photos.
 const roofFile = `data/years/${YEAR}-roofs.json`, roofs = layer && existsSync(roofFile) ? JSON.parse(readFileSync(roofFile)).roofs : {};
+// Walls and roofs measured from laser scans, for the areas that tools/heights.py has done.
+const heightFile = `data/years/${YEAR}-heights.json`, measured = layer && existsSync(heightFile) ? JSON.parse(readFileSync(heightFile)).buildings : {};
+// The ground square metre by square metre, and trees, for the areas that tools/cover.py has done.
+const covers = [], coverAt = (x, z) => { for (const c of covers) { const i = Math.floor(x - c.x), k = Math.floor(z - c.z); if (i >= 0 && k >= 0 && i < c.width && k < c.height) return c.cells[k * c.width + i]; } return 0; };
+if (layer) for (const f of readdirSync('data/years').filter((n) => n.startsWith(`${YEAR}-cover-`)).sort()) {
+  const all = gunzipSync(readFileSync(`data/years/${f}`)), cut = all.indexOf(10); covers.push({ ...JSON.parse(all.subarray(0, cut)), cells: all.subarray(cut + 1) });
+}
+const covered = (t) => covers.some((c) => t.i * TILE >= c.x && t.k * TILE >= c.z && (t.i + 1) * TILE <= c.x + c.width && (t.k + 1) * TILE <= c.z + c.height);
+const plantFile = `data/years/${YEAR}-trees.json`, plants = layer && existsSync(plantFile) ? JSON.parse(readFileSync(plantFile)) : { trees: [], bushes: [] };
 // Things that stood then with another outline or another course than today.
 const shapes = new Map(Object.entries(layer?.shapes ?? {}).filter(([id]) => !gone.has(id)));
 // Written beside the old file and then put in its place, so that nobody reads half a file.
 function save(file, data) { writeFileSync(`${file}.new`, data); renameSync(`${file}.new`, file); }
-const count = { left: 0, cut: 0, reshaped: 0, roadsBack: 0, added: 0, buildings: 0, gabled: 0, hipped: 0, flat: 0, roads: 0, rails: 0, areas: 0, barriers: 0 };
+const count = { left: 0, cut: 0, reshaped: 0, roadsBack: 0, added: 0, buildings: 0, gabled: 0, hipped: 0, flat: 0, measured: 0, roads: 0, rails: 0, areas: 0, barriers: 0 };
 
 function unit(v) { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); }
 
@@ -41,7 +50,7 @@ const tiles = new Map();
 function tileAt(p) {
   const i = Math.floor(p[0] / TILE), k = Math.floor(p[1] / TILE), key = `${i},${k}`;
   let t = tiles.get(key);
-  if (!t) tiles.set(key, t = { i, k, area: [], line: [], solid: { pos: [], col: [] }, walls: [], streets: [], names: [] });
+  if (!t) tiles.set(key, t = { i, k, area: [], line: [], solid: { pos: [], col: [] }, walls: [], streets: [], names: [], plants: [] });
   return t;
 }
 
@@ -126,7 +135,7 @@ function addStrip(points, { width, colour, order }, caps = true) {
     for (const end of [p[0], p.at(-1)]) {
       const d = G.disc(end, width / 2), tris = [];
       for (let j = 1; j < d.length - 1; j++) tris.push([d[0], d[j], d[j + 1]]);
-      tileAt(end).line.push({ order, colour, tris });
+      tileAt(end).line.push({ order: order - 0.02, colour, tris });      // under the roads, so that two surfaces meet in a straight line
     }
   }
 }
@@ -164,6 +173,40 @@ function collide(a, b) {
   for (let i = 0; i < p.length - 1; i++) tileAt(G.mid(p[i], p[i + 1])).walls.push([p[i], p[i + 1]]);
 }
 
+// One part of a building with a measured roof. The height of the roof is a
+// plane, or two that meet in the ridge, so any outline can carry it: the walls
+// simply reach up to it, and the gables come by themselves.
+function addPart(t, rings, part, wallCol, roofCol) {
+  const { wall: H, rise } = part, [along, across] = G.axes(rings[0]), dot = (p, n) => p[0] * n[0] + p[1] * n[1];
+  const range = (n) => { const d = rings[0].map((p) => dot(p, n)); return [Math.min(...d), Math.max(...d)]; };
+  const walls = (rs, top) => { for (const r of rs) r.forEach((a, i) => { const b = r[(i + 1) % r.length]; face(t, [at(a, 0), at(b, 0), at(b, top(b)), at(a, top(a))], [dark(wallCol), dark(wallCol), wallCol, wallCol], [b[1] - a[1], 0, a[0] - b[0]]); }); };
+  const roof = (rs, top) => { for (const tri of triangles({ outer: rs[0], holes: rs.slice(1) })) face(t, tri.map((p) => at(p, top(p))), [roofCol, roofCol, roofCol], UP); };
+  if (part.roof === 'gable' || part.roof === 'across') {
+    const n = part.roof === 'gable' ? across : along, [lo, hi] = range(n), mid = (lo + hi) / 2, half = (hi - lo) / 2 || 1, top = (p) => H + rise * Math.max(0, 1 - Math.abs(dot(p, n) - mid) / half);
+    // The outline gets a corner where the ridge meets it, so that the gable has its point. The line along the ridge is inside, and gets no wall.
+    const cornered = rings.map((r) => r.flatMap((a, i) => { const b = r[(i + 1) % r.length], da = dot(a, n) - mid, db = dot(b, n) - mid; return da * db < 0 && Math.abs(da) > 1e-3 && Math.abs(db) > 1e-3 ? [a, [a[0] + (b[0] - a[0]) * da / (da - db), a[1] + (b[1] - a[1]) * da / (da - db)]] : [a]; }));
+    walls(cornered, top); for (const piece of G.cutPolygon(rings, n, mid)) roof(piece, top);
+    count.gabled++;
+  } else if (part.roof === 'shed') {
+    const [lo, hi] = range(part.up), top = (p) => H + rise * (dot(p, part.up) - lo) / (hi - lo || 1);
+    walls(rings, top); roof(rings, top); count.flat++;
+  } else if (part.roof === 'spire') {
+    const r = rings[0], c = G.centroid(r);
+    walls(rings, () => H); r.forEach((p, i) => face(t, [at(p, H), at(r[(i + 1) % r.length], H), at(c, H + rise)], Array(3).fill(roofCol), [(p[0] + r[(i + 1) % r.length][0]) / 2 - c[0], 0.5, (p[1] + r[(i + 1) % r.length][1]) / 2 - c[1]]));
+  } else if (part.roof === 'hip') {
+    // Slopes from every wall to a flat top, or nearly to a ridge. If the outline is too crooked to go in that far, it goes in less.
+    let inner = null, reach = part.reach ?? 3;
+    for (const k of [1, 0.75, 0.55, 0.35]) { inner = G.insetPolygon(rings, reach * k); if (inner) { reach *= k; break; } }
+    const top = H + rise * (inner ? reach / (part.reach ?? 3) : 0.5);
+    walls(rings, () => (inner ? H : top));
+    if (inner) for (const [n, r] of rings.entries()) r.forEach((p, i) => {
+      const k = (i + 1) % r.length, a = inner[n][i], b = inner[n][k], q = G.dist(a, b) < 0.01 ? [at(p, H), at(r[k], H), at(a, top)] : [at(p, H), at(r[k], H), at(b, top), at(a, top)];
+      face(t, q, Array(q.length).fill(roofCol), UP);
+    });
+    roof(inner ? inner.map((r) => r.filter((p, i) => G.dist(p, r[(i + 1) % r.length]) > 0.01)) : rings, () => top); count.hipped++;
+  } else { walls(rings, () => H + rise * 0.6); roof(rings, () => H + rise * 0.6); count.flat++; }
+}
+
 function addBuilding(e, poly) {
   const outer = G.signedArea(poly.outer) < 0 ? poly.outer.slice().reverse() : poly.outer;      // outside is on the right of every edge
   const holes = poly.holes.map((h) => (G.signedArea(h) > 0 ? h.slice().reverse() : h));
@@ -176,7 +219,7 @@ function addBuilding(e, poly) {
     if (then.outer) addBuilding({ id: e.id, tags: e.tags, seen: key(e) }, { outer: G.cleanRing(then.outer), holes: poly.holes.filter((h) => h.every((p) => G.pointInRing(p, then.outer))) });
     return;
   }
-  const c = G.centroid(outer), t = tileAt(c), s = S.buildingStyle(e.tags, e.id, area, outer.length, roofs[e.seen ?? (e.type ? key(e) : '')]), H = s.wall;
+  const c = G.centroid(outer), t = tileAt(c), s = S.buildingStyle(e.tags, e.id, area, outer.length, roofs[e.seen ?? (e.type ? key(e) : '')]), H = s.wall, laser = measured[e.seen ?? (e.type ? key(e) : '')];
   outlines.push({ c, ring: outer, reach: Math.max(...outer.map((p) => G.dist(p, c))) });
   const edges = (ring) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]]);
   count.buildings++;
@@ -185,6 +228,16 @@ function addBuilding(e, poly) {
     for (const [a, b] of edges(outer)) wall(t, a, b, H - 0.4, H, s.wallCol);
     lid(t, { outer, holes: [] }, H, s.roofCol); lid(t, { outer, holes: [] }, H - 0.4, dark(s.wallCol, 0.6), DOWN);
     return;
+  }
+  if (laser) {
+    // Its parts have the outline they were measured with, so each goes to the tile of the whole building.
+    for (const ring of [outer, ...holes]) for (const [a, b] of edges(ring)) collide(a, b);
+    for (const part of laser.parts) {
+      const flatCol = s.roofCol === S.ROOF_COLOURS.tile && part.roof === 'flat' ? S.ROOF_COLOURS.felt : s.roofCol;
+      const rings = part.rings ? part.rings.map((r) => G.cleanRing(r)).filter((r) => r.length >= 3) : [outer, ...holes];
+      if (rings.length) addPart(t, rings, part, s.wallCol, flatCol);              // a sliver can have nothing left
+    }
+    count.measured++; return;
   }
   for (const ring of [outer, ...holes]) for (const [a, b] of edges(ring)) { wall(t, a, b, 0, H, s.wallCol); if (s.collide) collide(a, b); }
 
@@ -315,6 +368,36 @@ for (const b of layer?.added ?? []) {
   count.added++;
 }
 
+// A crown leans out over the street, and its top is not always above the
+// trunk. A trunk that lands on a road is moved off it, at most 3 m.
+const roadCells = new Map(), cellOf = (x, z) => `${Math.floor(x / 20)},${Math.floor(z / 20)}`;
+const goneWays = new Set(layer?.gone.ways ?? []);
+for (const w of features.ways) if (S.isRoad(w.kind) && !goneWays.has(w.id) && w.level !== 'tunnel') {
+  const p = G.subdivide(layer?.shapes?.[w.id]?.line ?? w.line, 10);
+  for (let i = 0; i < p.length - 1; i++) { const m = cellOf(...G.mid(p[i], p[i + 1])); if (!roadCells.has(m)) roadCells.set(m, []); roadCells.get(m).push([p[i], p[i + 1], w.width / 2 + 0.5]); }
+}
+function offRoad(p) {
+  const from = p;
+  for (let pass = 0; pass < 3; pass++) {
+    let hit = false;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const [s, e, half] of roadCells.get(cellOf(p[0] + a * 20, p[1] + b * 20)) ?? []) {
+      const dx = e[0] - s[0], dz = e[1] - s[1], u = Math.max(0, Math.min(1, ((p[0] - s[0]) * dx + (p[1] - s[1]) * dz) / (dx * dx + dz * dz || 1))), q = [s[0] + dx * u, s[1] + dz * u], d = G.dist(p, q);
+      if (d < half) { const k = d > 0.01 ? half / d : 0; if (!k) return null; p = [q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k]; hit = true; }
+    }
+    if (!hit) return G.dist(from, p) <= 3 ? p : null;
+  }
+  return null;
+}
+count.trees = 0; count.bushes = 0;
+for (const [x, z, h, r] of plants.trees) {
+  const p = offRoad([x, z]);
+  if (!p) continue;
+  tileAt(p).plants.push([p[0], p[1], h, r, 0]); count.trees++;
+  const b = 0.12 + h * 0.012, c = [[-b, -b], [b, -b], [b, b], [-b, b]].map((d) => [p[0] + d[0], p[1] + d[1]]);
+  c.forEach((a, i) => tileAt(p).walls.push([a, c[(i + 1) % 4]]));
+}
+for (const [x, z, h] of plants.bushes) if (offRoad([x, z])?.[0] === x) { tileAt([x, z]).plants.push([x, z, h, Math.max(0.7, Math.min(1.3, h * 0.6)), 1]); count.bushes++; }
+
 // ---------------------------------------------------------------- places and the start
 
 const yawTowards = (from, to) => Math.atan2(from[0] - to[0], from[1] - to[1]);    // the camera looks along -z at yaw 0
@@ -356,7 +439,7 @@ function blob(t) {
   };
   t.area.sort((a, b) => a.order - b.order || b.size - a.size);
   t.line.sort((a, b) => a.order - b.order);
-  const meshes = { area: flat(t.area), line: flat(t.line), solid: t.solid }, parts = [], sections = {};
+  const mapped = covered(t), meshes = { area: flat(mapped ? [] : t.area), line: flat(t.line), solid: t.solid }, parts = [], sections = {};
   let offset = 0;
   const add = (name, array) => { const bytes = Buffer.from(array.buffer, array.byteOffset, array.byteLength); sections[name] = [offset, bytes.length]; parts.push(bytes); const fill = pad(bytes.length) - bytes.length; if (fill) parts.push(Buffer.alloc(fill)); offset += pad(bytes.length); };
   for (const [name, m] of Object.entries(meshes)) {
@@ -366,6 +449,8 @@ function blob(t) {
   const seg = (list, extra) => Int16Array.from(list.flatMap((s) => [cm(s[0][0] - cx, 'wall'), cm(s[0][1] - cz, 'wall'), cm(s[1][0] - cx, 'wall'), cm(s[1][1] - cz, 'wall'), ...(extra ? [s[2]] : [])]));
   add('walls', seg(t.walls, false));
   add('streets', seg(t.streets, true));
+  if (t.plants.length) add('plants', Int16Array.from(t.plants.flatMap((p) => [cm(p[0] - cx, 'tree'), cm(p[1] - cz, 'tree'), cm(p[2], 'tree'), cm(p[3], 'tree'), p[4]])));
+  if (mapped) { const cells = new Uint8Array(TILE * TILE); for (let z = 0; z < TILE; z++) for (let x = 0; x < TILE; x++) cells[z * TILE + x] = coverAt(t.i * TILE + x + 0.5, t.k * TILE + z + 0.5); add('cover', cells); }
   const head = Buffer.from(JSON.stringify({ i: t.i, k: t.k, names: t.names, sections }));
   const size = Buffer.alloc(4); size.writeUInt32LE(pad(head.length));
   return { bytes: Buffer.concat([size, head, Buffer.alloc(pad(head.length) - head.length), ...parts]), triangles: (meshes.area.pos.length + meshes.line.pos.length + meshes.solid.pos.length) / 9 };
@@ -385,7 +470,7 @@ for (const [key, t] of [...tiles].sort((a, b) => a[1].i - b[1].i || a[1].k - b[1
   total.triangles += b.triangles; total.walls += t.walls.length;
 }
 const head = Buffer.from(JSON.stringify({
-  version: 1, name: 'Eslöv', year: layer ? YEAR : null, leftOut: count.left, unsure: layer ? layer.unsure.length : 0, tileSize: TILE, origin: ORIGIN, ground: S.GROUND, bounds,
+  version: 1, name: 'Eslöv', year: layer ? YEAR : null, leftOut: count.left, unsure: layer ? layer.unsure.length : 0, tileSize: TILE, origin: ORIGIN, ground: S.GROUND, cover: S.COVER, bounds,
   spawn, places, mapDate: raw.osm3s.timestamp_osm_base, credit: 'Map data © OpenStreetMap contributors, ODbL' + (layer ? '. Rolled back with aerial photos © Lantmäteriet, CC BY 4.0' : ''), tiles: index,
 }));
 const start = Buffer.alloc(8); start.write('KP98'); start.writeUInt32LE(pad(head.length), 4);
@@ -396,7 +481,7 @@ mkdirSync('data/work', { recursive: true });
 save('data/work/features.json', JSON.stringify({ bounds, ...features }));
 
 console.log(`Eslöv, map of ${raw.osm3s.timestamp_osm_base.slice(0, 10)}${layer ? `, rolled back to ${YEAR}: ${gone.size} things left out, ${count.added} put back, ${count.cut} lines cut, ${count.reshaped} in their old shape, ${count.roadsBack} old roads, ${layer.unsure.length} unsure` : ', as it is today'}`);
-console.log(`  ${count.buildings} buildings (${count.gabled} gabled, ${count.hipped} hipped, ${count.flat} flat), ${count.roads} roads and paths, ${count.rails} tracks, ${count.areas} areas, ${count.barriers} hedges and walls`);
+console.log(`  ${count.buildings} buildings (${count.gabled} gabled, ${count.hipped} hipped, ${count.flat} flat; ${count.measured} measured by laser), ${count.roads} roads and paths, ${count.rails} tracks, ${count.areas} areas, ${count.barriers} hedges and walls, ${count.trees} trees, ${count.bushes} bushes`);
 console.log(`  ${total.tiles} tiles, ${Math.round(total.triangles)} triangles, ${total.walls} collision walls, ${places.length} places`);
 console.log(`  public/map/eslov.bin  ${(pack.length / 1048576).toFixed(1)} MB (${(gzipSync(pack).length / 1048576).toFixed(1)} MB gzipped)`);
 

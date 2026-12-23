@@ -7,4 +7,5 @@ data/work
 /*.tif
 data/raw/recent
 data/raw/closer
+data/raw/detail
 __pycache__

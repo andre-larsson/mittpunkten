@@ -2,6 +2,7 @@
 // throws away the ones that are far.
 
 import * as THREE from 'three';
+import { treeShape, bushShape, coverTexture, plantRows } from './green.js';
 
 export class World {
   constructor(scene, pack) {
@@ -10,6 +11,7 @@ export class World {
     // roads, then everything that stands up. Flat layers cannot flicker.
     const flat = { vertexColors: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide };
     this.materials = { area: new THREE.MeshBasicMaterial(flat), line: new THREE.MeshBasicMaterial(flat), solid: new THREE.MeshBasicMaterial({ vertexColors: true }) };
+    this.materials.plant = new THREE.MeshBasicMaterial({ vertexColors: true }); this.shapes = [treeShape(), bushShape()];
     const [r, g, b] = pack.ground;
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(12000, 12000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(r / 255, g / 255, b / 255), depthTest: false, depthWrite: false }));
     this.ground.renderOrder = -3; this.ground.frustumCulled = false;
@@ -31,7 +33,7 @@ export class World {
     }
     for (const [key, t] of this.tiles) {
       if (want.has(key)) continue;
-      for (const m of t.meshes) { this.scene.remove(m); m.geometry.dispose(); }
+      for (const m of t.meshes) { this.scene.remove(m); if (m.isInstancedMesh) m.dispose(); else m.geometry.dispose(); if (m.material.map) { m.material.map.dispose(); m.material.dispose(); } }
       this.tiles.delete(key);
     }
   }
@@ -51,6 +53,23 @@ export class World {
       m.position.set(cx, 0, cz); m.scale.setScalar(0.01); m.renderOrder = order;
       m.matrixAutoUpdate = false; m.updateMatrix();
       this.scene.add(m); t.meshes.push(m);
+    }
+    if (data.cover) {                                        // the ground, one pixel for a square metre
+      const s = this.size / 2, g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([-s, 0, -s, s, 0, -s, s, 0, s, -s, 0, s], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 2, 1, 0, 3, 2]);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: coverTexture(data.cover, this.size, this.pack.cover, i, k), depthTest: false, depthWrite: false, side: THREE.DoubleSide }));
+      m.position.set(cx, 0, cz); m.renderOrder = -1.5; this.scene.add(m); t.meshes.push(m);
+    }
+    if (data.plants) for (const [kind, shape] of this.shapes.entries()) {
+      const rows = plantRows(data.plants, kind);
+      if (!rows.length) continue;
+      const m = new THREE.InstancedMesh(shape, this.materials.plant, rows.length), at = new THREE.Object3D(), tint = new THREE.Color();
+      rows.forEach(([x, z, h, r], n) => {
+        const luck = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;         // the same tree looks the same every time
+        at.position.set(cx + x, 0, cz + z); at.rotation.y = luck * 6.28; at.scale.set(r, h, r); at.updateMatrix(); m.setMatrixAt(n, at.matrix);
+        m.setColorAt(n, tint.setRGB(0.86 + luck * 0.22, 0.88 + (luck * 7 % 1) * 0.16, 0.82 + (luck * 13 % 1) * 0.2));
+      });
+      m.computeBoundingSphere(); this.scene.add(m); t.meshes.push(m);
     }
     t.walls = Float32Array.from(data.walls, (v, n) => v / 100 + (n % 2 ? cz : cx));
     for (let n = 0; n < data.streets.length; n += 5) {
@@ -138,5 +157,5 @@ export class World {
     return name;
   }
 
-  get triangles() { let n = 0; for (const t of this.tiles.values()) for (const m of t.meshes) n += m.geometry.attributes.position.count / 3; return n; }
+  get triangles() { let n = 0; for (const t of this.tiles.values()) for (const m of t.meshes) n += (m.geometry.index ?? m.geometry.attributes.position).count / 3 * (m.isInstancedMesh ? m.count : 1); return n; }
 }

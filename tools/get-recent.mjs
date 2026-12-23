@@ -42,7 +42,8 @@ globalThis.fetch = async (...args) => {
 };
 
 // The part of one photo file that lies over the box, as RGB bytes. With `coarsest` 0 it is read at full detail.
-export async function readPart(href, crs, login, box = BOX, margin = 150, coarsest = COARSEST) {
+// `bands` takes other bands than the first three: [0] of a height grid gives its numbers, as they are in the file.
+export async function readPart(href, crs, login, box = BOX, margin = 150, coarsest = COARSEST, bands = null) {
   const tiff = await fromUrl(href, { headers: { Authorization: `Basic ${Buffer.from(login).toString('base64')}` } });
   const full = await tiff.getImage(0), [x0, yTop] = full.getOrigin(), res0 = full.getResolution()[0], count = await tiff.getImageCount();
   let image = full, res = res0;
@@ -60,7 +61,7 @@ export async function readPart(href, crs, login, box = BOX, margin = 150, coarse
   const left = Math.max(0, Math.floor((west - x0) / res)), right = Math.min(image.getWidth(), Math.ceil((east - x0) / res));
   const top = Math.max(0, Math.floor((yTop - north) / res)), bottom = Math.min(image.getHeight(), Math.ceil((yTop - south) / res));
   if (right <= left || bottom <= top) return null;                   // this file lies outside the box
-  const bands = image.getSamplesPerPixel() >= 3 ? [0, 1, 2] : [0, 0, 0];
+  bands ||= image.getSamplesPerPixel() >= 3 ? [0, 1, 2] : [0, 0, 0];
   const data = await image.readRasters({ window: [left, top, right, bottom], samples: bands, interleave: true });
   return { crs, west: x0 + left * res, north: yTop - top * res, res, width: right - left, height: bottom - top, data: Buffer.from(data.buffer, data.byteOffset, data.byteLength) };
 }

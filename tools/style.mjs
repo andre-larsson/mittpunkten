@@ -31,15 +31,20 @@ export function areaStyle(tags) {
   return null;
 }
 
+// The ground where tools/cover.py has mapped it: [colour, how much single square metres differ]. In the order of its classes.
+export const COVER = [[94, 106, 80, 6], [92, 112, 76, 9], [74, 92, 62, 10], [72, 80, 58, 11], [112, 111, 108, 3], [104, 98, 92, 10], [128, 121, 106, 6], [108, 100, 76, 8], [62, 78, 92, 3], [100, 98, 94, 3]];
+
 // Lines on the ground. `order` is the painting order, low first.
-const ASPHALT = [70, 70, 74], MAIN = [64, 64, 68], PAVING = [124, 122, 118], GRAVEL = [126, 116, 94];
+const ASPHALT = [84, 84, 87], MAIN = [78, 78, 82], PAVING = [124, 122, 118], GRAVEL = [126, 116, 94];
 const ROADS = {
   primary: [9, MAIN, 6, true], primary_link: [6, MAIN, 6], secondary: [8, MAIN, 6, true], secondary_link: [6, MAIN, 6],
   tertiary: [7, ASPHALT, 6, true], tertiary_link: [5.5, ASPHALT, 6], unclassified: [6, ASPHALT, 5], residential: [6, ASPHALT, 5, true],
-  living_street: [5, [92, 90, 90], 5], pedestrian: [6, [146, 142, 134], 5], service: [3.6, [84, 84, 86], 4],
+  living_street: [5, [92, 90, 90], 5], pedestrian: [6, [146, 142, 134], 5], service: [3.6, [92, 92, 93], 4],
   track: [2.8, GRAVEL, 3], cycleway: [2.6, [104, 102, 100], 3], footway: [1.8, PAVING, 3], steps: [1.8, PAVING, 3],
   path: [1.4, GRAVEL, 3], bridleway: [2, GRAVEL, 3], platform: [2.6, [140, 138, 132], 3],
 };
+
+export const isRoad = (kind) => kind in ROADS;
 
 // Returns the strips to paint for one road: the road, and under it a pavement
 // where the road looks like a town street.
@@ -50,7 +55,8 @@ export function roadStyle(tags) {
   if (tags.service === 'parking_aisle') width = 5;
   if (tags.service === 'driveway') width = 3;
   if (/gravel|unpaved|compacted|ground|dirt|woodchips|grass/.test(tags.surface || '') && order <= 4) colour = GRAVEL;
-  if (/sett|paving_stones|bricks|pebblestone/.test(tags.surface || '')) colour = [132, 124, 116];
+  if (/sett|paving_stones|pebblestone/.test(tags.surface || '')) colour = [106, 104, 102];      // grey granite and concrete, a shade lighter than asphalt
+  if (/bricks/.test(tags.surface || '')) colour = [124, 112, 102];
   const strips = [{ width, colour, order }];
   const slow = Number(tags.maxspeed) <= 50 || tags.lit === 'yes';
   if (town && tags.sidewalk !== 'no' && (tags.highway === 'residential' || slow) && !tags.tunnel && !tags.bridge) strips.unshift({ width: width + 3.6, colour: PAVING, order: 2 });
@@ -67,7 +73,8 @@ export const BARRIERS = {
 };
 
 const WALLS = { yellowBrick: [170, 150, 112], redBrick: [142, 96, 80], plaster: [178, 174, 162], pale: [156, 148, 132], concrete: [150, 150, 148], sheet: [146, 150, 154], wood: [128, 70, 58], plain: [144, 140, 134] };
-const ROOFS = { tile: [122, 64, 50], dark: [70, 66, 66], brown: [98, 82, 72], felt: [84, 84, 88], copper: [96, 128, 112], grey: [100, 98, 96], light: [122, 122, 119] };
+export const ROOF_COLOURS = { tile: [122, 64, 50], dark: [70, 66, 66], brown: [98, 82, 72], felt: [84, 84, 88], copper: [96, 128, 112], grey: [100, 98, 96], light: [122, 122, 119] };
+const ROOFS = ROOF_COLOURS;
 const pick = (list, id, salt) => list[Math.floor(hash01(id, salt) * list.length)];
 
 // The few buildings that the town is recognised by. These heights are GUESSES

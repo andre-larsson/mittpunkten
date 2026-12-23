@@ -46,6 +46,44 @@ What such a look finds goes into `data/years/1998-closer.json`, by hand, and
 moved to where they stood, 11 that the map lacks, 10 that are newer confirmed. The
 map of today traces the dark side and the shadow of those huts, 2 to 4 m off.
 
+### More than photos: heights, ground, registers
+
+`npm run detail` fetches the centre, I10 to R19 (2 x 2 km), and `npm run detail --
+"M9-00 to N11-99"` another area of at most 2.4 km across. It asks for the Geotorget
+login, and names the products that the account has no access to yet.
+
+| What | From | For |
+|---|---|---|
+| Laser scans of 2018 and 2025 | Laserdata Nedladdning, skog | heights of buildings and trees |
+| Ground heights, 1 m grid | Markhöjdmodell Nedladdning | where a road dips under the railway |
+| Building register, land cover | Byggnader / Marktäcke Nedladdning, vektor | what a building is, what the ground is |
+| Photos of 1957, 1973, 2004 | Ortofoto Nedladdning | what stood before and after 1998; colours |
+| Infrared photo of 2007 | Ortofoto Nedladdning | plants against asphalt and gravel |
+
+It lands in `data/raw/detail/<area>/` (not in git). `.pts` is 8 bytes a point: x and
+y from the south-west corner in steps of 4 cm, height in cm above `base` (uint16
+each), class, and number in the pulse + 16 x how many. `.f32` is plain float32.
+The laser reader is `tools/laser.mjs`.
+
+`npm run measure` turns it into the 1998 town (so far the centre only):
+
+- `tools/heights.py` fits walls and a roof to the laser points over every building of
+  the 1998 layer, and cuts a building with wings or steps into parts. Out:
+  `data/years/1998-heights.json`. Fitted on 2018 and checked against the points of
+  2025, the roofs are off by 0.4 m (median), 1 m at worst for nine in ten. They could be
+  closer with a slope for every odd corner, but the eaves of a real block are level, and
+  from the street that matters more.
+- `tools/cover.py` says what every square metre of ground was, and finds the trees.
+  The later photos and the 1998 one each give points; shadows are worked out from the
+  heights and left out. Out: `data/years/1998-cover-<area>.gz`, `1998-trees.json`.
+  `python3 tools/cover.py test` learns on the west half and checks on the east half.
+- `data/years/1998-laser.json` is a list, made by eye, of buildings that the other
+  years speak against. `guess.py` puts them on the list of things to check.
+
+What is a guess in there: the height of trees in 1998 (2018 less some growth), all of
+the felled trees' heights, gravel against asphalt, and bushes (they are from 2018).
+Buildings that are gone today have no measured height.
+
 ### Comments on the map
 
 On the review page, M puts a comment on the thing or spot under the mouse, or on
@@ -190,14 +228,19 @@ to four bytes:
 | `areaCol`, `lineCol`, `solidCol` | Uint8 × 3 per corner | colours, with the light already in them |
 | `walls` | Int16 × 4 | collision walls: x, z, x, z |
 | `streets` | Int16 × 5 | pieces of named streets: x, z, x, z, index into `names` |
+| `plants` | Int16 × 5 each | x and z from the middle of the tile, height and radius in cm, then 0 for a tree and 1 for a bush. Only where there are any |
+| `cover` | 200 × 200 bytes | what each square metre of ground is, row by row from the north-west. The colours are `cover` in the head of the pack. Only where it is mapped, and then there is no `area` |
 
 ## What is real and what is not
 
 - Real: the street layout, the railway, building outlines, and land use, as
   OpenStreetMap had them on 2026-12-23.
-- Not real: almost every height, the colour of every wall and the form of every roof. The map gives the
-  number of storeys for about one building in six. Landmark heights in
-  `tools/style.mjs` are guesses.
+- Measured, in the centre (I10 to R19): walls and roofs of 1,750 buildings, trees and
+  the ground, see "More than photos". The two halves of a square or a yard can still
+  differ in colour where the stone does, as on Stora torg.
+- Not real: the colour of every wall, and outside the centre almost every height and
+  the form of every roof. The map gives the number of storeys for about one building in
+  six. Landmark heights in `tools/style.mjs` are guesses, used where nothing is measured.
 - 1998, after both passes and a review by hand: 1,030 buildings, 507 roads, paths
   and hedges and 67 areas are left out, 33 lines are cut, 364 buildings and 85
   roads are drawn in, and 127 things have their 1998 shape. With the allotments:

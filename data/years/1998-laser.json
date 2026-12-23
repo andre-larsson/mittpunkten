@@ -1,0 +1,13 @@
+{
+ "about": "Kept buildings that do not look like buildings of 1998 when the photos of 1973, 2004 and 2007 and the laser heights of 2018 are laid beside the 1998 photo. Looked at by eye on 2026-12-23. tools/guess.py puts them on the list of things to check.",
+ "ask": {
+  "w265971656": "a lawn in 1973, 1998 and 2004, and a new house in 2007",
+  "w375949950": "a gap between two blocks in 1973, 1998 and 2004, built on after 2018",
+  "w1387865710": "a shaded courtyard until 2018",
+  "w1443036563": "a garden in every photo until 2018",
+  "w1444480949": "a large tree stood there until 2018",
+  "w1445295603": "a yard with parked cars in 2007, open ground in 2018",
+  "w1450081350": "a yard with parked cars in 2004 and 2007",
+  "w1450648351": "a yard with parked cars in 2004 and 2007"
+ }
+}

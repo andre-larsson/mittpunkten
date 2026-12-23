@@ -119,9 +119,9 @@ async function start(saved = {}) {
   hot?.snapshot?.(() => ({ x: player.x, z: player.z, yaw: player.yaw, fog: settings.fog }));
   $('status').textContent = pack.year ? `Eslöv, ${pack.year}.` : `Eslöv, from the map of ${pack.mapDate.slice(0, 10)}.`;
   $('about').textContent = pack.year
-    ? `Streets and buildings are today's map with ${pack.leftOut} newer buildings left out, after an aerial photo from ${pack.year}. This is a first pass: ${pack.unsure} things are unsure, and buildings lost since then are missing. Heights and colours are placeholders.`
+    ? `Streets and buildings are today's map with ${pack.leftOut} newer buildings left out, after an aerial photo from ${pack.year}. This is a first pass: ${pack.unsure} things are unsure, and roads lost since then are mostly missing. In the centre, heights, roofs, trees and the ground are measured from laser scans and photos. Wall colours are placeholders.`
     : 'Buildings and streets come from the map as it is today. Heights and colours are placeholders.';
-  if (pack.year) $('credit').textContent = `Map data © OpenStreetMap contributors · Aerial photo ${pack.year} © Lantmäteriet`;
+  if (pack.year) $('credit').textContent = `Map data © OpenStreetMap contributors · Aerial photos and laser scans © Lantmäteriet`;
   $('go').disabled = false;
   $('go').addEventListener('click', (e) => { $('start').hidden = true; $('hud').hidden = !settings.hud; if (e.pointerType !== 'touch') player.capture(); });
   window.kp = { pack, world, player, settings, setFog, resize, renderer, camera, goTo };

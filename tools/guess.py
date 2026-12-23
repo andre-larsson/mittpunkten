@@ -372,6 +372,10 @@ to_ask = {**{i: 'two looks at the photo did not agree' for i in agents.get('spli
           **{i: f"you set \"{'not there' if decided[i] == 'gone' else 'there'}\", the photo was read as \"{'not there' if s == 'gone' else 'there'}\""
              for i, s in agents.get('against_a_person', {}).items() if decided.get(i) not in (None, s)},
           **{i: why for i, why in closer['ask'].items() if decided.get(i) == 'there'}}
+# Buildings where the laser scans and the photos of other years speak against 1998.
+laser_path = f'data/years/{YEAR}-laser.json'
+if os.path.exists(laser_path):
+    to_ask.update({i: why for i, why in json.load(open(laser_path))['ask'].items() if final('buildings').get(i) != 'gone'})
 asked = set(old.get('asked', []))
 layer = {
     'year': YEAR,
