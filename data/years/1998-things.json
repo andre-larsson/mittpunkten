@@ -1,0 +1,25 @@
+{
+ "note": "What shows the use of places, for tools/things.mjs. Where a petrol station, a school or a shop is comes from the map of today and the building register, checked against the photo of 1998. What stands there, and every sign, is a guess. Signs carry plain words and never the name of a company.",
+ "fuel": [
+  { "canopy": "w268330947", "stripe": [150, 48, 42], "pumps": 2, "why": "the roof stands in 1998, 2004 and 2026" },
+  { "canopy": "w268302967", "stripe": [52, 92, 70], "pumps": 2, "why": "the roof stands in 1998, 2004 and 2026" },
+  { "canopy": "w185885694", "stripe": [48, 74, 122], "pumps": 2, "why": "the roof and the shop stand in 1998" }
+ ],
+ "signs": {
+  "w143084101": "livsmedel", "w268302961": "lagpris", "w265901546": "kopcentrum", "w265907341": "livs", "w268210998": "kiosk", "w265567567": "gatukok", "w268229542": "gatukok",
+  "w268059365": "lantbruk", "w268078987": "bygg", "w266859627": "blommor", "w268221126": "butik", "w268330947": "none", "w268302967": "none",
+  "w186055700": "stadshus", "r3568091": "medborgarhuset", "r3591801": "vardcentral", "w549238684": "vardcentral", "w267430826": "lakarhus", "w346589948": "brandstation",
+  "w265965190": "badhus", "w268224913": "tennishall", "w274720595": "folkhogskola", "w268049221": "gymnasium"
+ },
+ "shops": {},
+ "near": [["bio", -111, -44], ["hotell", -91, -93], ["museum", -4, -206]],
+ "noschool": ["w1371305938", "w268557161", "w268557159"],
+ "street": [
+  ["phone", -46, -4], ["phone", -45, -2.6], ["post", -45.5, 1], ["bench", -43, 6], ["bin", -43.5, 9], ["taxi", -47, 15], ["bikes", -43, -12], ["pillar", -56, 56],
+  ["phone", -112, -152], ["post", -112, -148], ["pillar", -101, -118], ["bench", -96, -134], ["bench", -75, -134], ["bench", -96, -147], ["bench", -75, -147], ["bin", -99, -140], ["bin", -72, -140], ["bikes", -110, -168],
+  ["bench", -73, 128], ["bin", -72, 132], ["bench", -74, 176], ["phone", -74, 120], ["post", -75, 188], ["skip", 1204, 998], ["skip", 1212, 990], ["skip", 1196, 1006], ["skip", 1190, 994]
+ ],
+ "rows": [
+  { "from": [-107, -196], "to": [-110, -158], "fill": 0.5 }, { "from": [-60, -192], "to": [-66, -152], "fill": 0.45 }, { "from": [-42.5, 21], "to": [-45.5, 45], "fill": 0.5 }
+ ]
+}

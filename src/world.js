@@ -3,8 +3,16 @@
 
 import * as THREE from 'three';
 import { wallMaterial } from './walls.js';
+import { roomMaterial } from './rooms.js';
 import { heightIn, groundMesh } from './ground.js';
 import { treeShape, bushShape, coverTexture, plantRows } from './green.js';
+
+// The height of a triangle above or below a point, or null if the point is not in it. Corners are x, z and, with `wide` 3, a height.
+function heightOn(f, wide, x, z) {
+  const ax = f[0], az = f[1], bx = f[wide] - ax, bz = f[wide + 1] - az, cx = f[2 * wide] - ax, cz = f[2 * wide + 1] - az, d = bx * cz - bz * cx; if (Math.abs(d) < 1e-9) return null;
+  const u = ((x - ax) * cz - (z - az) * cx) / d, v = (bx * (z - az) - bz * (x - ax)) / d; if (u < -1e-4 || v < -1e-4 || u + v > 1.0001) return null;
+  return wide < 3 ? 0 : f[2] + (f[wide + 2] - f[2]) * u + (f[2 * wide + 2] - f[2]) * v;
+}
 
 export class World {
   // Without a renderer (in the tests) the ground gets no picture.
@@ -15,6 +23,7 @@ export class World {
     // fields, then areas, then roads. That picture is then laid over its hills.
     const flat = { vertexColors: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false };
     this.materials = { area: new THREE.MeshBasicMaterial(flat), line: new THREE.MeshBasicMaterial(flat), solid: new THREE.MeshBasicMaterial({ vertexColors: true }) };
+    this.photo = null; this.indoors = false; if (renderer) this.materials.room = roomMaterial();
     this.materials.wall = wallMaterial(); this.materials.plant = new THREE.MeshBasicMaterial({ vertexColors: true }); this.shapes = [treeShape(), bushShape()];
     const [r, g, b] = pack.ground;
     this.paper = new THREE.Scene(); this.paper.background = new THREE.Color(r / 255, g / 255, b / 255);
@@ -34,11 +43,19 @@ export class World {
       }
     }
     for (const [key, t] of this.tiles) {
-      if (want.has(key)) continue;
-      for (const m of t.meshes) { this.scene.remove(m); if (m.isInstancedMesh) m.dispose(); else m.geometry.dispose(); }
-      if (t.ground) { t.ground.material.dispose(); t.picture.dispose(); }
-      this.tiles.delete(key);
+      if (!want.has(key)) this.drop(key, t);
     }
+  }
+  drop(key, t) {
+    for (const m of t.meshes) { this.scene.remove(m); if (m.isInstancedMesh) m.dispose(); else m.geometry.dispose(); }
+    if (t.ground) { t.ground.material.dispose(); t.picture.dispose(); }
+    this.tiles.delete(key);
+  }
+
+  // Lays an aerial photo over the ground, or takes it away: { texture, west, north, wide, high } in metres, or null.
+  setPhoto(photo) {
+    this.photo = photo; for (const [key, t] of [...this.tiles]) this.drop(key, t);
+    const at = this.at; this.at = null; if (at) this.update(at.x, at.z, at.radius);
   }
 
   build(i, k) {
@@ -56,23 +73,39 @@ export class World {
       const m = new THREE.Mesh(g, this.materials[name]); m.scale.setScalar(0.01);
       return m;
     };
+    if (data.room && this.renderer) {                        // rooms, stairs and platforms, made by hand
+      const q = data.room, g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(q.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(q.col, 3, true)); g.setAttribute('place', new THREE.BufferAttribute(q.uv, 2)); g.setAttribute('look', new THREE.BufferAttribute(q.look, 1)); g.computeBoundingSphere();
+      const m = new THREE.Mesh(g, this.materials.room); m.scale.setScalar(0.01); m.position.set(cx, 0, cz); m.matrixAutoUpdate = false; m.updateMatrix(); this.scene.add(m); t.meshes.push(m);
+    }
     for (const name of ['solid', 'wall']) {
       const m = mesh(name);
       if (!m) continue;
       m.position.set(cx, 0, cz); m.matrixAutoUpdate = false; m.updateMatrix(); this.scene.add(m); t.meshes.push(m);
     }
     if (this.renderer) {                                     // the ground: a flat painting of the tile, laid over its hills
-      const flat = [mesh('area'), mesh('line')], n = Math.sqrt(data.ground.length), { pos, uv, col, idx } = groundMesh(data.ground, n, this.size), g = new THREE.BufferGeometry();
+      const flat = [mesh('area'), mesh('line')], n = Math.sqrt(data.ground.length), { pos, uv, col, idx } = groundMesh(data.ground, n, this.size, data.holes ? 0.35 : 1.5), g = new THREE.BufferGeometry();
       if (data.cover) {                                      // one pixel for a square metre
         const s = this.size / 2, q = new THREE.BufferGeometry();
         q.setAttribute('position', new THREE.Float32BufferAttribute([-s, 0, -s, s, 0, -s, s, 0, s, -s, 0, s], 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); q.setIndex([0, 2, 1, 0, 3, 2]);
         flat.push(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: coverTexture(data.cover, this.size, this.pack.cover, i, k), depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false }))); flat[2].renderOrder = -1.5;
       }
       if (flat[0]) flat[0].renderOrder = -2; if (flat[1]) flat[1].renderOrder = -1;
-      t.picture = this.paint(flat.filter(Boolean));
+      const over = [];
+      if (this.photo) {
+        const p = this.photo, x0 = p.west - cx, z0 = p.north - cz, x1 = x0 + p.wide, z1 = z0 + p.high, q = new THREE.BufferGeometry();
+        q.setAttribute('position', new THREE.Float32BufferAttribute([x0, 0, z0, x1, 0, z0, x1, 0, z1, x0, 0, z1], 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2)); q.setIndex([0, 2, 1, 0, 3, 2]);
+        over.push(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: p.texture, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false }))); over[0].renderOrder = 1;
+      }
+      if (data.holes) {                                      // where stairs go down, the ground is left out
+        const q = new THREE.BufferGeometry(), v = []; for (let n = 0; n < data.holes.length; n += 2) v.push(data.holes[n] / 100, 0, data.holes[n + 1] / 100);
+        q.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); const m = new THREE.Mesh(q, new THREE.MeshBasicMaterial({ color: 0, opacity: 0, transparent: true, blending: THREE.NoBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false })); m.renderOrder = 2; over.push(m);
+      }
+      t.picture = this.paint([...flat, ...over].filter(Boolean));
       if (flat[2]) { flat[2].material.map.dispose(); flat[2].material.dispose(); }
+      for (const m of over) m.material.dispose();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeBoundingSphere();
-      t.ground = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t.picture.texture, vertexColors: true, side: THREE.DoubleSide })); t.ground.position.set(cx, 0, cz);
+      t.ground = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t.picture.texture, vertexColors: true, side: THREE.DoubleSide, alphaTest: data.holes ? 0.5 : 0 })); t.ground.position.set(cx, 0, cz);
       this.scene.add(t.ground); t.meshes.push(t.ground);
     }
     if (data.plants) for (const [kind, shape] of this.shapes.entries()) {
@@ -87,7 +120,9 @@ export class World {
       m.computeBoundingSphere(); this.scene.add(m); t.meshes.push(m);
     }
     const place = (list, per) => { const out = []; for (let n = 0; n < (list?.length ?? 0); n += per) { const [a, b, c, d, ...rest] = list.subarray(n, n + per); out.push([a / 100 + cx, b / 100 + cz, c / 100 + cx, d / 100 + cz, ...rest.map((v) => v / 100)]); } return out; };
-    t.decks = place(data.decks, 7); t.under = place(data.under, 5);
+    t.decks = place(data.decks, 7); t.under = place(data.under, 6);
+    const corners = (list, per, wide) => { const out = []; for (let n = 0; n < (list?.length ?? 0); n += per) out.push([...list.subarray(n, n + per)].map((v, j) => (j === 9 ? v : v / 100 + (j % wide === 0 ? cx : j % wide === 1 ? cz : 0)))); return out; };
+    t.floors = corners(data.floors, 10, 3); t.holes = corners(data.holes, 6, 2);
     t.walls = Float32Array.from(data.walls, (v, n) => v / 100 + (n % 2 ? cz : cx));
     for (let n = 0; n < data.streets.length; n += 5) {
       t.streets.push([data.streets[n] / 100 + cx, data.streets[n + 1] / 100 + cz, data.streets[n + 2] / 100 + cx, data.streets[n + 3] / 100 + cz, data.names[data.streets[n + 4]]]);
@@ -112,9 +147,15 @@ export class World {
     return g ? heightIn(g, Math.sqrt(g.length), x / s - i, z / s - k) / 100 : 0;
   }
 
-  // What someone with their feet at height y stands on: the ground, or a bridge that is not over their head.
+  // What someone with their feet at height y stands on: the ground, a bridge, a platform or the floor of a room, but nothing that is over their head.
   floor(x, z, y) {
-    let best = this.ground(x, z);
+    let best = -Infinity, room = 0, open = false; const reach = y + 0.8;
+    for (const t of this.around(x, z)) {
+      for (const f of t.floors ?? []) { const h = heightOn(f, 3, x, z); if (h !== null && h < reach && h > best) { best = h; room = f[9]; } }
+      if (!open) for (const h of t.holes ?? []) if (heightOn(h, 2, x, z) !== null) { open = true; break; }
+    }
+    const ground = this.ground(x, z); if ((!open && ground < reach && ground > best) || best === -Infinity) { best = ground; room = 0; }
+    this.indoors = room > 0;
     for (const t of this.around(x, z)) for (const [ax, az, bx, bz, ya, yb, half] of t.decks ?? []) {
       const l = Math.hypot(bx - ax, bz - az), along = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l, off = Math.abs((x - ax) * (bz - az) - (z - az) * (bx - ax)) / l;
       if (along < 0 || along > l || off > half) continue;
@@ -132,10 +173,11 @@ export class World {
   // Moves a circle out of every wall it touches. With feet at height y, the walls under a bridge count only from below.
   push(x, z, r, y = null) {
     const extra = this.gates.flatMap((g) => g.closed ?? []);
-    if (y !== null) for (const t of this.around(x, z)) for (const [a, b, c, d, top] of t.under ?? []) if (y < top) extra.push(a, b, c, d);
+    if (y !== null) for (const t of this.around(x, z)) for (const [a, b, c, d, low, high] of t.under ?? []) if (y >= low && y < high) extra.push(a, b, c, d);
+    const below = y !== null && y < this.ground(x, z) - 1;      // under the ground the walls of the street do not count
     for (let pass = 0; pass < 3; pass++) {
       let hit = false;
-      for (const w of [...[...this.around(x, z)].map((t) => t.walls), extra]) {
+      for (const w of below ? [extra] : [...[...this.around(x, z)].map((t) => t.walls), extra]) {
         for (let n = 0; n < w.length; n += 4) {
           const ax = w[n], az = w[n + 1], dx = w[n + 2] - ax, dz = w[n + 3] - az;
           const u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));

@@ -1,5 +1,5 @@
 {
- "about": "Where roads and the railway met in 1998, where that differs from today. Read by eye from the photos of 1973, 1998 and 2004. `fill` are cuttings that were dug after 1998: tools/terrain.py fills them up again. `cut` are ramps that looked different then. `hidden` are paths inside tunnels, which are not painted on the ground. `gone` and `roads` go into the 1998 layer through tools/guess.py. `portals` are closed tunnel mouths. `barriers` stand in the game.",
+ "about": "Where roads and the railway met in 1998, where that differs from today. Read by eye from the photos of 1973, 1998 and 2004. `fill` are cuttings that were dug after 1998: tools/terrain.py fills them up again. `cut` are ramps that looked different then. `hidden` are paths inside tunnels, which are not painted on the ground. `gone` and `roads` go into the 1998 layer through tools/guess.py. `barriers` stand in the game.",
  "fill": [
   {
    "name": "Norregatan",
@@ -134,8 +134,8 @@
    "kind": "footway",
    "line": [
     [
-     51,
-     8
+     50.4,
+     9.1
     ],
     [
      68,
@@ -187,8 +187,8 @@
    "name": "East end of the station tunnel, the ramp of 1998",
    "line": [
     [
-     51,
-     8
+     50.4,
+     9.1
     ],
     [
      68,
@@ -224,22 +224,6 @@
   "w328410804",
   "w353064009",
   "w1360697387"
- ],
- "portals": [
-  {
-   "name": "East end of the station tunnel",
-   "at": [
-    51.2,
-    8
-   ],
-   "facing": [
-    0.96,
-    0.28
-   ],
-   "width": 4.4,
-   "height": 2.5,
-   "floor": -3.0
-  }
  ],
  "covered": [
   {

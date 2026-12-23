@@ -373,6 +373,12 @@ if os.path.exists(closer_path):
     closer = json.load(open(closer_path))
     then['shapes'].update(closer['shapes']); then['added'] += closer['added']
 
+# 11. Garages and sheds that only the building register has. tools/outbuildings.py has judged them, with a measure of their own.
+shed_path = f'data/years/{YEAR}-outbuildings.json'
+if os.path.exists(shed_path):
+    for b in json.load(open(shed_path))['buildings']:
+        if b['id'] in guess['buildings']: guess['buildings'][b['id']] = 'there' if b['stood'] else 'gone'
+
 # What to ask a person. A thing is asked about once: an answer that keeps it as it is is an answer too.
 to_ask = {**{i: 'two looks at the photo did not agree' for i in agents.get('split', []) if i not in decided},
           **{i: f"you set \"{'not there' if decided[i] == 'gone' else 'there'}\", the photo was read as \"{'not there' if s == 'gone' else 'there'}\""

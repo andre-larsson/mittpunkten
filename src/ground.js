@@ -12,7 +12,7 @@ export function heightIn(grid, n, u, v) {
 
 // Corners and triangles of one tile, `size` metres wide and centred on 0, 0. Heights are in cm.
 // A skirt hangs from the edges, because the neighbour can have a coarser grid.
-export function groundMesh(grid, n, size) {
+export function groundMesh(grid, n, size, skirt = 1.5) {
   const pos = [], uv = [], col = [], idx = [], step = size / (n - 1), at = (i, k) => grid[k * n + i] / 100;
   for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) {
     const dx = (at(Math.min(n - 1, i + 1), k) - at(Math.max(0, i - 1), k)) / (step * (i && i < n - 1 ? 2 : 1)), dz = (at(i, Math.min(n - 1, k + 1)) - at(i, Math.max(0, k - 1))) / (step * (k && k < n - 1 ? 2 : 1));
@@ -23,7 +23,7 @@ export function groundMesh(grid, n, size) {
   const edge = [...Array(n).keys()], rims = [edge, edge.map((i) => i * n + n - 1), edge.map((i) => n * n - 1 - i), edge.map((i) => (n - 1 - i) * n)];
   for (const rim of rims) for (let j = 0; j < n - 1; j++) {
     const o = pos.length / 3;
-    for (const [c, down] of [[rim[j], 0], [rim[j + 1], 0], [rim[j], 1.5], [rim[j + 1], 1.5]]) { pos.push(pos[c * 3], pos[c * 3 + 1] - down, pos[c * 3 + 2]); uv.push(uv[c * 2], uv[c * 2 + 1]); col.push(col[c * 3], col[c * 3 + 1], col[c * 3 + 2]); }
+    for (const [c, down] of [[rim[j], 0], [rim[j + 1], 0], [rim[j], skirt], [rim[j + 1], skirt]]) { pos.push(pos[c * 3], pos[c * 3 + 1] - down, pos[c * 3 + 2]); uv.push(uv[c * 2], uv[c * 2 + 1]); col.push(col[c * 3], col[c * 3 + 1], col[c * 3 + 2]); }
     idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
   }
   return { pos, uv, col, idx };

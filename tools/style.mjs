@@ -150,11 +150,11 @@ export function facade(tags, id, area, H, known, family) {
   let [use, built] = known ?? ['other', 0]; const kind = tags.building, roll = (salt) => hash01(family, salt);
   if (use === 'other' || (use === 'shed' && area > 250)) use = KIND_USE[kind] ?? (area < 60 ? 'shed' : area < 260 && H < 5.5 ? 'small' : H < 5.5 || area > 900 ? 'industry' : 'block');
   if (['garage', 'garages', 'shed', 'hut'].includes(kind) && area < 250) use = 'shed';
-  const shop = use === 'block+shop' || (use === 'shop' && H > 5.5); if (use === 'block+shop') use = 'block';
+  if (use === 'block+shop') use = 'block';                     // which walls have shop windows is decided by tools/build-map.mjs
   if (use === 'small' && H > 8 && area > 250) use = 'block';
   const age = built || (use === 'block' || use === 'industry' ? 2 : 1 + Math.floor(roll(11) * 3)), list = FACES[LIKE[use] ?? use][age];
   let at = roll(12) * list.reduce((n, l) => n + l[0], 0); const [, stuff, colour] = list.find((l) => (at -= l[0]) < 0) ?? list[0];
-  const f = { use, age, shop, stuff, wallCol: WALLS[colour], storey: 2.8, plinth: 0.3, wide: 2.9, upper: 'casement', ground: 'casement', door: 'door', every: 0, balcony: false, attic: 'attic', seed: Math.floor(roll(13) * 250) };
+  const f = { use, age, shop: false, stuff, wallCol: WALLS[colour], storey: 2.8, plinth: 0.3, wide: 2.9, upper: 'casement', ground: 'casement', door: 'door', every: 0, balcony: false, attic: 'attic', seed: Math.floor(roll(13) * 250) };
   if (use === 'small' || use === 'terrace') { if (age >= 2) Object.assign(f, { upper: roll(14) < 0.5 ? 'picture' : 'triple', wide: 3.6 }); f.ground = f.upper; }
   else if (use === 'block') Object.assign(f, age === 1 ? { upper: 'tall', ground: 'tall', wide: 2.5, storey: 3.1, plinth: 0.6, door: 'maindoor', every: 9 } : { upper: 'triple', ground: 'triple', wide: 3.2, plinth: 0.5, door: 'stairdoor', every: 6, balcony: true });
   else if (use === 'industry') Object.assign(f, { upper: 'high', ground: 'high', wide: 4.5, storey: 5.5, plinth: 0.3, door: 'gate', every: 5, attic: 'none' });
@@ -162,7 +162,7 @@ export function facade(tags, id, area, H, known, family) {
   else if (use === 'church') Object.assign(f, { upper: 'arch', ground: 'arch', wide: 3.8, storey: 12, plinth: 0.6, door: 'none', attic: 'none' });
   else if (use === 'station') Object.assign(f, { upper: 'arch', ground: 'arch', wide: 3.2, storey: 4.6, plinth: 0.8, door: 'maindoor', every: 7 });
   else Object.assign(f, age === 1 ? { upper: 'tall', ground: 'tall', wide: 2.6, storey: 3.4, plinth: 0.7, door: 'maindoor' } : { upper: 'ribbon', ground: 'ribbon', wide: 3.2, storey: 3.2, plinth: 0.3, door: 'stairdoor' });
-  if (use === 'shop' && !shop) Object.assign(f, { ground: 'shop', upper: 'none', wide: 4, storey: 3.6 });
+  if (use === 'shop') Object.assign(f, area > 900 ? { ground: 'high', upper: 'high', wide: 4, storey: 3.6 } : { ground: 'ribbon', upper: 'ribbon', wide: 3.2, storey: 3.4 });      // any kind of business
   if (kind === 'greenhouse') Object.assign(f, { stuff: 'sheet', wallCol: WALLS.sheet, upper: 'glass', ground: 'glass', door: 'none', plinth: 0.1, storey: 2.6, attic: 'none' });
   if (tags.name && WALLS_OF[tags.name]) { const w = { ...WALLS_OF[tags.name] }; if (w.colour) w.wallCol = WALLS[w.colour]; Object.assign(f, w); }
   return f;

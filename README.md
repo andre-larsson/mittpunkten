@@ -114,6 +114,9 @@ on the pin. `http://localhost:5198/#comment-3` opens at a comment.
 | F | fast travel |
 | N | walk through walls |
 | B | lower or raise the barriers at the level crossings |
+| M | the map: drag, zoom, click a spot and go there. The years show aerial photos |
+| V | the small map on or off |
+| O | lay an aerial photo on the ground, then the next year, then none |
 | H | hide or show the readout |
 | R | back to the start |
 
@@ -147,6 +150,56 @@ follows the ground without any work.
 puts a bridge: a deck, and the walls that carry it. The underpasses are simply the
 measured ground. Who walks under a bridge stays below, who follows the track walks
 over it (`floor` in `src/world.js`). Too steep a bank stops the player.
+
+### The station
+
+The hall, the tunnel under the tracks, the stair houses, the platforms and the roof on
+the middle platform are made by hand, by `tools/station.mjs`. Where everything is, and
+how anyone knows, is in `data/years/1998-station.json`: positions from the map and the
+aerial photos, heights from the laser scans, looks from photos of 1914 to 2007 in the
+archives of Riksantikvarieämbetet and Järnvägsmuseet. No picture is copied: the tiles,
+doors and signs are drawn in code (`src/rooms.js`).
+
+The light is worked out once, for every corner, when the map is built. A floor under
+the ground counts for whoever is down there (`floor` in `src/world.js`), and where
+stairs go down the ground has a hole.
+
+### What places are for
+
+`tools/things.mjs` puts out what shows the use of a place: pumps, posts and a price sign
+at the petrol stations, signs and awnings on the shops, swings, goals, bicycle racks, bus
+shelters, phone boxes, parked cars, gravestones without names. Where a petrol station, a
+school or a shop is comes from the map and the building register. What stands there is a
+guess, set out by rule, and every thing looks for a free spot of its own.
+
+`data/years/1998-things.json` has what is named one by one: the petrol stations, the
+signs on public buildings (`signs`, by the id that the review page shows), single things
+on the street and rows of parked cars. Change it and run `npm run map`. The words and the
+colours of the signs are in `src/roomlooks.js`. They say what a place is, and never the
+name of a company.
+
+### Shops
+
+The building register only says "Verksamhet", any kind of business. So a house gets shop
+windows only with some evidence: OpenStreetMap has or had a shop in it, or it has a
+business and stands on a street where such places gather. `npm run shops` reads what
+OpenStreetMap had in 2013, 2020, 2023 and 2026 (`data/raw/eslov-shops.osm.json.gz`) and
+takes the oldest that is known of each place. Shop windows that nothing is known about
+have no sign. No list of the shops of 1998 has been found. What you know yourself goes
+into `shops` in `data/years/1998-things.json`: the id of the house and a word from
+`src/roomlooks.js`, or `false` for a house without a shop.
+
+### Garages and sheds
+
+OpenStreetMap lacks most of them, the building register has them all.
+`tools/outbuildings.py` finds the ones that are missing and judges from the aerial photos
+and the houses around which of them stood in 1998. It learnt that from the small
+buildings that were judged one by one, and agrees with nine in ten of those that stood
+and eight in ten of those that did not. Their ids begin with `b`, and the review page
+shows them like any other building. The order is `python3 tools/outbuildings.py`,
+`npm run map`, `python3 tools/guess.py`, `npm run measure`.
+
+### Level crossings
 
 Norregatan and Smålandsvägen crossed the track on the level in 1998. Their barriers
 are moving things (`src/gates.js`); B lowers and raises them. Norregatan had drop
@@ -271,7 +324,10 @@ to four bytes:
 | `plants` | Int16 × 5 each | x and z from the middle of the tile, height and radius in cm, then 0 for a tree and 1 for a bush. Only where there are any |
 | `ground` | Int16, n × n | heights in cm over the station, row by row from the north-west; n is 11, 21, 51 or 101 |
 | `decks` | Int16 × 7 each | railway bridges: both ends (x, z, x, z), the height at each, half the width |
-| `under` | Int16 × 5 each | walls that only stop who is under a bridge: x, z, x, z, and the height they reach |
+| `under` | Int16 × 6 each | walls that only count for feet between two heights: x, z, x, z, from, to |
+| `roomPos`, `roomCol`, `roomUv`, `roomLook` | as below | what is made by hand: corners in cm, colour with the light in it, place in the picture in cm, and which picture (`src/roomlooks.js`) |
+| `floors` | Int16 × 10 each | triangles to stand on: x, z, height three times, and 1 if it is indoors |
+| `holes` | Int16 × 6 each | triangles where the ground is left out: x, z three times |
 | `cover` | 200 × 200 bytes | what each square metre of ground is, row by row from the north-west. The colours are `cover` in the head of the pack. Only where it is mapped, and then there is no `area` |
 
 ## What is real and what is not
@@ -305,8 +361,10 @@ to four bytes:
 
 - Outside the centre there are no measured heights: Harjagersvägen, Ellingevägen,
   Trollenäsvägen and Östra vägen still cross the railway on the level.
-- The station tunnel is closed. Only its east end can be seen.
-- The little streams, and the platforms, are only as high as the measured ground.
+- What each shop sold, the petrol prices and the parked cars are made up.
+- The luggage tunnel under the station is a closed door. Where it stood is a guess.
+- The waiting room, the ticket office and the other rooms of the station are doors too.
+- The little streams are only as high as the measured ground.
 - Hedges, walls and fences block the way. Gates are not open. Use N if stuck.
 - Disused and abandoned tracks are left out.
 - Trees only in the centre. No street furniture, no interiors, no sound.
@@ -317,3 +375,19 @@ Map data © OpenStreetMap contributors, under the Open Database License:
 https://www.openstreetmap.org/copyright
 
 The 1998 layer was made with aerial photos, laser scans and the building register © Lantmäteriet, CC BY 4.0.
+
+## The map in the game
+
+`tools/build-map.mjs` also writes `public/map/plan.json`, a drawing of the town with the
+same shapes as the town itself. `src/map.js` draws the large and the small map from it.
+
+`npm run photos` turns the aerial photos in `data/work` into pictures that the game can
+show under the map and on the ground: 1998 and 2026 for the whole town, 1957, 1973 and
+2004 for the centre. They are © Lantmäteriet, CC BY 4.0, and not in git. Without them
+the game only has the drawing.
+
+## What not to use
+
+Google's rules forbid making data from Street View, by hand or by program, tracing the
+satellite pictures, and building 3D models from Google Earth. So nothing here comes from
+there, and nothing should.

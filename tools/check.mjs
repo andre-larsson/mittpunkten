@@ -100,6 +100,14 @@ if (pack.year) {
     const { out, stuck } = walk(points), over = Math.min(...spans.filter((s) => Math.hypot((s[0] + s[2]) / 2 - points[1][0], (s[1] + s[3]) / 2 - points[1][1]) < 25).map((s) => Math.min(s[4], s[5])));
     check(!stuck && over - 0.9 - Math.min(...out) > 2.2 && Math.max(...out.slice(1).map((h, n) => Math.abs(h - out[n]))) < 0.25, `${name}: a walk under the railway, down to ${Math.min(...out).toFixed(1)} m with the track at ${over.toFixed(1)} m${stuck ? `, stuck at ${stuck.map(Math.round)}` : ''}`);
   }
+  // The station: in from the street, down the stairs, through the tunnel, and up at every platform and at the far end.
+  const D = JSON.parse(readFileSync(`data/years/${pack.year}-station.json`)), across = (p, y0) => walk(p.map(([s, o]) => W(s, o)), y0).stuck, W = (s, o) => [D.at[0] + D.along[0] * s - D.along[1] * o, D.at[1] + D.along[1] * s + D.along[0] * o], way = (...p) => walk(p.map(([s, o]) => W(s, o)));
+  const steady = (out) => Math.max(...out.slice(1).map((h, n) => Math.abs(h - out[n]))) < 0.3, inside = [[-24, 0], [-15.8, 0], [-9, 1], [-7.9, 1], [1.5, 1]], ways = { 'the far end': [[66, 0], [84, -1], [97, -4]] };
+  D.stairs.forEach((s, n) => { ways[`the ${D.platforms[n].name} platform`] = [[s, 0], [s, 14.6], [s + (n === 1 ? 1.5 : 0), 40]]; });
+  for (const [name, rest] of Object.entries(ways)) { const { out, stuck } = way(...inside, ...rest), last = out.at(-1); check(!stuck && steady(out) && Math.abs(Math.min(...out) - D.tunnel.floor) < 0.05 && (name === 'the far end' ? last > -2 : Math.abs(last - D.top) < 0.05), `from the street through the hall and the tunnel to ${name}: down to ${Math.min(...out).toFixed(1)} m, up to ${last.toFixed(1)} m${stuck ? ', stuck' : ''}`); }
+  const kept = [...D.stairs.map((s) => across([[s, 30], [s - 14, 30]])), across([[3.3, 0], [3.3, -9]], -3), across([[20, 0], [20, 9]], -3), across([[-9, -4], [-9, -12]]), across([[7.5, 5], [12, 5]])];
+  check(kept.every(Boolean), `nobody walks off a platform or through the walls of the station (${kept.filter(Boolean).length} of ${kept.length} held)`);
+  const over = way([34, -3], [35, 0], [34, 3]); check(!over.stuck && Math.min(...over.out) > -0.5, 'over the tunnel the yard carries a walker');
   let fell = 0;
   for (const [ax, az, bx, bz, ya, yb] of spans) { const l = Math.hypot(bx - ax, bz - az), u = [(bx - ax) / l, (bz - az) / l], { out, stuck } = walk([[ax - u[0] * 3, az - u[1] * 3], [bx + u[0] * 3, bz + u[1] * 3]]); if (stuck || Math.min(...out) < Math.min(ya, yb) - 0.8) fell++; }
   check(fell === 0, `${spans.length} walks along the track over a bridge, ${fell} fell or got stuck`);
@@ -109,6 +117,26 @@ if (pack.year) {
     check(shut && free, `${g.name}: the barrier ${shut ? 'stops' : 'does NOT stop'} a walker when it is down${free ? '' : ', and also when it is up'}`);
   }
 }
+
+// Roofs on posts, and the things that show what a place is for.
+const { things, roofs } = JSON.parse(readFileSync('data/work/things.json', 'utf8')), kinds = new Map(); for (const [k] of things) kinds.set(k, (kinds.get(k) ?? 0) + 1);
+{
+  const w = new World(new THREE.Scene(), pack), rooms = roofs.map((r) => { w.update(r.at[0], r.at[1], 60); return [r.id, r.under - w.ground(...r.at)]; }), odd = rooms.filter(([, h]) => h < 1.9 || h > 7);
+  check(!odd.length, `${roofs.length} roofs on posts, ${Math.min(...rooms.map((r) => r[1])).toFixed(1)} to ${Math.max(...rooms.map((r) => r[1])).toFixed(1)} m over the ground${odd.length ? `; odd: ${odd.map(([i, h]) => `${i} ${h.toFixed(1)}`).join(', ')}` : ''}`);
+  const things98 = JSON.parse(readFileSync(`data/years/${pack.year}-things.json`)), bare = things98.fuel.filter((f) => { const r = roofs.find((q) => q.id === f.canopy); return !r || things.filter(([k, x, z]) => k === 'petrol pump' && Math.hypot(x - r.at[0], z - r.at[1]) < 20).length < 2; });
+  check(!bare.length && kinds.get('price sign') === things98.fuel.length, `${things98.fuel.length} petrol stations with ${kinds.get('petrol pump')} pumps and ${kinds.get('price sign')} price signs`);
+  // Shop windows only where there is some evidence: a shop of today close by, or a sign that is listed by hand.
+  const known = [...JSON.parse(readFileSync(`data/years/${pack.year}-shops.json`)).shops.map((s) => [s[1], s[2]]), ...JSON.parse(readFileSync('public/map/plan.json')).marks.map((m) => [m[1], m[2]])], windows = [BAYS.indexOf('shop'), BAYS.indexOf('shopdoor')]; let fronts = 0, lone = 0;
+  for (const key of keys) { const [i, k] = key.split(',').map(Number), q = pack.tile(i, k).wall; if (!q) continue; for (let c = 0; c < q.pos.length / 3; c += 3) if (windows.includes(q.kind[c * 4 + 2])) { fronts++; const x = q.pos[c * 3] / 100 + (i + 0.5) * pack.tileSize, z = q.pos[c * 3 + 2] / 100 + (k + 0.5) * pack.tileSize; if (!known.some((p) => Math.hypot(p[0] - x, p[1] - z) < 110)) lone++; } }
+  check(fronts > 100 && !lone, `shop windows only near a known shop (${fronts} faces, ${lone} without)`);
+  let off = 0, sunk = 0; for (const [k, x, z] of things.filter(([k]) => k === 'car' || k === 'petrol pump')) { w.update(x, z, 60); if (!Number.isFinite(w.ground(x, z))) off++; for (const p of pack.places) if (Math.hypot(p.x - x, p.z - z) < 3) sunk++; }
+  check(!off && !sunk, `${kinds.get('car')} cars stand on the ground, and none where a walk begins`);
+}
+
+// The drawing of the town, for the map in the game.
+const plan = JSON.parse(readFileSync('public/map/plan.json', 'utf8')), ring = (d) => { let x = 0, z = 0; const o = []; for (let n = 0; n < d.length; n += 2) { x += d[n]; z += d[n + 1]; o.push([x / 10, z / 10]); } return o; };
+const far = plan.houses.filter((h) => ring(h[0]).some(([x, z]) => Math.abs(x) > 4000 || Math.abs(z) > 4000)).length;
+check(far === 0 && plan.houses.length > 4000 && plan.roads.length > 1500 && plan.names.length > 200, `the map draws ${plan.houses.length} houses, ${plan.roads.length} roads and ${plan.names.length} street names`);
 
 // The town grid: the review page has its own copy, and every spot must come back to its square.
 const gridPart = (f) => /\/\/ <grid>[\s\S]*?\/\/ <\/grid>/.exec(readFileSync(f, 'utf8'))?.[0];

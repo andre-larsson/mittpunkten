@@ -12,7 +12,7 @@ export class Player {
     this.listen();
   }
 
-  place({ x, z, yaw = 0 }) { this.x = x; this.z = z; this.yaw = yaw; this.pitch = 0; this.y = this.feet = this.world.ground(x, z); }
+  place({ x, z, yaw = 0 }) { this.x = x; this.z = z; this.yaw = yaw; this.pitch = 0; this.y = this.feet = this.world.floor(x, z, this.world.ground(x, z) + 0.3); this.indoors = this.world.indoors; }
 
   listen() {
     const c = this.canvas;
@@ -67,7 +67,7 @@ export class Player {
     const moved = Math.hypot(x - this.x, z - this.z);
     this.speed = dt > 0 ? moved / dt : 0;
     this.stride += moved;
-    this.x = x; this.z = z; this.y = this.world.floor(x, z, this.y);
+    this.x = x; this.z = z; this.y = this.world.floor(x, z, this.y); this.indoors = this.world.indoors;
     this.feet += (this.y - this.feet) * Math.min(1, dt * 14);                        // the eyes follow softly
     // A small bob at walking pace: one step is about 0.75 m.
     this.height = this.feet + EYE + (this.fast ? 0 : Math.sin(this.stride / 0.75 * Math.PI) * 0.03 * Math.min(1, this.speed / WALK));

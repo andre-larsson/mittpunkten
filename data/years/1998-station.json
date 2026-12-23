@@ -1,0 +1,21 @@
+{
+ "about": "Eslöv station as it stood in 1998: hall, stairs, tunnel, platforms and stair houses. tools/station.mjs builds them. Everything is in the station's own directions: `s` runs along the tunnel in metres, from the track side of the station hall towards the east, and `o` runs along the tracks towards the south. Heights are metres over the zero of the map, which is about the height of the rails.",
+ "sources": {
+  "positions": "Stair houses, platforms and station from OpenStreetMap, checked against the aerial photos of 1973, 1998 and 2004.",
+  "heights": "Laser scans of 2018 and 2025 © Lantmäteriet, CC BY 4.0: ridge of the hall 12.4 m, of the stair houses 4.35 m, of the platform roof 5.5 m, platforms 0.8 to 0.9 m.",
+  "looks": "Riksantikvarieämbetet, photos of June 2007 (CC BY) and the text of the listing (raa/bbra/21320000039533): walls in light tiles and patterned brick, kept only in the western part; stair houses of red boards with small panes and tiled roofs; platform roof of glued beams, 'system Töreboda', with a saddle roof in felt. Järnvägsmuseet, photos of 1914, 1930, 1958 and 1971 (public domain, CC BY-SA). Wikimedia Commons, 'Eslövs station-06.jpg' (public domain).",
+  "guesses": "The depth of the tunnel (3.0 m, from the ramp in the east and 24 steps of 16 cm), its width (4.4 m), where the closed door to the luggage tunnel is, the lamps, the plain eastern part, the signs, and that the hall was open to the tunnel in 1998. The lifts came later and are left out."
+ },
+ "at": [-12.75, -8.87], "along": [0.962, 0.2732],
+ "station": "w246974851",
+ "replaces": ["w265558048", "w265558049", "w265558050", "w328668814"],
+ "tunnel": { "floor": -3.0, "half": 2.2, "end": 67.4, "tiledTo": 42.1, "low": -0.55, "high": -0.05 },
+ "stairs": [7.5, 23.5, 39.5],
+ "platforms": [
+  { "name": "first", "from": -45, "to": 185, "west": "w238510623", "east": "w238510654" },
+  { "name": "middle", "from": -88, "to": 188, "west": "w238510647", "east": "w204549319" },
+  { "name": "outer", "from": -10, "to": 113, "s": [36.6, 42.4] }
+ ],
+ "top": 0.85, "clear": 1.7,
+ "roof": { "from": 15.1, "to": 89.8, "s": [19.5, 27.4] }
+}

@@ -1,0 +1,101 @@
+// The inside of places, and other things that were made by hand: tiles, brick,
+// boards, doors and signs. The pictures are drawn here, pixel by pixel. The
+// light is already in the colours of the corners, from tools/station.mjs.
+
+import * as THREE from 'three';
+import { LOOKS, SPAN, WORDS, aspect } from './roomlooks.js';
+import { materialAt } from './walls.js';
+
+const P = 128;
+const rnd = (a, b, c = 0) => { let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 1, 668265263) ^ Math.imul(c + 1, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const grey = (f) => (x, y) => { const v = f(x, y); return [v, v, v]; };
+const blot = (x, y, n, salt) => {                            // soft stains that repeat
+  const s = P / n, gx = x / s, gy = y / s, i = Math.floor(gx), k = Math.floor(gy), f = gx - i, g = gy - k, at = (a, b) => rnd(a % n, b % n, salt), e = f * f * (3 - 2 * f), h = g * g * (3 - 2 * g);
+  return (at(i, k) * (1 - e) + at(i + 1, k) * e) * (1 - h) + (at(i, k + 1) * (1 - e) + at(i + 1, k + 1) * e) * h;
+};
+const inBox = (x, y, x0, y0, x1, y1) => x >= x0 && x < x1 && y >= y0 && y < y1;
+// Glass with bars. `night` is dark glass seen from outside, the other one lets the grey day in.
+const panes = (cols, rows, bar, night) => (x, y) => {
+  if (x < 4 || y < 4 || x >= P - 4 || y >= P - 4) return bar;
+  const fx = (x - 4) * cols / (P - 8), fy = (y - 4) * rows / (P - 8), px = (fx % 1) * (P - 8) / cols, py = (fy % 1) * (P - 8) / rows;
+  if (px < 3 || py < 3) return bar;
+  const v = rnd(Math.floor(fx), Math.floor(fy), 5) * 10 + (rnd(x, y, 6) - 0.5) * 6; return night ? [46 + v, 50 + v, 54 + v] : [206 + v, 214 + v, 216 + v];
+};
+const DRAW = {
+  plain: grey((x, y) => 128 + (rnd(x, y, 1) - 0.5) * 8),
+  // White glazed bricks of 20 by 10 cm. Some have gone yellow, and a few have fallen off.
+  tile: (x, y) => {
+    const row = y >> 3, at = (x + (row & 1) * 8) % P, n = at >> 4, joint = (y & 7) === 7 || (at & 15) === 15, luck = rnd(n, row, 2), old = blot(x, y, 4, 3);
+    if (luck > 0.988 && !joint) return [104, 84, 58];
+    if (joint) return [98 - old * 18, 95 - old * 20, 82 - old * 22];
+    const v = 126 + (luck - 0.5) * 12 + ((y & 7) === 0 ? 7 : 0) - Math.max(0, old - 0.6) * 34; return [v, v - 1 - old * 5, v - 4 - old * 16];
+  },
+  brick: grey((x, y) => materialAt('brick', x, P - 1 - y)), plaster: grey((x, y) => materialAt('plaster', x, y)), concrete: grey((x, y) => 126 + (blot(x, y, 4, 9) - 0.5) * 26 + (blot(x, y, 16, 8) - 0.5) * 12 + (rnd(x, y, 11) - 0.5) * 10),
+  asphalt: grey((x, y) => 126 + (blot(x, y, 5, 12) - 0.5) * 22 + (rnd(x, y, 13) - 0.5) * 26),
+  stone: grey((x, y) => { const j = x % 32 === 0 || y % 32 === 0; return j ? 100 : 126 + (rnd(x >> 5, y >> 5, 14) - 0.5) * 14 + (rnd(x, y, 15) - 0.5) * 16; }),
+  panel: grey((x, y) => { const e = y % 11; return e === 0 ? 86 : e === 1 ? 142 : 127 + (rnd(y / 11 | 0, 0, 16) - 0.5) * 8 + (rnd(x >> 3, y, 17) - 0.5) * 6; }),
+  boards: grey((x, y) => { const e = x % 12; return e === 0 ? 84 : 126 + (rnd(x / 12 | 0, 0, 18) - 0.5) * 22 + (rnd(x, y >> 2, 19) - 0.5) * 8; }),
+  rooftile: grey((x, y) => { const e = x % 16, f = y % 22; return (f < 3 ? 86 : 118) + Math.sin(e / 16 * Math.PI) * 26 + (rnd(x >> 4, y / 22 | 0, 20) - 0.5) * 18; }),
+  skylight: (x, y) => ((x % 32) < 2 || (y % 32) < 2 ? [70, 62, 56] : [204 + rnd(x >> 5, y >> 5, 21) * 24, 210 + rnd(x >> 5, y >> 5, 21) * 22, 210 + rnd(x >> 5, y >> 5, 21) * 20]),
+  panes: panes(3, 4, [196, 194, 184], false), darkpanes: panes(3, 4, [198, 196, 188], true), archglass: panes(6, 5, [58, 50, 44], true),
+  door: (x, y) => { const h = Math.abs(x - 63.5); if (h < 1) return [22, 18, 16]; const c = h > 58 || y < 4 || y > 122; if (c) return [54, 42, 36]; const u = h % 62; if (inBox(u, y, 12, 62, 50, 112)) return u % 13 < 2 || y % 17 < 2 ? [52, 40, 34] : [86 + rnd(x, y, 22) * 10, 84 + rnd(x, y, 22) * 10, 70]; if (u < 8 && y > 52 && y < 60) return [150, 122, 60]; return inBox(u, y, 12, 12, 50, 50) ? [58, 45, 38] : [68, 53, 44]; },
+  steeldoor: (x, y) => { const h = Math.abs(x - 63.5); if (h < 1) return [24, 24, 24]; if (h > 60 || y > 124) return [58, 58, 54]; const rust = Math.max(0, blot(x, y, 6, 23) - 0.6) * 120 + (y < 20 ? (20 - y) * 1.6 : 0), v = 84 + (rnd(x, y, 24) - 0.5) * 8 - (y % 42 < 2 ? 18 : 0); if (inBox(h, y, 2, 58, 12, 66)) return [40, 40, 40]; if (inBox(x, y, 40, 56, 88, 61)) return [112, 108, 98]; return [v + rust * 0.5, v + 4 - rust * 0.1, v - rust * 0.3]; },
+  ticket: (x, y) => { if (y < 42) return [92, 52, 40].map((c) => c + (rnd(x >> 3, y >> 2, 25) - 0.5) * 14); if (y < 48) return [120, 116, 108]; const u = x % 32; if (u < 3 || y > 120 || (y > 84 && y < 88)) return [54, 42, 36]; if (inBox(u, y, 8, 50, 28, 82)) return [92 + rnd(x, y, 26) * 10, 88, 66]; return [66, 66, 58]; },
+  mesh: (x, y) => ((x % 16) < 3 || (y % 16) < 3 ? [128, 128, 128] : [128, 128, 128, 0]), stripes: grey((x, y) => (x % 64 < 32 ? 126 : 210) + (rnd(x, y, 33) - 0.5) * 8),
+  clock: (x, y) => { const dx = x - 63.5, dy = y - 63.5, r = Math.hypot(dx, dy); if (r > 63) return [150, 142, 120]; if (r > 56) return [32, 34, 36]; const a = Math.atan2(dx, dy), t = Math.abs(((a / Math.PI * 6 + 24.5) % 1) - 0.5) * r * Math.PI / 6; if (r > 44 && t < 1.8) return [30, 30, 30]; const hand = (q, len, w) => { const c = Math.cos(q), s = Math.sin(q), along = dx * s + dy * c, off = Math.abs(dx * c - dy * s); return along > -6 && along < len && off < w; }; return hand(0.97, 44, 1.8) || hand(-1.49, 30, 2.6) ? [24, 24, 24] : [214, 210, 196]; },      // it stopped at 9.10
+  frieze: (x, y) => { const u = Math.abs((x % 32) - 16) / 16, v = Math.abs((y % 32) - 16) / 16, d = Math.abs(u + v - 0.72); return d < 0.15 ? [196, 188, 166] : [96, 46, 36].map((c) => c + (rnd(x >> 2, y >> 2, 27) - 0.5) * 12); },
+};
+// Signs: [text, paint, ground, how much of the width the letters take].
+const SIGNS = { eslov: ['Eslöv', '#f4f4ee', '#1c3f78', 0.74], exit: ['Utgång', '#f4f4ee', '#1c3f78', 0.8], trains: ['Till tågen', '#f4f4ee', '#1c3f78', 0.86], tickets: ['BILJETTER', '#e8dcb8', '#2c211c', 0.88], luggage: ['RESGODS', '#e8dcb8', '#2c211c', 0.84], waiting: ['VÄNTSAL', '#e8dcb8', '#2c211c', 0.84], toilets: ['TOALETTER', '#e8dcb8', '#2c211c', 0.88], year: ['1914', '#3a2a24', '#8a4a3a', 0.6] };
+
+// Pictures that are easier to draw with lines and letters. The canvas is P by P, and stretched to the size of the thing.
+const text = (g, t, x, y, size, ink, wide = 1, align = 'center') => { g.save(); g.translate(x, y); g.scale(1 / wide, 1); g.fillStyle = ink; g.font = `600 ${size}px "Helvetica Neue", Arial, "DejaVu Sans", sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(t, 0, 0); g.restore(); };
+const box = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+const LINES = {
+  bike: (g) => { g.strokeStyle = '#1c1c1e'; g.lineWidth = 5; for (const x of [27, 101]) { g.beginPath(); g.ellipse(x, 88, 23, 36, 0, 0, 7); g.stroke(); } g.strokeStyle = '#b8b8b8'; g.lineWidth = 6; g.beginPath(); for (const [a, b] of [[[27, 88], [48, 42]], [[48, 42], [86, 38]], [[86, 38], [58, 88]], [[58, 88], [27, 88]], [[58, 88], [46, 28]], [[101, 88], [84, 20]]]) { g.moveTo(...a); g.lineTo(...b); } g.stroke(); g.strokeStyle = '#1c1c1e'; g.lineWidth = 8; g.beginPath(); g.moveTo(36, 25); g.lineTo(56, 25); g.moveTo(74, 17); g.lineTo(92, 17); g.stroke(); },
+  pump: (g) => { box(g, '#c9c7bf', 0, 0, P, P); box(g, '#2a2d2e', 14, 8, 100, 34); for (const [n, t] of ['0000,00', '000,00', '7,79'].entries()) text(g, t, 106, 15 + n * 10, 10, '#d6e0a8', 1, 'right'); for (const [n, t] of ['95', '98', 'D'].entries()) { box(g, ['#3f7a4a', '#a83a30', '#3a3a3c'][n], 14 + n * 35, 50, 30, 16); text(g, t, 29 + n * 35, 59, 13, '#f0eee4'); box(g, '#3c3e40', 20 + n * 35, 70, 18, 30); box(g, '#18181a', 25 + n * 35, 74, 8, 22); } box(g, '#8f8d86', 0, 106, P, 2); box(g, '#8f8d86', 0, 122, P, 6); },
+  prices: (g) => { box(g, '#ece9dc', 0, 0, P, P); for (const [n, [a, b]] of [['95', '7,79'], ['98', '8,09'], ['DIESEL', '6,29']].entries()) { box(g, '#26282a', 4, 4 + n * 42, 120, 37); text(g, a, 9, 23 + n * 42, a.length > 2 ? 15 : 24, '#f0eee4', 1.15, 'left'); text(g, b, 120, 23 + n * 42, 32, '#f3d65a', 1.15, 'right'); } },
+  phonebox: (g) => { g.strokeStyle = '#7e8a84'; g.lineWidth = 7; g.strokeRect(3, 3, P - 6, P - 6); box(g, '#7e8a84', 0, 84, P, 5); box(g, '#77837d', 0, 108, P, 20); g.lineWidth = 1; g.strokeStyle = '#c4cec8'; for (let n = -4; n < 12; n += 3) { g.beginPath(); g.moveTo(n * 14, 84); g.lineTo(n * 14 + 50, 4); g.stroke(); } },
+  timetable: (g) => { box(g, '#e6e3d6', 0, 0, P, P); box(g, '#1f4a86', 0, 0, P, 20); for (let y = 28; y < 122; y += 7) for (let x = 8; x < 116; x += 14) if (rnd(x, y, 40) < 0.8) box(g, '#55565a', x, y, 9, 3); },
+  posters: (g) => { box(g, '#8d8a80', 0, 0, P, P); for (const [n, [c, d]] of [['#a63a32', '#f0e6c8'], ['#d9cfae', '#2c3a4e'], ['#2f4f6e', '#e8d27a'], ['#c9b45a', '#4a2a24']].entries()) { const x = 4 + (n & 1) * 62, y = 4 + (n >> 1) * 62; box(g, c, x, y, 57, 57); box(g, d, x + 7, y + 8, 43, 9); box(g, d, x + 14, y + 22, 28, 18); for (const k of [45, 50]) box(g, d, x + 9, y + k, 39, 2); } g.clearRect(0, 0, 0, 0); },
+  hoop: (g) => { box(g, '#d9d7cc', 0, 0, P, P); g.strokeStyle = '#a8412c'; g.lineWidth = 6; g.strokeRect(5, 5, P - 10, P - 10); g.strokeRect(42, 58, 44, 44); },
+  plate: (g) => { box(g, '#e4e2d8', 0, 0, P, P); text(g, 'KNP 098', 64, 68, 92, '#1c1c1e', 3.4); },
+};
+function paint(name) {
+  const px = new Uint8Array(P * P * 4), sign = SIGNS[name] ?? WORDS[name];
+  if (sign || LINES[name]) {
+    const c = document.createElement('canvas'); c.width = c.height = P; const g = c.getContext('2d', { willReadFrequently: true });
+    if (LINES[name]) LINES[name](g);
+    else {
+      const [words, ink, ground, share = 0.88] = sign, wide = SIGNS[name] ? 4 : aspect(name), lines = words.split('|');
+      g.fillStyle = ground; g.fillRect(0, 0, P, P); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 24px "Helvetica Neue", Arial, "DejaVu Sans", sans-serif';
+      const w = Math.max(...lines.map((t) => g.measureText(t).width)), k = Math.min(share * P * wide / w, 5 / lines.length); lines.forEach((t, n) => { g.setTransform(k / wide, 0, 0, k, P / 2, P * (n + 0.5) / lines.length + 4); g.fillText(t, 0, 0); });
+    }
+    const d = g.getImageData(0, 0, P, P).data; for (let y = 0; y < P; y++) px.set(d.subarray((P - 1 - y) * P * 4, (P - y) * P * 4), y * P * 4);
+    return px;
+  }
+  for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) { const c = DRAW[name](x, y), o = (y * P + x) * 4; for (let j = 0; j < 3; j++) px[o + j] = Math.max(0, Math.min(255, Math.round(c[j]))); px[o + 3] = c[3] ?? 255; }
+  return px;
+}
+
+// The material for all of it. `inside` goes to 1 when the player is indoors: then the
+// far end of a room fades into the dark and not into the fog of the street.
+export function roomMaterial() {
+  const data = new Uint8Array(P * P * 4 * LOOKS.length); LOOKS.forEach((name, n) => data.set(paint(name), n * P * P * 4));
+  const t = new THREE.DataArrayTexture(data, P, P, LOOKS.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+  const uniforms = { roomStuff: { value: t }, inside: { value: 0 } }, m = new THREE.MeshBasicMaterial({ vertexColors: true });
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec2 place; attribute float look; varying vec2 vPlace; flat varying float vLook;
+      const float SPAN[${SPAN.length}] = float[](${SPAN.map((v) => v.toFixed(2)).join(', ')});`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vLook = look; vPlace = place * 0.01 / SPAN[int(look + 0.5)];');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+      precision highp sampler2DArray;
+      uniform sampler2DArray roomStuff; uniform float inside; varying vec2 vPlace; flat varying float vLook;`)
+      .replace('#include <color_fragment>', 'vec4 stuff = texture(roomStuff, vec3(vPlace, vLook)); if (stuff.a < 0.35) discard; diffuseColor.rgb = min(vec3(1.0), vColor.rgb * stuff.rgb * 2.0);')
+      .replace('#include <fog_fragment>', 'float gone = smoothstep(fogNear, fogFar, vFogDepth); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, vec3(0.07, 0.065, 0.05), inside), gone);');
+  };
+  m.userData.inside = uniforms.inside;
+  return m;
+}

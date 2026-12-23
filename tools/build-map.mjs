@@ -11,6 +11,8 @@ import earcut from 'earcut';
 import * as G from './geo.mjs';
 import * as S from './style.mjs';
 import { heightIn } from '../src/ground.js';
+import { buildStation } from './station.mjs';
+import { buildThings } from './things.mjs';
 
 const TILE = 200;                                           // metres
 const ORIGIN = { lat: 55.8377321, lon: 13.3051287 };        // the station, as the map has it
@@ -46,6 +48,12 @@ function readRelief(all) {
   return { near: grid(head.reach, head.step), far: grid(head.far, head.wide) };
 }
 const crossFile = `data/years/${YEAR}-crossings.json`, crossings = layer && existsSync(crossFile) ? JSON.parse(readFileSync(crossFile)) : { hidden: [], barriers: [] };
+// The station is made by hand, by tools/station.mjs.
+const stationFile = `data/years/${YEAR}-station.json`, STATION = layer && existsSync(stationFile) ? JSON.parse(readFileSync(stationFile)) : null;
+// What shows the use of places: pumps, signs, swings. Set out by tools/things.mjs.
+const thingFile = `data/years/${YEAR}-things.json`, THINGS = layer && existsSync(thingFile) ? JSON.parse(readFileSync(thingFile)) : null;
+// Where there are shops today, from tools/shops.py: the only evidence for where shop windows belong.
+const shopFile = `data/years/${YEAR}-shops.json`, SHOPS = layer && existsSync(shopFile) ? JSON.parse(readFileSync(shopFile)).shops : [];
 const plantFile = `data/years/${YEAR}-trees.json`, plants = layer && existsSync(plantFile) ? JSON.parse(readFileSync(plantFile)) : { trees: [], bushes: [] };
 // Things that stood then with another outline or another course than today.
 const shapes = new Map(Object.entries(layer?.shapes ?? {}).filter(([id]) => !gone.has(id)));
@@ -62,7 +70,7 @@ const tiles = new Map();
 function tileAt(p) {
   const i = Math.floor(p[0] / TILE), k = Math.floor(p[1] / TILE), key = `${i},${k}`;
   let t = tiles.get(key);
-  if (!t) tiles.set(key, t = { i, k, area: [], line: [], solid: { pos: [], col: [] }, wall: { pos: [], col: [], spot: [], size: [], kind: [], extra: [] }, walls: [], streets: [], names: [], plants: [], decks: [], under: [] });
+  if (!t) tiles.set(key, t = { i, k, area: [], line: [], solid: { pos: [], col: [] }, wall: { pos: [], col: [], spot: [], size: [], kind: [], extra: [] }, walls: [], streets: [], names: [], plants: [], decks: [], under: [], room: { pos: [], col: [], uv: [], look: [] }, floors: [], holes: [] });
   return t;
 }
 
@@ -77,8 +85,8 @@ function gridOf(i, k) {
   };
   let g = { n: 2, cm: new Int16Array(4) };
   if (relief && x0 >= -relief.near.reach && x0 + TILE <= relief.near.reach && z0 >= -relief.near.reach && z0 + TILE <= relief.near.reach) {
-    const fine = take(relief.near, 2);
-    for (const by of [20, 10, 4, 2]) {
+    const fine = take(relief.near, 2), exact = STATION && i >= -1 && i <= 0 && k >= -1 && k <= 0;      // the tunnel runs close under the ground there
+    for (const by of exact ? [2] : [20, 10, 4, 2]) {
       g = by === 2 ? fine : take(relief.near, by); if (by === 2) break;
       const off = []; for (let b = 0; b < fine.n; b++) for (let a = 0; a < fine.n; a++) off.push(Math.abs(heightIn(g.cm, g.n, a / (fine.n - 1), b / (fine.n - 1)) - fine.cm[b * fine.n + a]));
       off.sort((p, q) => p - q); if (off[Math.floor(off.length * 0.99)] <= 20 && off.at(-1) <= 70) break;
@@ -136,11 +144,32 @@ function triangles({ outer, holes }) {
   return out;
 }
 
+// ---------------------------------------------------------------- the station, which is made by hand
+
+const station98 = STATION && buildStation(STATION, raw.elements.filter((e) => e.type === 'way' && e.tags?.railway === 'rail').map((e) => ({ id: `w${e.id}`, line: pts(e.geometry) })), shadeOf);
+function placeFaces(faces) {
+  const mean = (p, j) => p.reduce((v, q) => v + q[j], 0) / p.length;
+  for (const f of faces) { const t = tileAt([mean(f.pos, 0), mean(f.pos, 2)]).room; for (let j = 0; j < 3; j++) { t.pos.push(...f.pos[j]); t.col.push(...f.col[j]); t.uv.push(...f.uv[j]); t.look.push(f.look); } }
+}
+function placeStation() {
+  placeFaces(station98.faces);
+  for (const f of station98.floors) tileAt([(f[0] + f[3] + f[6]) / 3, (f[1] + f[4] + f[7]) / 3]).floors.push(f);
+  for (const h of station98.holes) {                         // each tile paints its own ground, so a hole goes to every tile that it touches
+    const x = h.map((p) => p[0]), z = h.map((p) => p[1]);
+    for (let i = Math.floor(Math.min(...x) / TILE); i <= Math.floor(Math.max(...x) / TILE); i++) for (let k = Math.floor(Math.min(...z) / TILE); k <= Math.floor(Math.max(...z) / TILE); k++) tileAt([(i + 0.5) * TILE, (k + 0.5) * TILE]).holes.push(h);
+  }
+  for (const [a, b, low, high] of station98.bars) { const p = G.subdivide([a, b], 25); for (let i = 0; i < p.length - 1; i++) tileAt(G.mid(p[i], p[i + 1])).under.push([p[i], p[i + 1], low, high]); }
+}
+
+// The town as a drawing, for the map in the game: public/map/plan.json.
+const plan = { areas: [], water: [], roads: [], rails: [], houses: [] };
+
 // ---------------------------------------------------------------- flat ground
 
 // Areas are cut at the tile edges, so a field is there under your feet even
 // when most of it is far away.
 function addArea(poly, colour, order) {
+  plan.areas.push({ colour, order, size: Math.abs(G.signedArea(poly.outer)), rings: [poly.outer, ...poly.holes] });
   const size = Math.abs(G.signedArea(poly.outer)), parts = new Map();
   for (const tri of triangles(poly)) {
     const xs = tri.map((p) => p[0]), zs = tri.map((p) => p[1]);
@@ -235,13 +264,31 @@ function sides(house) {
 }
 // The role of one wall of a measured part: that of the outline it lies on. A step inside the building is bare.
 function roleOf(edges, a, b, parts, own) {
-  const m = G.mid(a, b), l = G.dist(a, b) || 1, out = [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; let best = 0.6, role = 'blind';
-  for (const e of edges) { if (e.out[0] * out[0] + e.out[1] * out[1] < 0.9) continue; const u = Math.max(0, Math.min(1, ((m[0] - e.a[0]) * (e.b[0] - e.a[0]) + (m[1] - e.a[1]) * (e.b[1] - e.a[1])) / (e.l * e.l))), d = G.dist(m, [e.a[0] + (e.b[0] - e.a[0]) * u, e.a[1] + (e.b[1] - e.a[1]) * u]); if (d < best) { best = d; role = e.role; } }
-  if (best < 0.6 || !parts) return { role, above: 0 };
+  const m = G.mid(a, b), l = G.dist(a, b) || 1, out = [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; let best = 0.6, role = 'blind', shop = null;
+  for (const e of edges) { if (e.out[0] * out[0] + e.out[1] * out[1] < 0.9) continue; const u = Math.max(0, Math.min(1, ((m[0] - e.a[0]) * (e.b[0] - e.a[0]) + (m[1] - e.a[1]) * (e.b[1] - e.a[1])) / (e.l * e.l))), d = G.dist(m, [e.a[0] + (e.b[0] - e.a[0]) * u, e.a[1] + (e.b[1] - e.a[1]) * u]); if (d < best) { best = d; role = e.role; shop = null; if (e.shop) { const at = (p) => ((p[0] - e.a[0]) * (e.b[0] - e.a[0]) + (p[1] - e.a[1]) * (e.b[1] - e.a[1])) / (e.l * e.l), u0 = at(a), u1 = at(b), s = [(e.shop[0] - u0) / (u1 - u0 || 1), (e.shop[1] - u0) / (u1 - u0 || 1)].map((v) => Math.max(0, Math.min(1, v))); if ((s[1] - s[0]) * l > 2.5) shop = s; } } }
+  if (best < 0.6 || !parts) return { role, above: 0, shop };
   // A step between two parts of the building. Over the roof of the lower one there can be windows.
   const p = [m[0] + out[0] * 0.7, m[1] + out[1] * 0.7], next = parts.find((q) => q !== own && q.rings && G.pointInRing(p, q.rings[0]));
   return { role, above: next ? next.wall + next.rise * 0.6 : 0 };
 }
+
+// Which walls have shop windows, and where along them: [from, to] as shares of the wall.
+const SHOPWORDS = /^(livsmedel|lagpris|kopcentrum|livs|kiosk|gatukok|butik|blommor|lantbruk)$/, busyAt = (p) => SHOPS.filter((s) => G.dist(p, [s[1], s[2]]) < 85).length;
+function shopWalls(house, faces, known) {
+  const say = THINGS?.shops?.[house.id]; if (say === false) return;
+  const open = faces.filter((e) => (e.role === 'front' || e.role === 'street') && e.l > 3), own = SHOPS.filter((s) => s[3] === house.id), front = open.find((e) => e.role === 'front'); if (!open.length) return;
+  const some = (e, u) => { const half = Math.min(0.5, 4.8 / e.l); u = Math.max(half, Math.min(1 - half, u)); const s = [u - half, u + half]; e.shop = e.shop ? [Math.min(e.shop[0], s[0]), Math.max(e.shop[1], s[1])] : s; };
+  // On a shopping street a house with a business has shop windows all along the pavement.
+  if (/shop/.test(known?.[0] ?? '')) for (const e of open) if (e.street < 10.5 && busyAt([(e.a[0] + e.b[0]) / 2 + e.out[0] * 6, (e.a[1] + e.b[1]) / 2 + e.out[1] * 6]) >= 5) e.shop = [0, 1];
+  // Anywhere else there is one shop where the map has one, and the rest of the house has ordinary windows.
+  if (!/church|school|station/.test(known?.[0] ?? '')) for (const [, x, z] of own) {
+    if (open.some((e) => e.shop?.[1] - e.shop?.[0] === 1)) break;
+    const e = open.slice().sort((p, q) => toEdge([x, z], p.a, p.b) - toEdge([x, z], q.a, q.b))[0]; some(e, ((x - e.a[0]) * (e.b[0] - e.a[0]) + (z - e.a[1]) * (e.b[1] - e.a[1])) / (e.l * e.l));
+  }
+  if (typeof say === 'string' || SHOPWORDS.test(THINGS?.signs?.[house.id] ?? '')) { const e = front ?? open[0]; if (!e.shop) { if (house.area > 900 || e.l < 14) e.shop = [0, 1]; else some(e, 0.5); } }
+  if (open.some((e) => e.shop)) count.shops = (count.shops ?? 0) + 1;
+}
+
 
 // Houses of one estate: the same use and nearly the same size, close together. They get the same number, and so the same look.
 function families(houses) {
@@ -262,12 +309,20 @@ function floorOf(ring, faces) {
 
 // One wall from the ground to `top`, which can differ from one end to the other and have a point in between (the ridge).
 // The even part gets its bays and storeys up to the eaves at H, the gable above it is divided on its own.
-function facadeWall(t, a, b, H, top, ridge, f, role, above = 0) {
+let drawn = [];                                              // the walls of the house that is being built, for whoever hangs a sign on them
+function facadeWall(t, a, b, H, top, ridge, f, role, above = 0, shop = null) {
   const l = G.dist(a, b); if (l < 0.02) return;
+  if (shop && above === 0) {                                 // cut at the edge of a bay, so that the windows upstairs stay in line
+    const n = Math.max(1, Math.round(l / f.wide)); let [i, j] = [Math.floor(shop[0] * n + 0.3), Math.ceil(shop[1] * n - 0.3)]; if (j <= i) j = i + 1;
+    const cuts = [0, i, j, n].map((k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]), long = i >= n - j ? 0 : 2, on = (p, q) => ridge && G.dist(p, ridge) + G.dist(ridge, q) < G.dist(p, q) + 0.01 ? ridge : null;
+    [[0, i], [i, j], [j, n]].forEach(([from, to], k) => { if (to > from) facadeWall(t, cuts[k], cuts[k + 1], H, top, on(cuts[k], cuts[k + 1]), k === 1 ? { ...f, shop: true } : f, k === 1 || k === long ? role : role === 'front' ? 'street' : role, 0, null); });
+    return;
+  }
   const ya = top(a), yb = top(b), ym = ridge ? top(ridge) : 0, low = Math.min(ya, yb), out = [b[1] - a[1], 0, a[0] - b[0]], light = shadeOf(out);
   // On a slope every wall towards a street starts from its own pavement, as shopfronts do.
   const kerb = [0.2, 0.5, 0.8].map((u) => groundAt([a[0] + (b[0] - a[0]) * u + out[0] / l, a[1] + (b[1] - a[1]) * u + out[2] / l]) - lift).sort((p, q) => p - q)[1];
   const base = (role === 'front' || role === 'street') && Math.abs(kerb) > 0.2 && l > 2.5 && H > 2.8 ? Math.max(-2, Math.min(0.8, kerb)) : 0, L = S.wallLayout(f, l, H - base, role);
+  drawn.push({ a, b, l, out: [out[0] / l, out[2] / l], role, above, base, lift, low, plinth: L.plinth, storey: L.storey, bays: L.bays, ground: L.kind[2], special: L.extra[0], first: L.extra[1] });
   const add = (corners, look, v) => {
     const w = t.wall, n = corners.length;
     for (let j = 1; j < n - 1; j++) for (const q of [0, j, j + 1]) {
@@ -308,7 +363,7 @@ function collide(a, b) {
 function addPart(t, rings, part, f, roofCol, edges, siblings) {
   const { wall: H, rise } = part, [along, across] = G.axes(rings[0]), dot = (p, n) => p[0] * n[0] + p[1] * n[1];
   const range = (n) => { const d = rings[0].map((p) => dot(p, n)); return [Math.min(...d), Math.max(...d)]; };
-  const walls = (rs, top, eaves = H, ridgeOf = () => null) => { for (const r of rs) r.forEach((a, i) => { const b = r[(i + 1) % r.length]; const { role, above } = roleOf(edges, a, b, siblings, part); facadeWall(t, a, b, eaves, top, ridgeOf(a, b), f, role, above); }); };
+  const walls = (rs, top, eaves = H, ridgeOf = () => null) => { for (const r of rs) r.forEach((a, i) => { const b = r[(i + 1) % r.length]; const { role, above, shop } = roleOf(edges, a, b, siblings, part); facadeWall(t, a, b, eaves, top, ridgeOf(a, b), f, role, above, shop); }); };
   const roof = (rs, top) => { for (const tri of triangles({ outer: rs[0], holes: rs.slice(1) })) face(t, tri.map((p) => at(p, top(p))), [roofCol, roofCol, roofCol], UP); };
   if (part.roof === 'gable' || part.roof === 'across') {
     const n = part.roof === 'gable' ? across : along, [lo, hi] = range(n), mid = (lo + hi) / 2, half = (hi - lo) / 2 || 1, top = (p) => H + rise * Math.max(0, 1 - Math.abs(dot(p, n) - mid) / half);
@@ -336,10 +391,12 @@ function addPart(t, rings, part, f, roofCol, edges, siblings) {
   } else { walls(rings, () => H + rise * 0.6, H + rise * 0.6); roof(rings, () => H + rise * 0.6); count.flat++; }
 }
 
+// Outside the centre the building register has not been read, but the map knows the grounds of the schools.
+const schoolYards = raw.elements.filter((e) => /^(school|kindergarten)$/.test(e.tags?.amenity) && !e.tags.building).flatMap((e) => polysOf(e).map((p) => p.outer));
 function addBuilding(e, poly) {
-  const outer = G.signedArea(poly.outer) < 0 ? poly.outer.slice().reverse() : poly.outer;      // outside is on the right of every edge
+  let outer = G.signedArea(poly.outer) < 0 ? poly.outer.slice().reverse() : poly.outer;      // outside is on the right of every edge
   const holes = poly.holes.map((h) => (G.signedArea(h) > 0 ? h.slice().reverse() : h));
-  const area = G.signedArea(outer) + holes.reduce((s, h) => s + G.signedArea(h), 0);
+  let area = G.signedArea(outer) + holes.reduce((s, h) => s + G.signedArea(h), 0);
   if (area < 2) return;
   if (e.type) features.buildings.push({ id: key(e), kind: e.tags.building, name: e.tags.name, area: Math.round(area), outer: r2(outer), holes: holes.map(r2) });
   if (e.type && gone.has(key(e))) { count.left++; return; }
@@ -348,11 +405,15 @@ function addBuilding(e, poly) {
     if (then.outer) addBuilding({ id: e.id, tags: e.tags, seen: key(e) }, { outer: G.cleanRing(then.outer), holes: poly.holes.filter((h) => h.every((p) => G.pointInRing(p, then.outer))) });
     return;
   }
-  const c = G.centroid(outer), t = tileAt(c), s = S.buildingStyle(e.tags, e.id, area, outer.length, roofs[e.seen ?? (e.type ? key(e) : '')]), H = s.wall, laser = measured[e.seen ?? (e.type ? key(e) : '')], known = uses[e.seen ?? (e.type ? key(e) : '')];
-  outlines.push({ c, ring: outer, reach: Math.max(...outer.map((p) => G.dist(p, c))) });
+  if (e.type && STATION?.replaces.includes(key(e))) { const c = G.centroid(outer); outlines.push({ c, ring: outer, reach: Math.max(...outer.map((p) => G.dist(p, c))) }); plan.houses.push([outer]); return; }
+  const byHand = e.type && STATION?.station === key(e);
+  if (byHand) { outer = G.signedArea(station98.outline) < 0 ? station98.outline.slice().reverse() : station98.outline; area = G.signedArea(outer); }
+  plan.houses.push([outer, ...holes]);
+  const c = G.centroid(outer), t = tileAt(c), s = S.buildingStyle(e.tags, e.id, area, outer.length, roofs[e.seen ?? (e.type ? key(e) : '')]), H = s.wall, scan = measured[e.seen ?? (e.type ? key(e) : '')], laser = byHand ? { parts: [...station98.house, scan.parts[1]] } : scan, known = uses[e.seen ?? (e.type ? key(e) : '')] ?? (area > 120 && schoolYards.some((r) => G.pointInRing(c, r)) ? ['school', 0] : undefined);
+  const known98 = byHand ? poly.outer : outer; outlines.push({ c, ring: known98, reach: Math.max(...known98.map((p) => G.dist(p, c))) });
   const edges = (ring) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]]);
   count.buildings++;
-  const house = { rings: [outer, ...holes], c, area, use: known?.[0] ?? e.tags.building, n: standing.length }; standing.push(house);
+  const house = { rings: [outer, ...holes], c, area, use: known?.[0] ?? e.tags.building, n: standing.length, byHand, id: e.seen ?? (e.type ? key(e) : ''), drawn: [] }; standing.push(house);
   outer.forEach((p, i) => { for (const q of G.subdivide([p, outer[(i + 1) % outer.length]], 12)) put(standCells, q, house); }); put(standCells, c, house);
   raise.push(() => build(e, house, t, s, H, laser, known, outer, holes, area, c, edges));
 }
@@ -360,17 +421,23 @@ function addBuilding(e, poly) {
 // The second half waits until every building and street is known.
 function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
   if (s.roof === 'slab') {                                   // a roof on posts: petrol stations, carports
-    for (const [a, b] of edges(outer)) wall(t, a, b, H - 0.4, H, s.wallCol);
-    lid(t, { outer, holes: [] }, H, s.roofCol); lid(t, { outer, holes: [] }, H - 0.4, dark(s.wallCol, 0.6), DOWN);
-    return;
+    const fuel = THINGS?.fuel.some((f) => f.canopy === house.id), top = laser?.parts[0].wall ?? H, under = top - (fuel ? 0.75 : 0.3); lift = floorOf(outer, []);
+    for (const [a, b] of edges(outer)) wall(t, a, b, under, top, fuel ? [214, 212, 204] : s.wallCol);
+    lid(t, { outer, holes: [] }, top, s.roofCol); lid(t, { outer, holes: [] }, under, fuel ? [206, 204, 196] : dark(s.wallCol, 0.8), DOWN);
+    house.canopy = { H: top, under, lift }; return;
   }
   lift = floorOf(outer, []);
   const f = S.facade(e.tags, e.id, area, laser ? Math.max(...laser.parts.map((p) => p.wall)) : H, known, house.family), faces = sides(house);
+  if (house.byHand) {                                        // the station: its north house has an outline of its own, and the door is in the hall
+    const own = house.rings, ring = G.cleanRing(laser.parts.at(-1).rings[0]); house.rings = [G.signedArea(ring) < 0 ? ring.slice().reverse() : ring]; laser.parts.at(-1).rings = house.rings; faces.push(...sides(house)); house.rings = own;
+    for (const f of faces) if (f.role === 'front') f.role = 'street';
+  }
+  if (!house.byHand) shopWalls(house, faces, known);
   if (faces.some((e) => e.role === 'front')) count.doors++;
-  lift = floorOf(outer, faces);
+  lift = house.byHand ? 0 : floorOf(outer, faces); drawn = house.drawn;
   if (laser) {
     // Its parts have the outline they were measured with, so each goes to the tile of the whole building.
-    for (const ring of [outer, ...holes]) for (const [a, b] of edges(ring)) collide(a, b);
+    for (const ring of house.byHand ? laser.parts.at(-1).rings : [outer, ...holes]) for (const [a, b] of edges(ring)) collide(a, b);
     for (const part of laser.parts) {
       const flatCol = s.roofCol === S.ROOF_COLOURS.tile && part.roof === 'flat' ? S.ROOF_COLOURS.felt : s.roofCol;
       const rings = part.rings ? part.rings.map((r) => G.cleanRing(r)).filter((r) => r.length >= 3) : [outer, ...holes];
@@ -379,7 +446,7 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
     count.measured++; return;
   }
   for (const { a, b } of faces) if (s.collide) collide(a, b);
-  const plain = () => { for (const { a, b, role } of faces) facadeWall(t, a, b, H, () => H, null, f, role); };
+  const plain = () => { for (const { a, b, role, shop } of faces) facadeWall(t, a, b, H, () => H, null, f, role, 0, shop); };
 
   const len = edges(outer).map(([a, b]) => G.dist(a, b)), widest = Math.max(...len);
   const box = outer.length === 4 && !holes.length && Math.abs(len[0] - len[2]) < 0.25 * widest && Math.abs(len[1] - len[3]) < 0.25 * widest;
@@ -390,7 +457,7 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
     const eave = (q) => at(q, H);
     face(t, [eave(p[0]), eave(p[1]), r1, r0], Array(4).fill(s.roofCol), UP);
     face(t, [eave(p[2]), eave(p[3]), r0, r1], Array(4).fill(s.roofCol), UP);
-    for (const { a, b, role } of faces) { const end = G.dist(G.mid(a, b), [r1[0], r1[2]]) < 0.05 ? r1 : G.dist(G.mid(a, b), [r0[0], r0[2]]) < 0.05 ? r0 : null, m = end && [end[0], end[2]]; facadeWall(t, a, b, H, (q) => (q === m ? H + rise : H), m, f, role); }
+    for (const { a, b, role, shop } of faces) { const end = G.dist(G.mid(a, b), [r1[0], r1[2]]) < 0.05 ? r1 : G.dist(G.mid(a, b), [r0[0], r0[2]]) < 0.05 ? r0 : null, m = end && [end[0], end[2]]; facadeWall(t, a, b, H, (q) => (q === m ? H + rise : H), m, f, role, 0, shop); }
     count.gabled++;
   } else if (s.roof !== 'flat' && !holes.length && area < 450) {
     // Not a real hip roof: the outline shrunk towards its middle and lifted.
@@ -475,7 +542,7 @@ for (const e of raw.elements) {
     if (!there) continue;
     if (shapes.has(key(e))) count.reshaped++;
     for (const piece of shapes.has(key(e)) ? [shapes.get(key(e)).line] : stretches(key(e), line)) {
-      if (!crossings.hidden.includes(key(e))) for (const s of strips) addStrip(piece, s);
+      if (!crossings.hidden.includes(key(e))) { for (const s of strips) addStrip(piece, s); plan.roads.push([strips.at(-1).width, tags.highway, piece]); }
       if (!tags.tunnel) addStreet(tags.highway, piece);
       if (!tags.tunnel) for (const p of piece) roadPoints.push(p);
       if (tags.name) nameStreet(piece, tags.name);
@@ -484,19 +551,23 @@ for (const e of raw.elements) {
   } else if (tags.railway === 'rail' && !tags.tunnel) {
     features.ways.push({ id: key(e), kind: 'rail', width: S.RAIL.ballast.width, line: r2(line) });
     if (!there) continue;
-    tracks.push(line); count.rails++;
+    tracks.push(line); plan.rails.push(line); count.rails++;
   } else if (tags.railway === 'platform' || tags.public_transport === 'platform') {
     addStrip(line, { width: 3, colour: [140, 138, 132], order: 7 });
   } else if (S.WATERWAY[tags.waterway] && !tags.tunnel) {
-    addStrip(line, S.WATERWAY[tags.waterway]);
+    addStrip(line, S.WATERWAY[tags.waterway]); plan.water.push([S.WATERWAY[tags.waterway].width, line]);
   } else if (S.BARRIERS[tags.barrier]) {
     features.ways.push({ id: key(e), kind: tags.barrier, width: S.BARRIERS[tags.barrier].width, line: r2(line) });
     if (there) for (const piece of stretches(key(e), line)) addBarrier(piece, S.BARRIERS[tags.barrier]);
   }
 }
 
+// Garages and sheds that only the building register has, from tools/outbuildings.py. Their ids begin with b.
+const shedFile = `data/years/${YEAR}-outbuildings.json`;
+for (const b of layer && existsSync(shedFile) ? JSON.parse(readFileSync(shedFile)).buildings : []) addBuilding({ type: 'b', id: b.id.slice(1), tags: { building: b.area >= 14 ? 'garage' : 'shed' } }, { outer: G.cleanRing(b.outer), holes: [] });
+
 for (const r of layer?.roads ?? []) {                         // roads of that year that are not in the map of today
-  for (const piece of stretches(r.id, r.line)) { addStreet(r.kind, piece); if (r.name) nameStreet(piece, r.name); for (const s of S.roadStyle({ highway: r.kind }) ?? []) addStrip(piece, s); }
+  for (const piece of stretches(r.id, r.line)) { addStreet(r.kind, piece); if (r.name) nameStreet(piece, r.name); const strips = S.roadStyle({ highway: r.kind }) ?? []; for (const s of strips) addStrip(piece, s); if (strips.length) plan.roads.push([strips.at(-1).width, r.kind, piece]); }
   roadPoints.push(...r.line); count.roadsBack++;
 }
 for (const b of layer?.added ?? []) {
@@ -506,6 +577,7 @@ for (const b of layer?.added ?? []) {
 families(standing);
 for (const f of raise) f();
 lift = 0;
+if (station98) placeStation();
 
 // ---------------------------------------------------------------- the railway and its bridges
 
@@ -574,7 +646,7 @@ function addDeck({ a, b, ya, yb }, beams = [-1, 1]) {
     const foot = [-w, w].map((o) => { for (let s = 0; s < l * 0.45; s += 0.25) { const q = end ? l - s : s; if (groundAt(spot(q, o)) < floor + 0.7) return q; } return end ? l * 0.9 : l * 0.1; });
     const p = spot(foot[0], -w), q = spot(foot[1], w), sign = end ? -1 : 1;
     face(t, [at(p, floor - 0.5), at(q, floor - 0.5), at(q, y(foot[1]) - DECK.thick), at(p, y(foot[0]) - DECK.thick)], [dark(DECK.wall), dark(DECK.wall), DECK.wall, DECK.wall], [u[0] * sign, 0, u[1] * sign]);
-    t.under.push([p, q, Math.min(ya, yb) - 1.5]); feet.push([p, q, y(foot[0]), y(foot[1])]);
+    t.under.push([p, q, -300, Math.min(ya, yb) - 1.5]); feet.push([p, q, y(foot[0]), y(foot[1])]);
   }
   t.decks.push([a, b, ya, yb, w]); bridges.push({ at: G.mid(a, b), clear: Math.min(ya, yb) - DECK.thick - floor });
   return { a, b, ya, yb, u, v, floor, feet, w };
@@ -590,18 +662,9 @@ function addCover(list) {
     const top = [[edge(p, 1, 0), p.ya], [edge(p, 1, 1), p.yb], [edge(q, -1, 1), q.yb], [edge(q, -1, 0), q.ya]];
     if ((top[3][0][0] - top[0][0][0]) * v[0] + (top[3][0][1] - top[0][0][1]) * v[1] < 0.05) continue;                          // these two touch
     face(t, top.map(([c, y]) => at(c, y)), Array(4).fill(DECK.colour), UP); face(t, top.map(([c, y]) => at(c, y - DECK.thick)), Array(4).fill(DECK.under), DOWN);
-    for (const end of [0, 1]) { const [, a, , ya] = p.feet[end], [b, , yb] = q.feet[end], low = Math.min(p.floor, q.floor) - 0.5, s = end ? -1 : 1; face(t, [at(a, low), at(b, low), at(b, yb - DECK.thick), at(a, ya - DECK.thick)], [dark(DECK.wall), dark(DECK.wall), DECK.wall, DECK.wall], [u[0] * s, 0, u[1] * s]); t.under.push([a, b, Math.min(ya, yb) - 1.5]); }
+    for (const end of [0, 1]) { const [, a, , ya] = p.feet[end], [b, , yb] = q.feet[end], low = Math.min(p.floor, q.floor) - 0.5, s = end ? -1 : 1; face(t, [at(a, low), at(b, low), at(b, yb - DECK.thick), at(a, ya - DECK.thick)], [dark(DECK.wall), dark(DECK.wall), DECK.wall, DECK.wall], [u[0] * s, 0, u[1] * s]); t.under.push([a, b, -300, Math.min(ya, yb) - 1.5]); }
     t.decks.push([G.mid(p.a, q.a), G.mid(p.b, q.b), (p.ya + q.ya) / 2, (p.yb + q.yb) / 2, G.dist(p.a, q.a) / 2]);
   }
-}
-
-// The mouth of a tunnel that nobody can enter yet: a concrete frame around the dark.
-for (const { at: spot, facing: f, width, height, floor } of crossings.portals ?? []) {
-  const t = tileAt(spot), side = [-f[1], f[0]], top = groundAt([spot[0] - f[0] * 3, spot[1] - f[1] * 3]) + 0.5, p = (o, y, d = 0) => at([spot[0] + side[0] * o + f[0] * d, spot[1] + side[1] * o + f[1] * d], y), look = [f[0], 0, f[1]];
-  const sheet = (a, b, y0, y1, c, d) => face(t, [p(a, y0, d), p(b, y0, d), p(b, y1, d), p(a, y1, d)], [dark(c), dark(c), c, c], look), w = width / 2, out = w + 3.5;
-  sheet(-out, -w, floor - 0.6, top, DECK.wall, 0); sheet(w, out, floor - 0.6, top, DECK.wall, 0); sheet(-w, w, floor + height, top, DECK.side, 0); sheet(-w, w, floor - 0.6, floor + height, [16, 17, 19], 0);
-  const cap = [p(-out, top, -0.4), p(out, top, -0.4), p(out, top, 0), p(-out, top, 0)]; face(t, cap, Array(4).fill(DECK.side), UP);
-  collide([spot[0] - side[0] * out, spot[1] - side[1] * out], [spot[0] + side[0] * out, spot[1] + side[1] * out]);
 }
 
 // A crown leans out over the street, and its top is not always above the
@@ -610,6 +673,7 @@ const roadCells = new Map(), cellOf = (x, z) => `${Math.floor(x / 20)},${Math.fl
 const goneWays = new Set(layer?.gone.ways ?? []);
 const nowRoads = features.ways.filter((w) => S.isRoad(w.kind) && !goneWays.has(w.id) && w.level !== 'tunnel').map((w) => ({ ...w, line: layer?.shapes?.[w.id]?.line ?? w.line }));
 for (const w of [...nowRoads, ...(layer?.roads ?? []).map((r) => ({ ...r, width: S.roadStyle({ highway: r.kind })?.at(-1).width ?? 2 }))]) {
+  if (station98 && w.line.every(station98.onPlatform)) continue;                                           // a path on a platform does not cross the track beside it
   const p = G.subdivide(w.line, 10);
   for (let i = 0; i < p.length - 1; i++) { const m = cellOf(...G.mid(p[i], p[i + 1])); if (!roadCells.has(m)) roadCells.set(m, []); roadCells.get(m).push([p[i], p[i + 1], w.width / 2 + 0.5]); }
 }
@@ -666,6 +730,17 @@ const find = (name) => places.find((p) => p.name === name);
 const station = find('Eslövs stationshus'), square = find('Stora torg');
 const spawn = { x: station.x, z: station.z, yaw: yawTowards([station.x, station.z], [square.x, square.z]) };    // outside the station, facing the square
 
+// ---------------------------------------------------------------- things that show what a place is for
+
+let shown = { faces: [], things: [], marks: [] };
+if (THINGS) {
+  shown = buildThings(THINGS, {
+    raw, key, gone, shapes, polysOf, pts, groundAt, shadeOf, lay, collide, houses: standing, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], streetsNear: (p) => nearby(streetCells, p, 2), roadsNear, tracks, toEdge, shops: SHOPS,
+    trees: [...tiles.values()].flatMap((t) => t.plants), keepOff: [...places.map((p) => [p.x, p.z, 4]), ...(STATION ? [[...station98.spot(-20, 0), 7]] : [])], hard: (p) => { const c = coverAt(p[0], p[1]); return c === 4 ? 'yes' : !c && 'maybe'; },
+  });
+  placeFaces(shown.faces);
+}
+
 // ---------------------------------------------------------------- write the pack
 
 const pad = (n) => (n + 3) & ~3;
@@ -698,11 +773,17 @@ function blob(t) {
   if (t.plants.length) add('plants', Int16Array.from(t.plants.flatMap((p) => [cm(p[0] - cx, 'tree'), cm(p[1] - cz, 'tree'), cm(p[2], 'tree'), cm(p[3], 'tree'), p[4]])));
   const ground = gridOf(t.i, t.k); add('ground', ground.cm);
   if (t.decks.length) add('decks', Int16Array.from(t.decks.flatMap(([a, b, ya, yb, w]) => [cm(a[0] - cx, 'bridge'), cm(a[1] - cz, 'bridge'), cm(b[0] - cx, 'bridge'), cm(b[1] - cz, 'bridge'), cm(ya, 'bridge'), cm(yb, 'bridge'), cm(w, 'bridge')])));
-  if (t.under.length) add('under', Int16Array.from(t.under.flatMap(([a, b, y]) => [cm(a[0] - cx, 'bridge'), cm(a[1] - cz, 'bridge'), cm(b[0] - cx, 'bridge'), cm(b[1] - cz, 'bridge'), cm(y, 'bridge')])));
+  if (t.under.length) add('under', Int16Array.from(t.under.flatMap(([a, b, low, high]) => [cm(a[0] - cx, 'bridge'), cm(a[1] - cz, 'bridge'), cm(b[0] - cx, 'bridge'), cm(b[1] - cz, 'bridge'), cm(low, 'bridge'), cm(high, 'bridge')])));
+  if (t.room.pos.length) {                                   // what is made by hand: rooms, stairs, platforms
+    const q = t.room, byte = (v) => Math.max(0, Math.min(255, Math.round(v)));
+    add('roomPos', Int16Array.from(q.pos, (v, n) => cm(v - (n % 3 === 0 ? cx : n % 3 === 2 ? cz : 0), 'room'))); add('roomCol', Uint8Array.from(q.col, byte)); add('roomUv', Int16Array.from(q.uv, (v) => cm(v, 'room'))); add('roomLook', Uint8Array.from(q.look));
+  }
+  if (t.floors.length) add('floors', Int16Array.from(t.floors.flatMap((f) => f.map((v, n) => (n === 9 ? v : cm(v - (n % 3 === 0 ? cx : n % 3 === 1 ? cz : 0), 'floor'))))));
+  if (t.holes.length) add('holes', Int16Array.from(t.holes.flatMap((h) => h.flatMap((p) => [cm(p[0] - cx, 'hole'), cm(p[1] - cz, 'hole')]))));
   if (mapped) { const cells = new Uint8Array(TILE * TILE); for (let z = 0; z < TILE; z++) for (let x = 0; x < TILE; x++) cells[z * TILE + x] = coverAt(t.i * TILE + x + 0.5, t.k * TILE + z + 0.5); add('cover', cells); }
   const head = Buffer.from(JSON.stringify({ i: t.i, k: t.k, names: t.names, sections }));
   const size = Buffer.alloc(4); size.writeUInt32LE(pad(head.length));
-  return { bytes: Buffer.concat([size, head, Buffer.alloc(pad(head.length) - head.length), ...parts]), triangles: (meshes.area.pos.length + meshes.line.pos.length + meshes.solid.pos.length + t.wall.pos.length) / 9 };
+  return { bytes: Buffer.concat([size, head, Buffer.alloc(pad(head.length) - head.length), ...parts]), triangles: (meshes.area.pos.length + meshes.line.pos.length + meshes.solid.pos.length + t.wall.pos.length + t.room.pos.length) / 9 };
 }
 
 const corners = [project(BOX.north, BOX.west), project(BOX.south, BOX.east)];
@@ -740,12 +821,20 @@ const start = Buffer.alloc(8); start.write('KP98'); start.writeUInt32LE(pad(head
 const pack = Buffer.concat([start, head, Buffer.alloc(pad(head.length) - head.length), ...blobs]);
 mkdirSync('public/map', { recursive: true });
 save('public/map/eslov.bin', pack);
+// The plan is drawn in tenths of a metre. Each corner is given as the way from the one before, which packs well.
+const steps = (line) => { let x = 0, z = 0; return line.flatMap((p) => { const a = Math.round(p[0] * 10), b = Math.round(p[1] * 10), d = [a - x, b - z]; x = a; z = b; return d; }); };
+const streetNames = new Map(); for (const t of tiles.values()) for (const [a, b, n] of t.streets) { const name = t.names[n]; if (!streetNames.has(name)) streetNames.set(name, []); streetNames.get(name).push([a, b]); }
+plan.areas.sort((a, b) => a.order - b.order || b.size - a.size);
+const planText = JSON.stringify({ year: layer ? YEAR : null, bounds, ground: S.GROUND, areas: plan.areas.map((a) => [a.colour, a.rings.map(steps)]), water: plan.water.map(([w, l]) => [w, steps(l)]), roads: plan.roads.map(([w, k, l]) => [w, k, steps(l)]), rails: plan.rails.map(steps), houses: plan.houses.map((h) => h.map(steps)),
+  tunnels: STATION ? [[STATION.tunnel.half * 2, steps([station98.spot(0, 0), station98.spot(STATION.tunnel.end, 0)])]] : [], names: [...streetNames].map(([name, parts]) => [name, parts.map((p) => steps(p))]), marks: shown.marks.map(([word, x, z]) => [word, Math.round(x), Math.round(z)]) });
+save('public/map/plan.json', planText);
 mkdirSync('data/work', { recursive: true });
 save('data/work/features.json', JSON.stringify({ bounds, ...features }));
+save('data/work/things.json', JSON.stringify({ things: shown.things, roofs: standing.filter((h) => h.canopy).map((h) => ({ id: h.id, at: h.c, under: h.canopy.under + h.canopy.lift })) }));
 
 console.log(`Eslöv, map of ${raw.osm3s.timestamp_osm_base.slice(0, 10)}${layer ? `, rolled back to ${YEAR}: ${gone.size} things left out, ${count.added} put back, ${count.cut} lines cut, ${count.reshaped} in their old shape, ${count.roadsBack} old roads, ${layer.unsure.length} unsure` : ', as it is today'}`);
 console.log(`  ${count.buildings} buildings (${count.gabled} gabled, ${count.hipped} hipped, ${count.flat} flat; ${count.measured} measured by laser; ${count.doors} with a front), ${count.roads} roads and paths, ${count.rails} tracks, ${count.areas} areas, ${count.barriers} hedges and walls, ${count.trees} trees, ${count.bushes} bushes`);
 console.log(`  ${count.bridges} railway bridges with ${bridges.length ? `${Math.min(...bridges.map((b) => b.clear)).toFixed(1)} to ${Math.max(...bridges.map((b) => b.clear)).toFixed(1)}` : 'no'} m of room under them`);
 console.log(`  ${total.tiles} tiles, ${Math.round(total.triangles)} triangles, ${total.walls} collision walls, ${places.length} places`);
-console.log(`  public/map/eslov.bin  ${(pack.length / 1048576).toFixed(1)} MB (${(gzipSync(pack).length / 1048576).toFixed(1)} MB gzipped)`);
-
+console.log(`  public/map/eslov.bin  ${(pack.length / 1048576).toFixed(1)} MB (${(gzipSync(pack).length / 1048576).toFixed(1)} MB gzipped), plan.json ${(gzipSync(planText).length / 1024).toFixed(0)} kB gzipped`);
+if (shown.things.length) { const n = {}; for (const [kind] of shown.things) { const k = kind.split(':')[0]; n[k] = (n[k] ?? 0) + 1; } console.log(`  ${shown.things.length} things that show what places are for: ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v} ${k}`).join(', ')}`); }

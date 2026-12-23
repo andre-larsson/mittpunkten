@@ -18,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from detail import Area
 
 REACH, STEP, FAR, WIDE = 1000, 2, 3200, 20
+ZERO = 65.98                                                # metres over the sea: the ground at the station, from which the game counts
 
 
 def even(h, known, rounds):
@@ -47,12 +48,39 @@ def fill(A, g, hole, rails):
 
 
 def cut(A, g, ramp):
-    p = dense(ramp['line'], 1); s = np.arange(len(p)); zero = float(g[int(-A.z0), int(-A.x0)])
+    p = dense(ramp['line'], 1); s = np.arange(len(p)); zero = ZERO
     c0, r0, c1, r1 = int(p[:, 0].min() - A.x0) - 9, int(p[:, 1].min() - A.z0) - 9, int(p[:, 0].max() - A.x0) + 10, int(p[:, 1].max() - A.z0) + 10
     x, z = np.meshgrid(np.arange(c0, c1) + A.x0 + .5, np.arange(r0, r1) + A.z0 + .5); d = np.hypot(x[..., None] - p[:, 0], z[..., None] - p[:, 1]); k = d.argmin(-1)
     floor = zero + ramp['from'] + (ramp['to'] - ramp['from']) * np.minimum(1, s[k] / ramp['length']); ahead = (x - p[0, 0]) * (p[3, 0] - p[0, 0]) + (z - p[0, 1]) * (p[3, 1] - p[0, 1]) >= 0      # nothing behind the mouth
     g[r0:r1, c0:c1] = np.where(ahead, np.minimum(g[r0:r1, c0:c1], floor + np.maximum(0, d.min(-1) - ramp['half']) * ramp['side']), g[r0:r1, c0:c1])
     print('cut', ramp['name'])
+
+
+def beds(A, g, lines):
+    """A track does not go up and down with every bump that the scan saw. Where the ground falls away under a bridge it is left alone."""
+    new, n = g.copy(), 0
+    for q in lines:
+        r, c = (q[:, 1] - A.z0).astype(int), (q[:, 0] - A.x0).astype(int); ok = (r > 4) & (c > 4) & (r < A.h - 5) & (c < A.w - 5)
+        if ok.sum() < 80: continue
+        q, r, c = q[ok], r[ok], c[ok]; h = g[r, c]; d = np.gradient(q, axis=0); d /= np.hypot(*d.T)[:, None] + 1e-9
+        side = np.min([g[(q[:, 1] + d[:, 0] * k - A.z0).astype(int), (q[:, 0] - d[:, 1] * k - A.x0).astype(int)] for k in (-2, -1, 1, 2)], axis=0); h = np.where((h - side > .25) & (h - side < .9), side, h)      # the platforms of today are wider, and lie on some of these tracks
+        pad = np.pad(h, 30, mode='edge'); mid = np.median(np.lib.stride_tricks.sliding_window_view(pad, 61), axis=1); even_h = np.convolve(np.pad(mid, 20, mode='edge'), np.ones(41) / 41, 'valid')
+        good = abs(h - even_h) < 0.4; n += int(good.sum())
+        for off in np.arange(-2.6, 2.61, .5):
+            a, b = (q[:, 1] + d[:, 0] * off - A.z0).astype(int), (q[:, 0] - d[:, 1] * off - A.x0).astype(int); k = good & (abs(g[a, b] - even_h) < 0.8); new[a[k], b[k]] = even_h[k]
+    g[:] = new; print(f'even beds under {n // 2000} km of track')
+
+
+def platforms(A, g, D, tracks):
+    """The ground between two tracks runs level: the platforms that stand on it are built by tools/station.mjs."""
+    o0, u = np.array(D['at']), np.array(D['along']); v = np.array([-u[1], u[0]]); at = lambda s, o: g[(o0[1] + u[1] * s + v[1] * o - A.z0).astype(int), (o0[0] + u[0] * s + v[0] * o - A.x0).astype(int)]
+    course = {k: np.array(sorted(((np.array(l) - o0) @ np.c_[u, v]).tolist(), key=lambda p: p[1])) for k, l in tracks.items()}; new = g.copy()
+    for P in D['platforms']:
+        o = np.arange(P['from'] - 3, P['to'] + 3, .5); lo, hi = (np.full(len(o), P['s'][0] - 1.6), np.full(len(o), P['s'][1] + 1.6)) if 's' in P else (np.interp(o, course[P[k]][:, 1], course[P[k]][:, 0]) for k in ('west', 'east'))
+        a, b = at(lo, o), at(hi, o)
+        for t in np.arange(0, 1.001, .025):
+            s = lo + (hi - lo) * t; r, c = (o0[1] + u[1] * s + v[1] * o - A.z0).astype(int), (o0[0] + u[0] * s + v[0] * o - A.x0).astype(int); new[r, c] = np.minimum(new[r, c], a + (b - a) * t)
+    g[:] = new; print(f"level ground under {len(D['platforms'])} platforms")
 
 
 def main():
@@ -72,7 +100,9 @@ def main():
         lines[len(lines)] = dense(l)
     for hole in C['fill']: fill(A, g, hole, lines.values())
     for ramp in C['cut']: cut(A, g, ramp)
-    zero = float(g[int(-A.z0), int(-A.x0)])
+    beds(A, g, lines.values())
+    platforms(A, g, json.load(open('data/years/1998-station.json')), {w['id']: w['line'] for w in f['ways'] if w['kind'] == 'rail'})
+    zero = ZERO
     n = np.arange(-REACH, REACH + 1, STEP); c, r = (n - A.x0).astype(int), (n - A.z0).astype(int)
     pick = lambda a, b: g[np.ix_(a, b)]; near = (pick(r, c) + pick(r - 1, c) + pick(r, c - 1) + pick(r - 1, c - 1)) / 4 - zero
     m = 2 * FAR // WIDE + 1; far = np.zeros((m, m)); a = (FAR - REACH) // WIDE; b = a + 2 * REACH // WIDE + 1; known = np.zeros((m, m), bool); known[a:b, a:b] = True

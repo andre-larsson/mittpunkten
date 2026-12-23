@@ -16,6 +16,8 @@
     "recent": "node tools/get-recent.mjs",
     "closer": "node tools/closer.mjs",
     "detail": "node tools/get-detail.mjs",
+    "shops": "python3 tools/shops.py",
+    "photos": "python3 tools/map-photos.py",
     "measure": "python3 tools/heights.py && python3 tools/cover.py && python3 tools/facades.py && python3 tools/terrain.py && node tools/build-map.mjs"
   },
   "dependencies": {

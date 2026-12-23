@@ -5,6 +5,7 @@ import { World } from './world.js';
 import { Player } from './player.js';
 import { Gate } from './gates.js';
 import { gridRef, gridBox } from './grid.js';
+import { TownMap } from './map.js';
 
 // Colours in the pack are the bytes meant for the screen. Nothing converts them.
 THREE.ColorManagement.enabled = false;
@@ -41,14 +42,14 @@ function setFog(far) {
 }
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-let world, player, pack, frames = 0, fps = 0, since = 0;
+let world, player, pack, map = null, laid = null, frames = 0, fps = 0, since = 0;
 
 function readout() {
   $('street').textContent = world.street(player.x, player.z);
   const east = Math.round(player.x), north = Math.round(-player.z);
   $('stats').textContent = [
     `${gridRef(player.x, player.z) || 'off the grid'}   ${Math.abs(east)} m ${east < 0 ? 'west' : 'east'}, ${Math.abs(north)} m ${north < 0 ? 'south' : 'north'} of the station   facing ${COMPASS[Math.round(player.heading / 45) % 8]}`,
-    `${player.speed.toFixed(1)} m/s${player.fast ? '  FAST' : ''}${player.ghost ? '  THROUGH WALLS' : ''}   fog ${settings.fog} m   ${Math.round(world.triangles / 1000)}k triangles   ${fps} fps`,
+    `${player.speed.toFixed(1)} m/s${player.fast ? '  FAST' : ''}${player.ghost ? '  THROUGH WALLS' : ''}   fog ${settings.fog} m${laid ? `   photo of ${laid.year} on the ground` : ''}   ${Math.round(world.triangles / 1000)}k triangles   ${fps} fps`,
     pack.places.map((p, n) => `${n + 1} ${p.name}`).join('   '),
   ].join('\n');
 }
@@ -57,12 +58,14 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - frame.last) / 1000 || 0);
   frame.last = now;
-  player.update(dt);
+  if (!map?.open) player.update(dt);
   world.update(player.x, player.z, Math.max(150, Math.min(settings.fog, 900) + 40));
   for (const g of world.gates) g.update(dt, now);
   camera.position.set(player.x, player.height, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0);
+  const dim = world.materials.room.userData.inside; dim.value += ((player.indoors ? 1 : 0) - dim.value) * Math.min(1, dt * 4);
   renderer.render(scene, camera);
+  if (map && !map.open) map.mini(player.indoors && player.y < -1);
   frames++; since += dt;
   if (since >= 0.5) { fps = Math.round(frames / since); frames = 0; since = 0; if (settings.hud) readout(); }
 }
@@ -76,6 +79,24 @@ function goTo(text) {
   player.place({ x, z, yaw: far ? Math.atan2(x - at.x, z - at.z) : player.yaw });
   return true;
 }
+// Lays the aerial photo of the next year on the ground, starting with 1998. After the last one the ground is as it was.
+async function nextPhoto() {
+  if (!map?.photos.length) { flash('There are no photos here. "npm run photos" makes them.'); return; }
+  const first = map.photos.findIndex((p) => p.year === 1998), order = map.photos.map((_, n) => map.photos[(n + Math.max(0, first)) % map.photos.length]), next = order[order.indexOf(laid) + 1] ?? null; laid = next;
+  if (!next) { world.setPhoto(null); flash('The ground as the game paints it'); return; }
+  flash(`Loading the photo of ${next.year}…`);
+  try {
+    const image = await map.picture(next).ready; if (laid !== next) return;
+    const texture = new THREE.Texture(image); texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.anisotropy = 4; texture.needsUpdate = true;
+    const old = world.photo?.texture; world.setPhoto({ texture, west: next.west, north: next.north, wide: next.wide, high: next.high }); old?.dispose(); flash(`The ground as it was photographed in ${next.year}`);
+  } catch { laid = null; flash('The photo did not load'); }
+}
+let flashed = 0;
+function flash(text) { $('flash').textContent = text; clearTimeout(flashed); flashed = setTimeout(() => { $('flash').textContent = ''; }, 3000); }
+function openMap() { document.exitPointerLock?.(); player.keys.clear(); map.show(); }
+function closeMap() { map.hide(); player.keys.clear(); }
+$('mapclose').addEventListener('click', closeMap);
+
 function closeGoTo() { $('goto').hidden = true; $('goto').classList.remove('wrong'); $('goto').blur(); }
 $('goto').addEventListener('keydown', (e) => {
   e.stopPropagation();                                       // the letters are not for walking
@@ -85,7 +106,8 @@ $('goto').addEventListener('keydown', (e) => {
 });
 
 addEventListener('keydown', (e) => {
-  if (!player || e.repeat) return;
+  if (!player || e.repeat || !$('start').hidden) return;
+  if (map?.open) { if (e.code === 'KeyM' || e.code === 'Escape') closeMap(); else if (e.code === 'Enter') map.travel(); return; }
   const digit = /^Digit([1-9])$/.exec(e.code);
   if (digit && pack.places[digit[1] - 1]) player.place(pack.places[digit[1] - 1]);
   else if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
@@ -93,6 +115,9 @@ addEventListener('keydown', (e) => {
     setFog(FOG_STEPS[Math.max(0, Math.min(FOG_STEPS.length - 1, n))]);
   } else if (e.code === 'KeyP') { settings.coarse = !settings.coarse; resize(); }
   else if (e.code === 'KeyB') { const w = world.gates.some((g) => g.want) ? 0 : 1; for (const g of world.gates) g.want = w; }
+  else if (e.code === 'KeyM' && map && !e.ctrlKey && !e.metaKey) openMap();
+  else if (e.code === 'KeyV') $('mini').hidden = !$('mini').hidden;
+  else if (e.code === 'KeyO') nextPhoto();
   else if (e.code === 'KeyF') player.fast = !player.fast;
   else if (e.code === 'KeyN') player.ghost = !player.ghost;
   else if (e.code === 'KeyH') { settings.hud = !settings.hud; $('hud').hidden = !settings.hud; }
@@ -126,9 +151,13 @@ async function start(saved = {}) {
     ? `Streets and buildings are today's map with ${pack.leftOut} newer buildings left out, after an aerial photo from ${pack.year}. This is a first pass: ${pack.unsure} things are unsure, and roads lost since then are mostly missing. In the centre, heights, roofs, trees and the ground are measured from laser scans and photos. Wall colours are placeholders.`
     : 'Buildings and streets come from the map as it is today. Heights and colours are placeholders.';
   if (pack.year) $('credit').textContent = `Map data © OpenStreetMap contributors · Aerial photos, laser scans and building register © Lantmäteriet`;
+  try {                                                      // the map is an extra: without it the walk goes on
+    const get = async (f) => (await fetch(`./map/${f}`)).json(), plan = await get('plan.json'), photos = await get('photos.json').catch(() => []);
+    map = new TownMap(plan, photos, pack.places, { map: $('map'), sheet: $('sheet'), mini: $('mini'), years: $('years'), go: $('mapgo'), under: $('mapunder'), note: $('mapnote') }, () => player, (x, z) => { world.update(x, z, 250); const [a, b] = world.openSpot(x, z); player.place({ x: a, z: b, yaw: player.yaw }); });
+  } catch (err) { console.warn('no map:', err.message); }
   $('go').disabled = false;
-  $('go').addEventListener('click', (e) => { $('start').hidden = true; $('hud').hidden = !settings.hud; if (e.pointerType !== 'touch') player.capture(); });
-  window.kp = { pack, world, player, settings, setFog, resize, renderer, camera, goTo };
+  $('go').addEventListener('click', (e) => { $('start').hidden = true; $('hud').hidden = !settings.hud; $('mini').hidden = !map; if (e.pointerType !== 'touch') player.capture(); });
+  window.kp = { pack, world, player, settings, setFog, resize, renderer, camera, goTo, get map() { return map; }, nextPhoto };
   requestAnimationFrame(frame);
 }
 const hot = window.claude?.hot;

@@ -15,6 +15,14 @@
     <input id="goto" placeholder="N15-37 or a street, then Enter" spellcheck="false" autocomplete="off" hidden>
     <pre id="stats"></pre>
   </div>
+  <div id="flash" role="status"></div>
+  <canvas id="mini" hidden></canvas>
+  <div id="map" hidden>
+    <canvas id="sheet"></canvas>
+    <div id="mapbar"><span id="years"></span><button id="mapgo" type="button" hidden></button><button id="mapclose" type="button">Close</button></div>
+    <div id="mapunder"></div>
+    <div id="mapnote" role="status"></div>
+  </div>
   <div id="credit">Map data © OpenStreetMap contributors</div>
 
   <div id="start">
@@ -29,6 +37,9 @@
         <tr><td>Shift</td><td>run</td></tr>
         <tr><td>1 to 9</td><td>go to a place</td></tr>
         <tr><td>G</td><td>go to a grid square (N15-37) or a street</td></tr>
+        <tr><td>M</td><td>map of the town (click a spot to go there)</td></tr>
+        <tr><td>V</td><td>small map on or off</td></tr>
+        <tr><td>O</td><td>lay an aerial photo on the ground, then the next year</td></tr>
         <tr><td>[ and ]</td><td>fog closer or further</td></tr>
         <tr><td>P</td><td>coarse or fine pixels</td></tr>
         <tr><td>F, N</td><td>fast travel, walk through walls</td></tr>
