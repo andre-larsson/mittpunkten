@@ -3,14 +3,15 @@
 // A thing is drawn in its own directions, [s, y, o]: s to the side, y up and o out
 // towards whoever looks at it. `spot(s, o)` says where that is in the town, `base`
 // how high its ground lies, and `lit(p, n)` how light a corner is that faces n.
-// The triangles go to `faces`, and tools/build-map.mjs puts them in the pack.
+// The triangles go to `faces`, and tools/build-map.mjs puts them in the pack. The ones
+// with `own` have their light in their colours already: night and street lamps do not change them.
 
 import earcut from 'earcut';
 import { look } from '../src/roomlooks.js';
 
 export const PICTURE = [128, 128, 128];
 
-export function maker({ spot, lit, stepOf = () => 60, faces, base = 0 }) {
+export function maker({ spot, lit, stepOf = () => 60, faces, base = 0, own = () => false }) {
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); };
   // One triangle. Indoors it is cut up until every piece is small, because the light is only known at the corners.
   function tri(id, p, q, colour, n, step) {
@@ -19,7 +20,7 @@ export function maker({ spot, lit, stepOf = () => 60, faces, base = 0 }) {
       const a = at, b = (at + 1) % 3, c = (at + 2) % 3, m = p[a].map((v, j) => (v + p[b][j]) / 2), w = q[a].map((v, j) => (v + q[b][j]) / 2);
       tri(id, [p[a], m, p[c]], [q[a], w, q[c]], colour, n, step); tri(id, [m, p[b], p[c]], [w, q[b], q[c]], colour, n, step); return;
     }
-    faces.push({ look: id, pos: p.map(([s, y, o]) => { const [x, z] = spot(s, o); return [x, y + base, z]; }), uv: q, col: p.map((c) => lit(c, n).map((l, j) => colour[j] * l)) });
+    faces.push({ own: own(), look: id, pos: p.map(([s, y, o]) => { const [x, z] = spot(s, o); return [x, y + base, z]; }), uv: q, col: p.map((c) => lit(c, n).map((l, j) => colour[j] * l)) });
   }
   // A flat face with any outline, seen from the side that `towards` points to. Its picture is measured in metres.
   function sheet(name, ring, colour, towards, holes = []) {

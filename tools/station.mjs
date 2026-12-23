@@ -13,19 +13,22 @@ import earcut from 'earcut';
 import { maker, PICTURE } from './maker.mjs';
 
 const WHITE = [214, 212, 202], CREAM = [206, 196, 166], RED = [104, 47, 42], BRICK = [142, 96, 80], GRANITE = [142, 138, 132], CONCRETE = [140, 138, 130], ASPHALT = [96, 95, 94];
+// The tubes in the ceiling of the tunnel, as [s, does it work].
+const TUBES = [[3, 1], [13, 1], [17.5, 1], [28, 1], [33, 0], [45.5, 1], [52, 1], [59, 0]];
 const IRON = [42, 42, 44], TILES = [122, 64, 50], FELT = [66, 66, 70], BAND = [150, 44, 36];
 
 export function buildStation(D, tracks, shadeOf) {
   const [cx, cz] = D.at, [ux, uz] = D.along, T = D.tunnel, TOP = D.top;
   const spot = (s, o) => [cx + ux * s - uz * o, cz + uz * s + ux * o];
   const local = ([x, z]) => [(x - cx) * ux + (z - cz) * uz, -(x - cx) * uz + (z - cz) * ux];
-  const out = { faces: [], floors: [], holes: [], bars: [], spot, local };
+  const NOTES = [12.2, 44.2];                                  // someone has taped a piece of paper to the wall, twice
+  const out = { tunnel: { at: D.at, along: D.along, floor: T.floor, half: T.half, low: T.low, end: T.end, stairs: D.stairs, tubes: TUBES, notes: NOTES, bench: [-15.05, 4.3], top: TOP }, faces: [], floors: [], holes: [], bars: [], spot, local };
 
   // -------------------------------------------------------------- light, worked out once for every corner
 
   const lamp = (s, y, o, colour, r) => ({ at: [s, y, o], colour, r }), DAY = [0.62, 0.66, 0.68], WARM = [0.62, 0.52, 0.3], NEON = [0.5, 0.5, 0.42];
   const mouths = [...D.stairs.map((s) => lamp(s, -0.4, 5, DAY, 3.2)), lamp(T.end + 2, -1.2, 0, [0.9, 0.95, 0.97], 6), lamp(-2.5, -0.8, 0, [0.5, 0.46, 0.38], 3)];
-  const tubes = [3, 13, 17.5, 28, 45.5, 52].map((s) => lamp(s, T.low - 0.12, -1.7, s < T.tiledTo ? WARM : NEON, 2.6));      // the ones at 33 and 59 are dead
+  const tubes = TUBES.filter((t) => t[1]).map(([s]) => lamp(s, T.low - 0.12, -1.7, s < T.tiledTo ? WARM : NEON, 2.6));
   const DIM = [0.25, 0.235, 0.175], ZONES = {
     out: null,
     tunnel: { ambient: DIM, lamps: [...tubes, ...mouths] },
@@ -48,7 +51,7 @@ export function buildStation(D, tracks, shadeOf) {
 
   // -------------------------------------------------------------- faces
 
-  const { sub, unit, sheet, alongS, alongO, level, box, beam, picture, arc } = maker({ spot, lit, stepOf: () => (zone === 'out' ? 60 : 1.3), faces: out.faces });
+  const { sub, unit, sheet, alongS, alongO, level, box, beam, picture, arc } = maker({ spot, lit, stepOf: () => (zone === 'out' ? 60 : 1.3), faces: out.faces, own: () => zone !== 'out' });
 
   // -------------------------------------------------------------- what the player stands on and walks into
 
@@ -84,9 +87,10 @@ export function buildStation(D, tracks, shadeOf) {
       const next = parts[n + 1];                             // the side of a beam, where the ceiling goes up or down
       if (next && next[2] !== top) { const up = next[2] > top, both = [Math.min(top, next[2]), Math.max(top, next[2])]; alongO(old ? 'tile' : 'concrete', b, -W, W, ...both, colour, up ? 1 : -1); if (old) alongO('plain', b + (up ? 0.012 : -0.012), -W, W, both[0] + 0.12, both[0] + 0.2, BAND, up ? 1 : -1); }
     });
-    for (const s of [3, 13, 17.5, 28, 33, 45.5, 52, 59]) { const dead = s === 33 || s === 59; ZONES.tunnel.ambient = dead ? DIM : [1.1, 1.05, 0.85]; box('plain', s - 0.6, s + 0.6, T.low - 0.13, T.low - 0.05, -1.78, -1.62, dead ? [120, 118, 104] : [250, 246, 226]); }
+    for (const [s, works] of TUBES) { const dead = !works; ZONES.tunnel.ambient = dead ? DIM : [1.1, 1.05, 0.85]; box('plain', s - 0.6, s + 0.6, T.low - 0.13, T.low - 0.05, -1.78, -1.62, dead ? [120, 118, 104] : [250, 246, 226]); }
     ZONES.tunnel.ambient = DIM;
     picture('steeldoor', [3.3, F + 0.02, -W], 1.8, 2.1, [0, 0, 1]); picture('luggage', [3.3, F + 2.16, -W], 1.3, 0.26, [0, 0, 1]);      // the closed tunnel for luggage and mail
+    for (const s of NOTES) picture('note', [s, F + 1.32, -W], 0.3, 0.42, [0, 0, 1]);
     for (const o of [-1, 1]) alongO('brick', 0, o < 0 ? -W : 1.9, o < 0 ? -1.9 : W, F, T.low, BRICK, 1);
   });
   floor(rect(F, 0, T.end + 0.6, -W, W), 1);

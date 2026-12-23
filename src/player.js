@@ -7,8 +7,9 @@ export class Player {
   constructor(canvas, world, bounds) {
     this.canvas = canvas; this.world = world; this.bounds = bounds;
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.pitch = 0; this.height = EYE;
-    this.fast = false; this.ghost = false; this.speed = 0; this.stride = 0;
+    this.fast = false; this.ghost = false; this.speed = 0; this.stride = 0; this.crossed = false;
     this.keys = new Set(); this.stick = { x: 0, y: 0 }; this.touches = new Map();
+    this.flow = { x: 0, y: 0, at: -1e9, far: 0, nothing: 0, since: -1e9 }; this.grabbing = false; this.grabbed = -1e9; this.stuck = 0;
     this.listen();
   }
 
@@ -20,7 +21,7 @@ export class Player {
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
     c.addEventListener('click', () => this.capture());
-    addEventListener('mousemove', (e) => { if (document.pointerLockElement === c) this.look(e.movementX, e.movementY); });
+    addEventListener('mousemove', (e) => { if (document.pointerLockElement === c || this.grabbing) this.mouse(e.movementX, e.movementY); });
 
     // Touch: the left half of the screen is a stick, the right half turns the head.
     c.addEventListener('pointerdown', (e) => {
@@ -46,16 +47,39 @@ export class Player {
     try { this.canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { /* the arrow keys still turn */ }
   }
 
+  // On a scaled display under Linux, Chrome puts the hidden pointer back in the lower right corner of the
+  // window and not in the middle. There it is stuck: one can look left but not right. A stuck pointer
+  // sends moves of nothing. Then the view keeps turning as it did, and the mouse is taken anew, which
+  // brings the pointer back to where it was clicked. Once that has happened it is also done in quiet moments.
+  mouse(dx, dy) {
+    const now = performance.now(), f = this.flow;
+    if (now - this.grabbed < 250 && Math.abs(dx) + Math.abs(dy) > innerWidth * 0.2) return;      // the pointer on its way back
+    if ((dx || dy) && !this.grabbing) { const k = now - f.at > 120 ? 1 : 0.4; f.x += (dx - f.x) * k; f.y += (dy - f.y) * k; f.at = now; f.far += Math.abs(dx) + Math.abs(dy); this.look(dx, dy); return; }
+    if (!this.grabbing) { f.nothing = now - f.since > 300 ? 1 : f.nothing + 1; f.since = now; }
+    if (now - f.at < 400 && (this.stuck || f.nothing > 1)) this.look(f.x, f.y);        // a single one now and then means nothing
+    if (!this.grabbing && f.nothing >= 2) { this.stuck++; this.regrab(); }
+  }
+  regrab() {
+    if (this.grabbing || !this.wanted()) return;
+    this.grabbing = true; const done = () => { this.grabbing = false; this.grabbed = performance.now(); this.flow.nothing = 0; this.flow.far = 0; if (!this.wanted()) document.exitPointerLock(); };
+    try { document.exitPointerLock(); const p = this.canvas.requestPointerLock(); if (p?.then) p.then(done, () => { done(); this.lost(); }); else setTimeout(done, 60); } catch { done(); this.lost(); }
+  }
+  wanted() { return true; }                                  // is there anything to look at? the page says so
+  lost() {}                                                  // the mouse could not be taken back
+
   look(dx, dy) {
     this.yaw -= dx * LOOK;
     this.pitch = Math.max(-1.3, Math.min(1.3, this.pitch - dy * LOOK));
   }
 
   update(dt) {
+    if (this.stuck && this.flow.far > 250 && performance.now() - this.flow.at > 250 && document.pointerLockElement === this.canvas) this.regrab();
     const k = this.keys, on = (...codes) => codes.some((c) => k.has(c));
     this.yaw += ((on('ArrowLeft', 'KeyQ') ? 1 : 0) - (on('ArrowRight', 'KeyE') ? 1 : 0)) * TURN * dt;
     let ahead = (on('KeyW', 'ArrowUp') ? 1 : 0) - (on('KeyS', 'ArrowDown') ? 1 : 0) - this.stick.y;
     let side = (on('KeyD') ? 1 : 0) - (on('KeyA') ? 1 : 0) + this.stick.x;
+    this.crossed = on('KeyC') && !this.fast && !this.ghost;        // with crossed legs nobody walks
+    if (this.crossed) ahead = side = 0;
     const len = Math.hypot(ahead, side);
     if (len > 1) { ahead /= len; side /= len; }
     const pace = this.fast ? FAST : on('ShiftLeft', 'ShiftRight') ? RUN : WALK;
@@ -70,7 +94,7 @@ export class Player {
     this.x = x; this.z = z; this.y = this.world.floor(x, z, this.y); this.indoors = this.world.indoors;
     this.feet += (this.y - this.feet) * Math.min(1, dt * 14);                        // the eyes follow softly
     // A small bob at walking pace: one step is about 0.75 m.
-    this.height = this.feet + EYE + (this.fast ? 0 : Math.sin(this.stride / 0.75 * Math.PI) * 0.03 * Math.min(1, this.speed / WALK));
+    this.height = this.feet + EYE + (this.fast ? 0 : Math.sin(this.stride / 0.75 * Math.PI) * 0.03 * Math.min(1, this.speed / WALK)) - (this.low = (this.low ?? 0) + ((this.crossed ? 0.07 : 0) - (this.low ?? 0)) * Math.min(1, dt * 9));
   }
 
   // Nobody walks up a wall, or over the edge of one. If the way is too steep, the part of the step along x or along z may still do.

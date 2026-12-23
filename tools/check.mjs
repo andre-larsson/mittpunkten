@@ -1,5 +1,6 @@
 // Checks the built map pack without a browser.   npm run map && npm test
 
+import { Gloson } from '../src/gloson.js';
 import { gridRef, gridBox } from '../src/grid.js';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
@@ -131,6 +132,20 @@ const { things, roofs } = JSON.parse(readFileSync('data/work/things.json', 'utf8
   check(fronts > 100 && !lone, `shop windows only near a known shop (${fronts} faces, ${lone} without)`);
   let off = 0, sunk = 0; for (const [k, x, z] of things.filter(([k]) => k === 'car' || k === 'petrol pump')) { w.update(x, z, 60); if (!Number.isFinite(w.ground(x, z))) off++; for (const p of pack.places) if (Math.hypot(p.x - x, p.z - z) < 3) sunk++; }
   check(!off && !sunk, `${kinds.get('car')} cars stand on the ground, and none where a walk begins`);
+}
+
+// Street lamps, and what happens in the tunnel at night.
+{
+  const { lamps } = JSON.parse(readFileSync('data/work/things.json', 'utf8')), posts = lamps.filter((l) => l[3] < 2), features = JSON.parse(readFileSync('data/work/features.json', 'utf8')), gone = new Set(Object.values(JSON.parse(readFileSync(`data/years/${pack.year}.json`)).gone).flat());
+  const cells = new Map(), cell = (x, z) => `${Math.floor(x / 40)},${Math.floor(z / 40)}`; for (const b of features.buildings) if (!gone.has(b.id)) { const x = b.outer.map((p) => p[0]), z = b.outer.map((p) => p[1]); for (let i = Math.floor(Math.min(...x) / 40); i <= Math.max(...x) / 40; i++) for (let k = Math.floor(Math.min(...z) / 40); k <= Math.max(...z) / 40; k++) { const c = `${i},${k}`; if (!cells.has(c)) cells.set(c, []); cells.get(c).push(b); } }
+  const within = ([x, z], r) => { let odd = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) odd = !odd; return odd; };
+  const inside = posts.filter((l) => (cells.get(cell(l[0], l[1])) ?? []).some((b) => within(l, b.outer) && !roofs.some((r) => r.id === b.id))), spots = new Map(); let close = 0; for (const l of posts) { const [i, k] = [Math.floor(l[0] / 10), Math.floor(l[1] / 10)]; for (let a = i - 1; a <= i + 1; a++) for (let b = k - 1; b <= k + 1; b++) for (const q of spots.get(`${a},${b}`) ?? []) if (Math.hypot(q[0] - l[0], q[1] - l[1]) < 6) close++; const c = `${i},${k}`; if (!spots.has(c)) spots.set(c, []); spots.get(c).push(l); }
+  check(lamps.length > 2000 && !inside.length && !close, `${lamps.length} street lamps, ${inside.length} inside a house, ${close} too close to another`);
+  const T = pack.tunnel, play = (from, way, how, night = true) => { const g = new Gloson(T), log = []; let s = from; for (let n = 0; n < 60 * 50; n++) { const q = how(g, s); s = Math.max(1, Math.min(T.end - 1, s + (q.walk ? way * 2.4 : 0) / 60)); log.push(...g.step(1 / 60, { s, under: !q.up, night, crossed: Boolean(q.crossed) })); } return { log, g }; };
+  const still = (g) => ({ walk: g.state === 'calm' && !g.done, crossed: g.state === 'run' }), a = play(5, 1, still), b = play(62, -1, still), c = play(5, 1, (g) => ({ walk: g.state === 'calm' })), d = play(5, 1, (g) => ({ walk: g.state === 'calm', up: g.state === 'run' || g.state === 'left' })), e = play(5, 1, () => ({ walk: true }), false);
+  const lit = (r) => T.tubes.every(([, works], n) => r.g.tubes[n] === works) && r.g.dim === 1;
+  check(a.g.done && b.g.done && !a.log.includes('caught') && !b.log.includes('caught') && lit(a) && lit(b), 'the tunnel: with crossed legs she passes, from both ends, and the light comes back');
+  check(c.log.includes('caught') && c.log.includes('woke') && !c.g.done && d.log.includes('left') && !d.log.includes('caught') && !e.log.length, 'the tunnel: she takes who does not, lets go who runs up the stairs, and never comes by day');
 }
 
 // The drawing of the town, for the map in the game.

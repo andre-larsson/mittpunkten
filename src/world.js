@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { wallMaterial } from './walls.js';
 import { roomMaterial } from './rooms.js';
 import { heightIn, groundMesh } from './ground.js';
+import { nightly } from './light.js';
+import { postShapes, readLamps } from './lamps.js';
 import { treeShape, bushShape, coverTexture, plantRows } from './green.js';
 
 // The height of a triangle above or below a point, or null if the point is not in it. Corners are x, z and, with `wide` 3, a height.
@@ -22,9 +24,9 @@ export class World {
     // The ground of a tile is painted flat, in a fixed order with no depth test:
     // fields, then areas, then roads. That picture is then laid over its hills.
     const flat = { vertexColors: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false };
-    this.materials = { area: new THREE.MeshBasicMaterial(flat), line: new THREE.MeshBasicMaterial(flat), solid: new THREE.MeshBasicMaterial({ vertexColors: true }) };
+    this.materials = { area: new THREE.MeshBasicMaterial(flat), line: new THREE.MeshBasicMaterial(flat), solid: nightly(new THREE.MeshBasicMaterial({ vertexColors: true }), 'solid') };
     this.photo = null; this.indoors = false; if (renderer) this.materials.room = roomMaterial();
-    this.materials.wall = wallMaterial(); this.materials.plant = new THREE.MeshBasicMaterial({ vertexColors: true }); this.shapes = [treeShape(), bushShape()];
+    this.materials.wall = wallMaterial(); this.materials.plant = nightly(new THREE.MeshBasicMaterial({ vertexColors: true }), 'plant'); this.shapes = [treeShape(), bushShape()]; this.posts = postShapes(); this.version = 0;
     const [r, g, b] = pack.ground;
     this.paper = new THREE.Scene(); this.paper.background = new THREE.Color(r / 255, g / 255, b / 255);
     const h = this.size / 2; this.above = new THREE.OrthographicCamera(-h, h, h, -h, 1, 20); this.above.up.set(0, 0, -1); this.above.position.set(0, 10, 0); this.above.lookAt(0, 0, 0);
@@ -47,6 +49,7 @@ export class World {
     }
   }
   drop(key, t) {
+    this.version++;
     for (const m of t.meshes) { this.scene.remove(m); if (m.isInstancedMesh) m.dispose(); else m.geometry.dispose(); }
     if (t.ground) { t.ground.material.dispose(); t.picture.dispose(); }
     this.tiles.delete(key);
@@ -59,6 +62,7 @@ export class World {
   }
 
   build(i, k) {
+    this.version++;
     const data = this.pack.tile(i, k), t = { meshes: [], walls: new Float32Array(0), streets: [], names: [] };
     if (!data) return t;
     const cx = (i + 0.5) * this.size, cz = (k + 0.5) * this.size;
@@ -105,7 +109,7 @@ export class World {
       if (flat[2]) { flat[2].material.map.dispose(); flat[2].material.dispose(); }
       for (const m of over) m.material.dispose();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeBoundingSphere();
-      t.ground = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t.picture.texture, vertexColors: true, side: THREE.DoubleSide, alphaTest: data.holes ? 0.5 : 0 })); t.ground.position.set(cx, 0, cz);
+      t.ground = new THREE.Mesh(g, nightly(new THREE.MeshBasicMaterial({ map: t.picture.texture, vertexColors: true, side: THREE.DoubleSide, alphaTest: data.holes ? 0.5 : 0 }), 'ground')); t.ground.position.set(cx, 0, cz);
       this.scene.add(t.ground); t.meshes.push(t.ground);
     }
     if (data.plants) for (const [kind, shape] of this.shapes.entries()) {
@@ -118,6 +122,15 @@ export class World {
         m.setColorAt(n, tint.setRGB(0.86 + luck * 0.22, 0.88 + (luck * 7 % 1) * 0.16, 0.82 + (luck * 13 % 1) * 0.2));
       });
       m.computeBoundingSphere(); this.scene.add(m); t.meshes.push(m);
+    }
+    if (this.renderer && data.lamps) {
+      t.lamps = readLamps(data.lamps, cx, cz, (x, z) => this.ground(x, z));
+      for (const [kind, shape] of this.posts.entries()) {
+        const rows = t.lamps.filter((l) => l.kind === kind); if (!rows.length) continue;
+        const m = new THREE.InstancedMesh(shape, this.materials.plant, rows.length), at = new THREE.Object3D(), plain = new THREE.Color(1, 1, 1);
+        rows.forEach((l, n) => { at.position.set(...l.foot); at.rotation.y = l.angle; at.scale.set(1, l.h, 1); at.updateMatrix(); m.setMatrixAt(n, at.matrix); m.setColorAt(n, plain); });
+        m.computeBoundingSphere(); this.scene.add(m); t.meshes.push(m);
+      }
     }
     const place = (list, per) => { const out = []; for (let n = 0; n < (list?.length ?? 0); n += per) { const [a, b, c, d, ...rest] = list.subarray(n, n + per); out.push([a / 100 + cx, b / 100 + cz, c / 100 + cx, d / 100 + cz, ...rest.map((v) => v / 100)]); } return out; };
     t.decks = place(data.decks, 7); t.under = place(data.under, 6);

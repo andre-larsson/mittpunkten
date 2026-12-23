@@ -10,3 +10,6 @@ export const VARIANTS = 4;                                   // of each: other c
 
 export const material = (name) => { const n = MATERIALS.indexOf(name); if (n < 0) throw new Error(`no material ${name}`); return n; };
 export const bay = (name) => { const n = BAYS.indexOf(name); if (n < 0) throw new Error(`no bay ${name}`); return n; };
+// How many of the windows of each kind are lit on a late evening.
+const LIT = { casement: 0.3, picture: 0.34, tall: 0.3, triple: 0.26, balcony: 0.34, attic: 0.2, small: 0.05, door: 0.2, maindoor: 0.4, stairdoor: 0.85, stairwindow: 0.85, shop: 0.45, shopdoor: 0.45, ribbon: 0.05, high: 0.03 };
+export const EVENING = BAYS.map((name) => LIT[name] ?? 0);

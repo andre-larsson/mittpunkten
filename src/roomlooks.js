@@ -4,7 +4,7 @@
 const FIRST = ['plain', 'tile', 'brick', 'plaster', 'concrete', 'asphalt', 'stone', 'panel', 'boards', 'rooftile', 'skylight',
   'panes', 'darkpanes', 'archglass', 'door', 'steeldoor', 'ticket', 'clock', 'frieze', 'eslov', 'exit', 'trains', 'tickets', 'luggage', 'waiting', 'toilets', 'year'];
 // Outdoors. A mesh and a bicycle have holes in them.
-const THINGS = ['mesh', 'bike', 'pump', 'prices', 'stripes', 'phonebox', 'timetable', 'posters', 'hoop', 'plate'];
+const THINGS = ['mesh', 'bike', 'pump', 'prices', 'stripes', 'phonebox', 'timetable', 'posters', 'hoop', 'plate', 'note'];
 // Signs: what is written, the paint and the ground. Plain words for what a place is, never the name of a company.
 const BLUE = '#1f4a86', RED = '#9c2b26', GREEN = '#28573c', PALE = '#e9e4d2', DARK = '#26221f', OCHRE = '#c79a3a', WHITE = '#f4f2ea';
 export const WORDS = {

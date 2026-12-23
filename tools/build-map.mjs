@@ -13,6 +13,7 @@ import * as S from './style.mjs';
 import { heightIn } from '../src/ground.js';
 import { buildStation } from './station.mjs';
 import { buildThings } from './things.mjs';
+import { placeLamps, LOW, BARE } from './lamps.mjs';
 
 const TILE = 200;                                           // metres
 const ORIGIN = { lat: 55.8377321, lon: 13.3051287 };        // the station, as the map has it
@@ -70,7 +71,7 @@ const tiles = new Map();
 function tileAt(p) {
   const i = Math.floor(p[0] / TILE), k = Math.floor(p[1] / TILE), key = `${i},${k}`;
   let t = tiles.get(key);
-  if (!t) tiles.set(key, t = { i, k, area: [], line: [], solid: { pos: [], col: [] }, wall: { pos: [], col: [], spot: [], size: [], kind: [], extra: [] }, walls: [], streets: [], names: [], plants: [], decks: [], under: [], room: { pos: [], col: [], uv: [], look: [] }, floors: [], holes: [] });
+  if (!t) tiles.set(key, t = { i, k, area: [], line: [], solid: { pos: [], col: [] }, wall: { pos: [], col: [], spot: [], size: [], kind: [], extra: [] }, walls: [], streets: [], names: [], plants: [], lamps: [], decks: [], under: [], room: { pos: [], col: [], uv: [], look: [] }, floors: [], holes: [] });
   return t;
 }
 
@@ -149,7 +150,7 @@ function triangles({ outer, holes }) {
 const station98 = STATION && buildStation(STATION, raw.elements.filter((e) => e.type === 'way' && e.tags?.railway === 'rail').map((e) => ({ id: `w${e.id}`, line: pts(e.geometry) })), shadeOf);
 function placeFaces(faces) {
   const mean = (p, j) => p.reduce((v, q) => v + q[j], 0) / p.length;
-  for (const f of faces) { const t = tileAt([mean(f.pos, 0), mean(f.pos, 2)]).room; for (let j = 0; j < 3; j++) { t.pos.push(...f.pos[j]); t.col.push(...f.col[j]); t.uv.push(...f.uv[j]); t.look.push(f.look); } }
+  for (const f of faces) { const t = tileAt([mean(f.pos, 0), mean(f.pos, 2)]).room; for (let j = 0; j < 3; j++) { t.pos.push(...f.pos[j]); t.col.push(...f.col[j]); t.uv.push(...f.uv[j]); t.look.push(f.look + (f.own ? 128 : 0)); } }
 }
 function placeStation() {
   placeFaces(station98.faces);
@@ -516,6 +517,7 @@ function nameStreet(line, name) {
   for (let i = 0; i < p.length - 1; i++) { const t = tileAt(G.mid(p[i], p[i + 1])); if (!t.names.includes(name)) t.names.push(name); t.streets.push([p[i], p[i + 1], t.names.indexOf(name)]); }
 }
 const tracks = [];                                           // laid when all the roads are known
+const litRoads = [];                                         // for the street lamps: { kind, lit, name, width, line }
 const roadPoints = [];                                       // places where a person can stand
 for (const e of raw.elements) {
   const tags = e.tags || {};
@@ -543,7 +545,7 @@ for (const e of raw.elements) {
     if (shapes.has(key(e))) count.reshaped++;
     for (const piece of shapes.has(key(e)) ? [shapes.get(key(e)).line] : stretches(key(e), line)) {
       if (!crossings.hidden.includes(key(e))) { for (const s of strips) addStrip(piece, s); plan.roads.push([strips.at(-1).width, tags.highway, piece]); }
-      if (!tags.tunnel) addStreet(tags.highway, piece);
+      if (!tags.tunnel) { addStreet(tags.highway, piece); if (!tags.bridge) litRoads.push({ kind: tags.highway, lit: tags.lit, name: tags.name, width: strips.at(-1).width, line: piece }); }
       if (!tags.tunnel) for (const p of piece) roadPoints.push(p);
       if (tags.name) nameStreet(piece, tags.name);
     }
@@ -567,7 +569,7 @@ const shedFile = `data/years/${YEAR}-outbuildings.json`;
 for (const b of layer && existsSync(shedFile) ? JSON.parse(readFileSync(shedFile)).buildings : []) addBuilding({ type: 'b', id: b.id.slice(1), tags: { building: b.area >= 14 ? 'garage' : 'shed' } }, { outer: G.cleanRing(b.outer), holes: [] });
 
 for (const r of layer?.roads ?? []) {                         // roads of that year that are not in the map of today
-  for (const piece of stretches(r.id, r.line)) { addStreet(r.kind, piece); if (r.name) nameStreet(piece, r.name); const strips = S.roadStyle({ highway: r.kind }) ?? []; for (const s of strips) addStrip(piece, s); if (strips.length) plan.roads.push([strips.at(-1).width, r.kind, piece]); }
+  for (const piece of stretches(r.id, r.line)) { addStreet(r.kind, piece); if (r.name) nameStreet(piece, r.name); const strips = S.roadStyle({ highway: r.kind }) ?? []; for (const s of strips) addStrip(piece, s); if (strips.length) { plan.roads.push([strips.at(-1).width, r.kind, piece]); litRoads.push({ kind: r.kind, name: r.name, width: strips.at(-1).width, line: piece }); } }
   roadPoints.push(...r.line); count.roadsBack++;
 }
 for (const b of layer?.added ?? []) {
@@ -738,6 +740,20 @@ if (THINGS) {
     raw, key, gone, shapes, polysOf, pts, groundAt, shadeOf, lay, collide, houses: standing, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], streetsNear: (p) => nearby(streetCells, p, 2), roadsNear, tracks, toEdge, shops: SHOPS,
     trees: [...tiles.values()].flatMap((t) => t.plants), keepOff: [...places.map((p) => [p.x, p.z, 4]), ...(STATION ? [[...station98.spot(-20, 0), 7]] : [])], hard: (p) => { const c = coverAt(p[0], p[1]); return c === 4 ? 'yes' : !c && 'maybe'; },
   });
+  // The lamps come last and take what room is left.
+  const { frame } = shown.room, light = [...shown.lights], DARKLY = [44, 44, 46];
+  if (station98) {
+    const at = (s, o) => station98.spot(s, o), along = (() => { const [a, b] = [at(0, 0), at(0, 1)]; return [b[0] - a[0], b[1] - a[1]]; })(), over = (p, y) => y - groundAt(p);
+    for (let o = 20; o < 88; o += 11) light.push([at(23.45, o), over(at(23.45, o), 4.3), along, BARE]);                // under the platform roof
+    for (const o of [-34, -10, 24, 52, 80, 108, 136, 164]) light.push([at(9.3, o), over(at(9.3, o), 5.1), along, LOW]); // on the first platform
+    for (const o of [100, 128, 156]) light.push([at(23.45, o), over(at(23.45, o), 5.1), along, LOW]);
+    for (const o of [22, 50, 78]) light.push([at(39.5, o), over(at(39.5, o), 5.1), along, LOW]);
+    light.push([at(-17.3, 0), over(at(-17.3, 0), 3.9), along, BARE], [at(STATION.tunnel.end + 5, 7.5), 4.6, along, LOW]);
+  }
+  const { lamps, count: n } = placeLamps({ roads: litRoads, extra: light, ...shown.room, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], toEdge, groundAt, collide, tight: (p, r) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([x, z]) => tileAt([p[0] + x, p[1] + z]).walls.some(([a, b]) => toEdge(p, a, b) < r)),
+    wire: (a, b) => { const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], m = frame(c, [0, 1], 0), q = [a, b].map((p) => { const [s, o] = m.local([p[0], p[1]]); return [s, p[2], o]; }); m.beam('plain', q[0], q[1], 0.03, 0.03, DARKLY); } });
+  shown.lamps = lamps; for (const l of lamps) tileAt(l.at).lamps.push(l);
+  console.log(`  ${lamps.length} street lamps: ${Object.entries(n).map(([k, v]) => `${v} ${k}`).join(', ')}`);
   placeFaces(shown.faces);
 }
 
@@ -771,6 +787,7 @@ function blob(t) {
   add('walls', seg(t.walls, false));
   add('streets', seg(t.streets, true));
   if (t.plants.length) add('plants', Int16Array.from(t.plants.flatMap((p) => [cm(p[0] - cx, 'tree'), cm(p[1] - cz, 'tree'), cm(p[2], 'tree'), cm(p[3], 'tree'), p[4]])));
+  if (t.lamps.length) add('lamps', Int16Array.from(t.lamps.flatMap((l) => [cm(l.at[0] - cx, 'lamp'), cm(l.at[1] - cz, 'lamp'), cm(l.h, 'lamp'), Math.round(l.angle * 1000), l.kind, l.state])));
   const ground = gridOf(t.i, t.k); add('ground', ground.cm);
   if (t.decks.length) add('decks', Int16Array.from(t.decks.flatMap(([a, b, ya, yb, w]) => [cm(a[0] - cx, 'bridge'), cm(a[1] - cz, 'bridge'), cm(b[0] - cx, 'bridge'), cm(b[1] - cz, 'bridge'), cm(ya, 'bridge'), cm(yb, 'bridge'), cm(w, 'bridge')])));
   if (t.under.length) add('under', Int16Array.from(t.under.flatMap(([a, b, low, high]) => [cm(a[0] - cx, 'bridge'), cm(a[1] - cz, 'bridge'), cm(b[0] - cx, 'bridge'), cm(b[1] - cz, 'bridge'), cm(low, 'bridge'), cm(high, 'bridge')])));
@@ -815,7 +832,7 @@ function gates() {
 }
 const head = Buffer.from(JSON.stringify({
   version: 1, name: 'Eslöv', year: layer ? YEAR : null, leftOut: count.left, unsure: layer ? layer.unsure.length : 0, tileSize: TILE, origin: ORIGIN, ground: S.GROUND, cover: S.COVER, bounds,
-  spawn, places, gates: gates(), mapDate: raw.osm3s.timestamp_osm_base, credit: 'Map data © OpenStreetMap contributors, ODbL' + (layer ? '. Rolled back with aerial photos © Lantmäteriet, CC BY 4.0' : ''), tiles: index,
+  spawn, places, gates: gates(), tunnel: station98?.tunnel ?? null, mapDate: raw.osm3s.timestamp_osm_base, credit: 'Map data © OpenStreetMap contributors, ODbL' + (layer ? '. Rolled back with aerial photos © Lantmäteriet, CC BY 4.0' : ''), tiles: index,
 }));
 const start = Buffer.alloc(8); start.write('KP98'); start.writeUInt32LE(pad(head.length), 4);
 const pack = Buffer.concat([start, head, Buffer.alloc(pad(head.length) - head.length), ...blobs]);
@@ -830,7 +847,7 @@ const planText = JSON.stringify({ year: layer ? YEAR : null, bounds, ground: S.G
 save('public/map/plan.json', planText);
 mkdirSync('data/work', { recursive: true });
 save('data/work/features.json', JSON.stringify({ bounds, ...features }));
-save('data/work/things.json', JSON.stringify({ things: shown.things, roofs: standing.filter((h) => h.canopy).map((h) => ({ id: h.id, at: h.c, under: h.canopy.under + h.canopy.lift })) }));
+save('data/work/things.json', JSON.stringify({ lamps: (shown.lamps ?? []).map((l) => [...l.at.map((v) => Math.round(v * 100) / 100), l.h, l.kind, l.state]), things: shown.things, roofs: standing.filter((h) => h.canopy).map((h) => ({ id: h.id, at: h.c, under: h.canopy.under + h.canopy.lift })) }));
 
 console.log(`Eslöv, map of ${raw.osm3s.timestamp_osm_base.slice(0, 10)}${layer ? `, rolled back to ${YEAR}: ${gone.size} things left out, ${count.added} put back, ${count.cut} lines cut, ${count.reshaped} in their old shape, ${count.roadsBack} old roads, ${layer.unsure.length} unsure` : ', as it is today'}`);
 console.log(`  ${count.buildings} buildings (${count.gabled} gabled, ${count.hipped} hipped, ${count.flat} flat; ${count.measured} measured by laser; ${count.doors} with a front), ${count.roads} roads and paths, ${count.rails} tracks, ${count.areas} areas, ${count.barriers} hedges and walls, ${count.trees} trees, ${count.bushes} bushes`);

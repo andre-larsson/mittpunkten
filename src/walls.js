@@ -8,7 +8,8 @@
 // more triangles than none.
 
 import * as THREE from 'three';
-import { MATERIALS, REPEAT, BAYS, VARIANTS, bay } from './looks.js';
+import { MATERIALS, REPEAT, BAYS, VARIANTS, EVENING, bay } from './looks.js';
+import { nightly } from './light.js';
 
 const M = 128, P = 64;                                       // pixels of a material and of a bay
 const rnd = (a, b, c = 0) => { let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 1, 668265263) ^ Math.imul(c + 1, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -36,21 +37,21 @@ const WHITE = [186, 184, 176], FRAME = [150, 148, 142], DARK = [40, 42, 46], MET
 const DOORS = [[74, 58, 48], [58, 74, 66], [92, 52, 44], [86, 84, 80]], SHOPS = [[62, 72, 64], [98, 52, 46], [54, 62, 82], [150, 140, 116]];
 
 function sheet() {
-  const px = new Float32Array(P * P * 4), put = (x, y, c, a = 1) => {
+  const px = new Float32Array(P * P * 4), shine = new Float32Array(P * P), put = (x, y, c, a = 1, light = 0) => {      // `shine` is how much of a lit room shows
     if (x < 0 || y < 0 || x >= P || y >= P) return;
-    const o = (y * P + x) * 4; for (let j = 0; j < 3; j++) px[o + j] = px[o + j] * (1 - a) + c[j] * a; px[o + 3] = px[o + 3] * (1 - a) + 255 * a;      // colours are stored multiplied by how much they cover
+    const o = (y * P + x) * 4; for (let j = 0; j < 3; j++) px[o + j] = px[o + j] * (1 - a) + c[j] * a; px[o + 3] = px[o + 3] * (1 - a) + 255 * a; shine[y * P + x] = shine[y * P + x] * (1 - a) + light * 255 * a;      // colours are stored multiplied by how much they cover
   };
   const box = (x0, y0, x1, y1, c, a = 1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) put(x, y, c, a); };
   // Glass: a little sky at the top, a dark room below, and what people have in their windows.
   const glass = (x0, y0, x1, y1, inside = 0) => {
     const w = x1 - x0, h = y1 - y0;
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-      const f = (y - y0) / h, d = 74 - 40 * f + (rnd(x, y, 21) - 0.5) * 8; let c = [d * 0.92, d, d * 1.05];
-      if (inside === 1 && (x - x0 < w * 0.2 || x1 - x <= w * 0.2)) c = CLOTH.map((v) => v * (0.72 + 0.14 * (x % 2)));        // curtains
-      if (inside === 2 && f < 0.45) c = CLOTH.map((v) => v * (y % 2 ? 0.62 : 0.8));                                           // a blind, half down
-      if (inside === 3 && y - y0 < h * 0.18) c = CLOTH.map((v) => v * (0.7 + 0.12 * (x % 3)));                                // a valance, and a plant
-      if (inside === 3 && y1 - y < h * 0.34 && Math.abs(x - (x0 + x1) / 2) < 1 + (y1 - y) % 4) c = [44, 58, 40];
-      put(x, y, c);
+      const f = (y - y0) / h, d = 74 - 40 * f + (rnd(x, y, 21) - 0.5) * 8; let c = [d * 0.92, d, d * 1.05], light = 0.82 + f * 0.18;
+      if (inside === 1 && (x - x0 < w * 0.2 || x1 - x <= w * 0.2)) { c = CLOTH.map((v) => v * (0.72 + 0.14 * (x % 2))); light = 0.5 + 0.1 * (x % 2); }        // curtains
+      if (inside === 2 && f < 0.45) { c = CLOTH.map((v) => v * (y % 2 ? 0.62 : 0.8)); light = y % 2 ? 0.36 : 0.5; }                                           // a blind, half down
+      if (inside === 3 && y - y0 < h * 0.18) { c = CLOTH.map((v) => v * (0.7 + 0.12 * (x % 3))); light = 0.5; }                                // a valance, and a plant
+      if (inside === 3 && y1 - y < h * 0.34 && Math.abs(x - (x0 + x1) / 2) < 1 + (y1 - y) % 4) { c = [44, 58, 40]; light = 0.12; }
+      put(x, y, c, 1, light);
     }
   };
   // A frame with panes. `cols` and `rows` are where the bars go, as shares of the width and the height.
@@ -62,7 +63,7 @@ function sheet() {
     box(x0 - 2, y1, x1 + 2, y1 + 2, METAL); box(x0 - 1, y1 + 2, x1 + 1, y1 + 4, [20, 20, 20], 0.22);                          // the sill and its shadow
   };
   const door = (x0, y0, x1, y1, c, pane) => { box(x0 - 1, y0 - 1, x1 + 1, P, WHITE); box(x0, y0, x1, y1, c); if (pane) glass(...pane); box(x0, y1, x1, P, [104, 102, 98]); box(x1 - 3, Math.round((y0 + y1) / 2) + 2, x1 - 1, Math.round((y0 + y1) / 2) + 3, [170, 160, 120]); };
-  return { px, put, box, glass, window, door };
+  return { px, shine, put, box, glass, window, door };
 }
 
 const DRAW = {
@@ -99,21 +100,21 @@ const DRAW = {
   maindoor: (s, v) => { s.box(8, 4, 56, P, [140, 138, 134]); s.door(14, 12, 50, 62, DOORS[(v & 1) * 2], [17, 15, 47, 30, 0]); s.box(31, 12, 33, 62, [54, 44, 38]); },
 };
 
-function layers(size, count, data, filter) {
-  const t = new THREE.DataArrayTexture(data, size, size, count);
+function layers(size, count, data, filter, format = THREE.RGBAFormat) {
+  const t = new THREE.DataArrayTexture(data, size, size, count); t.format = format;
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.NearestFilter; t.minFilter = filter; t.generateMipmaps = true; t.needsUpdate = true;
   return t;
 }
 
-export function bayPicture(kind, variant) { const s = sheet(); DRAW[kind](s, variant); return s.px; }
+export function bayPicture(kind, variant, part = 'px') { const s = sheet(); DRAW[kind](s, variant); return s[part]; }
 export const materialAt = (kind, x, y) => PAINT[kind](x, y);
 
 // The material for every wall. Four numbers of four bytes come with each wall, see README.md.
 export function wallMaterial() {
-  const grey = new Uint8Array(M * M * 4 * MATERIALS.length), bays = new Uint8Array(P * P * 4 * BAYS.length * VARIANTS);
+  const grey = new Uint8Array(M * M * 4 * MATERIALS.length), bays = new Uint8Array(P * P * 4 * BAYS.length * VARIANTS), rooms = new Uint8Array(P * P * BAYS.length * VARIANTS);
   MATERIALS.forEach((name, n) => { for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) { const o = ((n * M + y) * M + x) * 4; grey.fill(Math.round(PAINT[name](x, y)), o, o + 3); grey[o + 3] = 255; } });
-  BAYS.forEach((name, n) => { for (let v = 0; v < VARIANTS; v++) bays.set(Uint8Array.from(bayPicture(name, v), Math.round), (n * VARIANTS + v) * P * P * 4); });
-  const uniforms = { wallStuff: { value: layers(M, MATERIALS.length, grey, THREE.LinearMipmapLinearFilter) }, wallBays: { value: layers(P, BAYS.length * VARIANTS, bays, THREE.NearestMipmapLinearFilter) } };
+  BAYS.forEach((name, n) => { for (let v = 0; v < VARIANTS; v++) { bays.set(Uint8Array.from(bayPicture(name, v), Math.round), (n * VARIANTS + v) * P * P * 4); rooms.set(Uint8Array.from(bayPicture(name, v, 'shine'), Math.round), (n * VARIANTS + v) * P * P); } });
+  const uniforms = { wallStuff: { value: layers(M, MATERIALS.length, grey, THREE.LinearMipmapLinearFilter) }, wallBays: { value: layers(P, BAYS.length * VARIANTS, bays, THREE.NearestMipmapLinearFilter) }, wallRooms: { value: layers(P, BAYS.length * VARIANTS, rooms, THREE.NearestMipmapLinearFilter, THREE.RedFormat) } };
   const m = new THREE.MeshBasicMaterial({ vertexColors: true });
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -123,7 +124,8 @@ export function wallMaterial() {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n vSpot = spot / vec2(256.0, 1024.0) - vec2(0.0, 1.0); vSize = size * vec4(0.02, 0.05, 1.0, 0.02); vKind = kind; vExtra = extra;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray;
-      uniform sampler2DArray wallStuff; uniform sampler2DArray wallBays;
+      uniform sampler2DArray wallStuff; uniform sampler2DArray wallBays; uniform sampler2DArray wallRooms;
+      const float EVENING[${EVENING.length}] = float[](${EVENING.map((v) => v.toFixed(2)).join(', ')});
       varying vec2 vSpot; flat varying vec4 vSize; flat varying vec4 vKind; flat varying vec4 vExtra;
       const float REPEAT[${REPEAT.length}] = float[](${REPEAT.map((r) => r.toFixed(2)).join(', ')});`)
       .replace('#include <color_fragment>', `
@@ -147,9 +149,18 @@ export function wallMaterial() {
           float luck = same ? floor(mod(vExtra.w, 4.0)) : floor(fract(sin(dot(vec3(cell, vExtra.w), vec3(12.9898, 78.233, 37.719))) * 43758.5453) * 4.0);
           vec4 over = textureGrad(wallBays, vec3(pixel.x, 1.0 - pixel.y, bay * 4.0 + luck), dFdx(vSpot) * vec2(1.0, -1.0), dFdy(vSpot) * vec2(1.0, -1.0));
           wall = wall * (1.0 - over.a) + over.rgb * light;
+          if (night > 0.0) {                                                                                                     // who is at home
+            vec2 room = bay == ${bay('stairwindow')}.0 || bay == ${bay('stairdoor')}.0 ? vec2(cell.x, 0.0) : bay == ${bay('shop')}.0 || bay == ${bay('shopdoor')}.0 ? vec2(floor(cell.x / 3.0), 0.0) : cell;
+            float who = fract(sin(dot(vec3(room, vExtra.w), vec3(39.346, 11.135, 83.155))) * 24634.6345), tone = fract(who * 57.31);
+            if (who < EVENING[int(bay + 0.5)] * smoothstep(0.2, 1.0, night)) {
+              vec3 bulb = tone < 0.62 ? vec3(1.0, 0.72, 0.36) : tone < 0.9 ? vec3(1.0, 0.86, 0.6) : vec3(0.34, 0.5, 0.86) * (0.62 + 0.38 * fract(sin(floor(clock * 5.0) + who * 900.0) * 4375.85));      // the last ones are watching television
+              if (bay == ${bay('shop')}.0 || bay == ${bay('shopdoor')}.0 || bay == ${bay('stairwindow')}.0 || bay == ${bay('stairdoor')}.0) bulb = vec3(0.86, 0.88, 0.7) * (0.16 + 0.42 * pixel.y * pixel.y);
+              ownLight = bulb * textureGrad(wallRooms, vec3(pixel.x, 1.0 - pixel.y, bay * 4.0 + luck), dFdx(vSpot) * vec2(1.0, -1.0), dFdy(vSpot) * vec2(1.0, -1.0)).r * 0.82;
+            }
+          }
         }
         diffuseColor.rgb = wall;
       }`);
   };
-  return m;
+  return nightly(m, 'wall');
 }

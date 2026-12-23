@@ -114,6 +114,9 @@ on the pin. `http://localhost:5198/#comment-3` opens at a comment.
 | F | fast travel |
 | N | walk through walls |
 | B | lower or raise the barriers at the level crossings |
+| C | stand still with your legs crossed |
+| L | day or night |
+| K | sound on or off |
 | M | the map: drag, zoom, click a spot and go there. The years show aerial photos |
 | V | the small map on or off |
 | O | lay an aerial photo on the ground, then the next year, then none |
@@ -121,6 +124,11 @@ on the pin. `http://localhost:5198/#comment-3` opens at a comment.
 | R | back to the start |
 
 On a phone, drag the left half of the screen to walk and the right half to look.
+
+Chrome under Linux with a scaled display puts the hidden pointer back in the lower
+right corner of the window instead of the middle, and then one cannot look right.
+`mouse()` in `src/player.js` notices that and takes the mouse anew. Firefox does not
+have the fault.
 
 A link can carry a spot: `#x=120&z=-40&yaw=90` is 120 m east and 40 m north of
 the station, facing east.
@@ -301,6 +309,21 @@ the walls against the house next door, which stay bare. The windows are not
 geometry: the shader divides each wall into bays and storeys and puts a 64 pixel
 picture in each. All pictures are drawn in `src/walls.js`, none comes from a photo.
 
+## Night
+
+L switches between day and night, and the start page lets one arrive at either.
+
+- **Lamps:** `tools/lamps.mjs` sets out about 2,900. The map has none, only a tag on some roads that says they are lit, so every position is a guess: along all streets with houses and along the paths tagged as lit. Main streets have tall orange lamps, the others low pale ones. About 4 in 100 are dead and 6 in 100 flicker.
+- **Light:** `src/lamps.js` draws the lamps around the player from above into a small picture, and every surface looks up its own spot in it (`src/light.js`). Walls do not cast shadows.
+- **Windows:** which ones are lit is drawn by lot, with the shares in `EVENING` in `src/looks.js`.
+- **Light that is built in:** the station's rooms and the lamps under petrol station roofs have their light in their colours. Those faces have 128 added to their look in the pack.
+
+### What happens in the tunnel
+
+At night, somebody who walks past the middle of the station tunnel meets the gloson, the ghost sow of southern Swedish folklore, who runs between people's legs and splits them. Who stands still with crossed legs (hold C) is safe, and the stairs are a way out. `src/gloson.js` has the rules and nothing else, so `npm test` can play it through. `src/night.js` gives it light, shape and sound. It happens once; switch to day and back to have it again.
+
+All sound is made in `src/sound.js` from noise and tones. K turns it off.
+
 ## The pack
 
 `eslov.bin` is one file: the bytes `KP98`, a 32-bit length, an index as JSON,
@@ -322,6 +345,7 @@ to four bytes:
 | `walls` | Int16 × 4 | collision walls: x, z, x, z |
 | `streets` | Int16 × 5 | pieces of named streets: x, z, x, z, index into `names` |
 | `plants` | Int16 × 5 each | x and z from the middle of the tile, height and radius in cm, then 0 for a tree and 1 for a bush. Only where there are any |
+| `lamps` | Int16 × 6 each | street lamps: x and z, height in cm, the way it leans in thousandths of a radian, kind (0 tall, 1 low, 2 on a wire, 3 only light), state (0 works, 1 flickers, 2 dead). Only where there are any |
 | `ground` | Int16, n × n | heights in cm over the station, row by row from the north-west; n is 11, 21, 51 or 101 |
 | `decks` | Int16 × 7 each | railway bridges: both ends (x, z, x, z), the height at each, half the width |
 | `under` | Int16 × 6 each | walls that only count for feet between two heights: x, z, x, z, from, to |
@@ -361,13 +385,14 @@ to four bytes:
 
 - Outside the centre there are no measured heights: Harjagersvägen, Ellingevägen,
   Trollenäsvägen and Östra vägen still cross the railway on the level.
-- What each shop sold, the petrol prices and the parked cars are made up.
+- What the shops sold is known from 2013 at the earliest. The petrol prices and the parked cars are made up.
 - The luggage tunnel under the station is a closed door. Where it stood is a guess.
 - The waiting room, the ticket office and the other rooms of the station are doors too.
 - The little streams are only as high as the measured ground.
 - Hedges, walls and fences block the way. Gates are not open. Use N if stuck.
 - Disused and abandoned tracks are left out.
-- Trees only in the centre. No street furniture, no interiors, no sound.
+- Trees only in the centre. The station is the only place one can go into.
+- Light passes through houses, and shop windows throw no light on the pavement.
 
 ## Credit
 

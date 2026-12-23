@@ -4,6 +4,7 @@
 // Swedish kind with half barriers.
 
 import * as THREE from 'three';
+import { nightly } from './light.js';
 
 const RED = [150, 44, 38], YELLOW = [196, 166, 60], POST = [150, 150, 146], BLACK = [30, 30, 32], GREY = [104, 104, 102];
 
@@ -29,7 +30,7 @@ const boom = (length) => boxes(Array.from({ length: Math.ceil(length / 0.5) }, (
 export class Gate {
   constructor(scene, world, { name, x, z, dx, dz, width, back }) {
     this.name = name; this.x = x; this.z = z; this.down = 0; this.want = 0; this.closed = null; this.parts = [];
-    const paint = new THREE.MeshBasicMaterial({ vertexColors: true }), lamp = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(...c.map((v) => v / 255)) }), dot = new THREE.CircleGeometry(0.1, 8);
+    const paint = nightly(new THREE.MeshBasicMaterial({ vertexColors: true }), 'gate'), lamp = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(...c.map((v) => v / 255)) }), dot = new THREE.CircleGeometry(0.1, 8);
     this.lamps = { white: lamp([60, 60, 58]), left: lamp([60, 22, 20]), right: lamp([60, 22, 20]) }; this.booms = []; this.segments = [];
     for (const s of [1, -1]) {                               // one for each way the traffic comes
       const tx = dx * s, tz = dz * s, side = width / 2 + 0.9, px = x - tx * back - tz * side, pz = z - tz * back + tx * side, group = new THREE.Group(), length = width / 2 + 0.6;

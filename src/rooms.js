@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { LOOKS, SPAN, WORDS, aspect } from './roomlooks.js';
 import { materialAt } from './walls.js';
+import { nightly } from './light.js';
 
 const P = 128;
 const rnd = (a, b, c = 0) => { let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 1, 668265263) ^ Math.imul(c + 1, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -59,6 +60,7 @@ const LINES = {
   timetable: (g) => { box(g, '#e6e3d6', 0, 0, P, P); box(g, '#1f4a86', 0, 0, P, 20); for (let y = 28; y < 122; y += 7) for (let x = 8; x < 116; x += 14) if (rnd(x, y, 40) < 0.8) box(g, '#55565a', x, y, 9, 3); },
   posters: (g) => { box(g, '#8d8a80', 0, 0, P, P); for (const [n, [c, d]] of [['#a63a32', '#f0e6c8'], ['#d9cfae', '#2c3a4e'], ['#2f4f6e', '#e8d27a'], ['#c9b45a', '#4a2a24']].entries()) { const x = 4 + (n & 1) * 62, y = 4 + (n >> 1) * 62; box(g, c, x, y, 57, 57); box(g, d, x + 7, y + 8, 43, 9); box(g, d, x + 14, y + 22, 28, 18); for (const k of [45, 50]) box(g, d, x + 9, y + k, 39, 2); } g.clearRect(0, 0, 0, 0); },
   hoop: (g) => { box(g, '#d9d7cc', 0, 0, P, P); g.strokeStyle = '#a8412c'; g.lineWidth = 6; g.strokeRect(5, 5, P - 10, P - 10); g.strokeRect(42, 58, 44, 44); },
+  note: (g) => { box(g, '#e8e2cc', 0, 0, P, P); box(g, '#cfc6a4', 44, 0, 40, 9); g.fillStyle = '#26304e'; g.font = 'italic 21px "Segoe Print", "Comic Sans MS", "URW Chancery L", cursive'; g.textAlign = 'center'; for (const [n, t] of ['Till dig som', 'går här i natt:', 'KORSA BENEN', 'om hon kommer'].entries()) { g.save(); g.translate(64, 34 + n * 27); g.rotate(-0.03); g.scale(0.8, 1); g.fillText(t, 0, 0); g.restore(); } },
   plate: (g) => { box(g, '#e4e2d8', 0, 0, P, P); text(g, 'KNP 098', 64, 68, 92, '#1c1c1e', 3.4); },
 };
 function paint(name) {
@@ -87,15 +89,28 @@ export function roomMaterial() {
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec2 place; attribute float look; varying vec2 vPlace; flat varying float vLook;
+      attribute vec2 place; attribute float look; varying vec2 vPlace; flat varying float vLook; flat varying float vOwn;
       const float SPAN[${SPAN.length}] = float[](${SPAN.map((v) => v.toFixed(2)).join(', ')});`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vLook = look; vPlace = place * 0.01 / SPAN[int(look + 0.5)];');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n vOwn = step(127.5, look); vLook = look - 128.0 * vOwn; vPlace = place * 0.01 / SPAN[int(vLook + 0.5)];');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
       precision highp sampler2DArray;
-      uniform sampler2DArray roomStuff; uniform float inside; varying vec2 vPlace; flat varying float vLook;`)
-      .replace('#include <color_fragment>', 'vec4 stuff = texture(roomStuff, vec3(vPlace, vLook)); if (stuff.a < 0.35) discard; diffuseColor.rgb = min(vec3(1.0), vColor.rgb * stuff.rgb * 2.0);')
+      uniform sampler2DArray roomStuff; uniform float inside; varying vec2 vPlace; flat varying float vLook; flat varying float vOwn; uniform vec4 tunnelAt; uniform float tunnelEnd; uniform vec3 tubes[8]; uniform float dim;`)
+      .replace('#include <color_fragment>', `vec4 stuff = texture(roomStuff, vec3(vPlace, vLook)); if (stuff.a < 0.35) discard; diffuseColor.rgb = min(vec3(1.0), vColor.rgb * stuff.rgb * 2.0);
+      int what = int(vLook + 0.5);
+      if (vOwn > 0.5) {
+        if (what == ${LOOKS.indexOf('panes')} || what == ${LOOKS.indexOf('skylight')}) diffuseColor.rgb *= 1.0 - 0.94 * night;      // no day outside these windows any more
+        vec2 to = vWorld.xz - tunnelAt.xy; float along = dot(to, tunnelAt.zw), off = abs(dot(to, vec2(-tunnelAt.w, tunnelAt.z)));
+        float here = smoothstep(-5.0, 0.0, along) * (1.0 - smoothstep(2.3, 6.5, off)) * step(vWorld.y, 0.9);      // in the tunnel every tube counts
+        if (here > 0.0) {
+          float now = 0.5 * dim, built = 0.5; for (int i = 0; i < 8; i++) { float g = 1.0 / (1.0 + (along - tubes[i].x) * (along - tubes[i].x) / 7.0); now += tubes[i].y * g; built += tubes[i].z * g; }
+          diffuseColor.rgb *= mix(1.0, now / built, here) * (1.0 - 0.7 * night * smoothstep(tunnelEnd - 9.0, tunnelEnd, along));
+        }
+      } else if (what >= ${LOOKS.indexOf(Object.keys(WORDS)[0])} || what == ${LOOKS.indexOf('prices')}) ownLight = diffuseColor.rgb * 0.34;      // signs have a lamp of their own
+      else if (what == ${LOOKS.indexOf('phonebox')}) ownLight = vec3(0.3, 0.36, 0.3);
+      else if (what == ${LOOKS.indexOf('archglass')} || what == ${LOOKS.indexOf('darkpanes')}) ownLight = vec3(1.0, 0.76, 0.42) * 0.5 * (1.0 - smoothstep(0.24, 0.3, stuff.r));      // the station is lit
+`)
       .replace('#include <fog_fragment>', 'float gone = smoothstep(fogNear, fogFar, vFogDepth); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, vec3(0.07, 0.065, 0.05), inside), gone);');
   };
   m.userData.inside = uniforms.inside;
-  return m;
+  return nightly(m, 'room', 'vOwn');
 }

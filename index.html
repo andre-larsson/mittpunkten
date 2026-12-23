@@ -15,7 +15,10 @@
     <input id="goto" placeholder="N15-37 or a street, then Enter" spellcheck="false" autocomplete="off" hidden>
     <pre id="stats"></pre>
   </div>
+  <div id="black"></div>
   <div id="flash" role="status"></div>
+  <div id="say" role="status"></div>
+  <button id="cross" type="button" hidden>Cross your legs</button>
   <canvas id="mini" hidden></canvas>
   <div id="map" hidden>
     <canvas id="sheet"></canvas>
@@ -30,11 +33,14 @@
       <h1>Knutpunkt 98</h1>
       <p class="sub">A junction town in Skåne. Walking prototype.</p>
       <p id="status">Loading the town…</p>
-      <button id="go" disabled>Step off the train</button>
+      <button id="go" disabled>Arrive by day</button> <button id="gonight" disabled>Arrive at night</button>
       <table>
         <tr><td>W A S D, arrows</td><td>walk and turn</td></tr>
         <tr><td>Mouse</td><td>look (click to capture, Esc to release)</td></tr>
         <tr><td>Shift</td><td>run</td></tr>
+        <tr><td>C</td><td>stand still with your legs crossed</td></tr>
+        <tr><td>L</td><td>day or night</td></tr>
+        <tr><td>K</td><td>sound on or off</td></tr>
         <tr><td>1 to 9</td><td>go to a place</td></tr>
         <tr><td>G</td><td>go to a grid square (N15-37) or a street</td></tr>
         <tr><td>M</td><td>map of the town (click a spot to go there)</td></tr>

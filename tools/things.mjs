@@ -18,7 +18,7 @@ const rgb = (hex) => [1, 3, 5].map((n) => parseInt(hex.slice(n, n + 2), 16));
 
 export function buildThings(D, town) {
   const { raw, key, gone, shapes, polysOf, groundAt, shadeOf, lay, collide, houses, housesNear, streetsNear, roadsNear, trees, tracks, keepOff, hard, toEdge, shops } = town;
-  const faces = [], things = [], marks = [], byId = new Map(houses.map((h) => [h.id, h]));
+  const faces = [], things = [], marks = [], lights = [], byId = new Map(houses.map((h) => [h.id, h]));
   const luck = (p, salt) => G.hash01(Math.abs(Math.round(p[0] * 10) * 7919 + Math.round(p[1] * 10) * 104729) % 2147483647, salt), choose = (list, p, salt) => list[Math.floor(luck(p, salt) * list.length)];
   const add = (p, v, k) => [p[0] + v[0] * k, p[1] + v[1] * k], unit = (v) => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l]; }, middle = (ring) => G.centroid(ring);
 
@@ -60,7 +60,7 @@ export function buildThings(D, town) {
   let glow = 0;
   function frame(at, out, y) {
     const ux = out[1], uz = -out[0], spot = (s, o) => [at[0] + ux * s - uz * o, at[1] + uz * s + ux * o], local = (p) => [(p[0] - at[0]) * ux + (p[1] - at[1]) * uz, -(p[0] - at[0]) * uz + (p[1] - at[1]) * ux];
-    const m = maker({ spot, faces, base: y ?? groundAt(at), lit: (p, n) => { const l = glow || shadeOf([ux * n[0] - uz * n[2], n[1], uz * n[0] + ux * n[2]]); return [l, l, l]; } });
+    const m = maker({ spot, faces, base: y ?? groundAt(at), own: () => glow > 0, lit: (p, n) => { const l = glow || shadeOf([ux * n[0] - uz * n[2], n[1], uz * n[0] + ux * n[2]]); return [l, l, l]; } });
     const both = (name, at, w, h, colour = FULL, off = 0.005) => { m.picture(name, at, w, h, [0, 0, 1], colour, off); m.picture(name, at, w, h, [0, 0, -1], colour, off); };
     // Something with the same outline [s, y] all the way through. The outline must bulge everywhere.
     function extrude(name, ring, o0, o1, side, top = side) {
@@ -155,6 +155,7 @@ export function buildThings(D, town) {
         const s = ((j + 0.5) / f.pumps - 0.5) * (len - 1.6); m.box('plain', s - 0.42, s + 0.42, 0.16, 1.62, o - 0.24, o + 0.24, [198, 196, 188]); m.box('plain', s - 0.46, s + 0.46, 1.62, 1.86, o - 0.28, o + 0.28, f.stripe); note('petrol pump', m.spot(s, o), 0.8);
         for (const k of [1, -1]) { m.picture('pump', [s, 0.2, o + 0.24 * k], 0.8, 1.38, [0, 0, k], FULL, 0.01); const q = [[0.47, 1.3, 0.12], [0.6, 0.7, 0.2], [0.52, 0.42, 0.26], [0.36, 0.9, 0.3]].map(([a, y, b]) => [s + a * k, y, o + b * k]); for (let t = 0; t < 3; t++) m.beam('plain', q[t], q[t + 1], 0.04, 0.04, RUBBER); }
       }
+      lights.push([m.spot(0, o), under - 0.1, [0, 1], 3]);
       glow = 1.1; for (const s of [-L / 4, L / 4]) for (const k of [-1, 1]) m.level('plain', under - 0.02, s - 0.6, s + 0.6, o + k * W / n / 4 - 0.14, o + k * W / n / 4 + 0.14, [238, 236, 214], -1); glow = 0;
       m.box('plain', len / 2 - 1.05, len / 2 - 0.72, 0.16, 0.85, o - 0.16, o + 0.16, [70, 74, 72], RUBBER);
     }
@@ -277,5 +278,5 @@ export function buildThings(D, town) {
       const m = frame(p, across), w = 0.28 + luck(p, 27) * 0.26, h = 0.55 + luck(p, 28) * 0.6, c = choose([[116, 114, 112], [84, 82, 84], [138, 122, 114], [102, 106, 104]], p, 29); if (luck(p, 31) < 0.4) m.extrude('concrete', [[-w, -0.1], [w, -0.1], [w, h * 0.8], [w * 0.5, h], [-w * 0.5, h], [-w, h * 0.8]], -0.09, 0.09, c); else m.box('concrete', -w, w, -0.1, h, -0.09, 0.09, c); note('gravestone', p, 0);
     }
   }
-  return { faces, things, marks };
+  return { faces, things, marks, lights, room: { free, block, frame } };
 }
