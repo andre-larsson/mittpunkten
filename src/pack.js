@@ -5,7 +5,8 @@ const text = new TextDecoder();
 export async function loadPack(url, progress = () => {}) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
-  const total = Number(res.headers.get('content-length')) || 0, chunks = [];
+  // A compressed answer gives its compressed length, but the bytes arrive unpacked: then there is no total to count against.
+  const total = res.headers.get('content-encoding') ? 0 : Number(res.headers.get('content-length')) || 0, chunks = [];
   let got = 0;
   for (const reader = res.body.getReader(); ;) {
     const { done, value } = await reader.read();

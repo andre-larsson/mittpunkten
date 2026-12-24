@@ -159,7 +159,7 @@ async function start(saved = {}) {
   $('about').textContent = pack.year
     ? `Streets and buildings are today's map with ${pack.leftOut} newer buildings left out, after an aerial photo from ${pack.year}. This is a first pass: ${pack.unsure} things are unsure, and roads lost since then are mostly missing. In the centre, heights, roofs, trees and the ground are measured from laser scans and photos. Wall colours are placeholders.`
     : 'Buildings and streets come from the map as it is today. Heights and colours are placeholders.';
-  if (pack.year) $('credit').textContent = `Map data © OpenStreetMap contributors · Aerial photos, laser scans and building register © Lantmäteriet`;
+  if (pack.year) $('credit').textContent = `Map data © OpenStreetMap contributors, ODbL · Aerial photos, laser scans and building register © Lantmäteriet, CC BY 4.0`;
   try {                                                      // the map is an extra: without it the walk goes on
     const get = async (f) => (await fetch(`./map/${f}`)).json(), plan = await get('plan.json'), photos = await get('photos.json').catch(() => []);
     map = new TownMap(plan, photos, pack.places, { map: $('map'), sheet: $('sheet'), mini: $('mini'), years: $('years'), go: $('mapgo'), under: $('mapunder'), note: $('mapnote') }, () => player, (x, z) => { world.update(x, z, 250); const [a, b] = world.openSpot(x, z); player.place({ x: a, z: b, yaw: player.yaw }); });
