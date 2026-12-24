@@ -78,7 +78,7 @@ export function buildThings(D, town) {
   // ---------------------------------------------------------------- the things
 
   function car(p, out, salt = 0) {                             // it points along s
-    const m = frame(p, out), c = CARS[Math.floor(luck(p, 21 + salt) * CARS.length)], estate = luck(p, 22) < 0.4, glass = [44, 50, 54], back = estate ? -2.02 : -1.62, y = (v) => v;
+    const m = frame(p, out), c = CARS[Math.floor(luck(p, 21 + salt) * CARS.length)], estate = luck(p, 22) < 0.4, glass = [44, 50, 54], back = estate ? -2.02 : -1.62;
     m.extrude('plain', [[-2.16, 0.3], [2.12, 0.3], [2.2, 0.56], [2.08, 0.76], [0.98, 0.9], [-2.1, 0.94], [-2.2, 0.6]], -0.83, 0.83, c);
     m.extrude('plain', [[1.02, 0.88], [0.32, 1.37], [back + 0.34, 1.39], [back, 0.92]], -0.72, 0.72, glass); m.box('plain', back + 0.32, 0.34, 1.37, 1.42, -0.73, 0.73, c);
     for (const s of [-0.62, 0.32]) for (const o of [-0.735, 0.735]) m.alongS('plain', o, s - 0.05, s + 0.05, 0.92, 1.38, c, Math.sign(o));
@@ -167,7 +167,7 @@ export function buildThings(D, town) {
     h.done = true; marks.push(['Bensin', ...c]);
   }
   for (const h of houses) if (h.canopy && !h.done) {
-    const ring = h.rings[0], { under, lift } = h.canopy, c = middle(ring), n = Math.max(ring.length, 4);
+    const ring = h.rings[0], { under, lift } = h.canopy;
     for (const [i, a] of ring.entries()) { const b = ring[(i + 1) % ring.length], l = G.dist(a, b), k = Math.max(1, Math.round(l / 5)); for (let j = 0; j < k; j++) {
       const q = [a[0] + (b[0] - a[0]) * (j + 0.5 / k * 0) / k, a[1] + (b[1] - a[1]) * j / k], inn = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], p = add(add(q, inn, 0.22), [(b[0] - a[0]) / l, (b[1] - a[1]) / l], 0.22);
       if (!G.pointInRing(p, ring) || housesNear(p).some((o) => o !== h && G.pointInRing(p, o.rings[0])) || roadsNear(p, -0.3)) continue; const m = frame(p, [0, 1], lift); m.pole(0, 0, groundAt(p) - lift - 0.1, under, 0.14, DARK); m.solid(-0.1, 0.1, -0.1, 0.1);

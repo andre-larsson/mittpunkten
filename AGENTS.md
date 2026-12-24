@@ -1,0 +1,15 @@
+# AGENTS.md instructions for mittpunkten
+
+<INSTRUCTIONS>
+- Primary goal: Mittpunkten, a walking prototype for a horror game set in Eslöv in 1998, published at https://a403.space/mittpunkten/ and linked from the root site.
+- Repository: project GitHub Pages site (Vite and three.js, no framework, `base: "./"`, so the build works under any path). The build is one classic script on purpose; see `vite.config.js`.
+- Build: `npm run build` (makes the map, then the page, output in `dist/`).
+- Lint: `npm run lint`.
+- Preview/dev: `npm run dev`; `npm run preview` serves the build.
+- Tests: `npm test` checks the map pack that `npm run map` or `npm run build` wrote. `npm run shots` takes pictures of the build in headless Chrome.
+- Sources: `src/` is the page, `tools/build-map.mjs` makes the map from `data/raw` and `data/years`. `README.md` says what each file does.
+- Generated files, not to be edited by hand: `public/map/eslov.bin` and `public/map/plan.json` (`npm run map`, not in git), `public/map/photo-*.jpg` and `photos.json` (`npm run photos`, in git, because the photos they come from are not).
+- Data: only sources whose licence allows it. See "What not to use" in `README.md`.
+- Git: commit straight to `main` after each change, once lint, build and tests pass. Do not create a branch unless the user asks for one.
+- Deploy: `.github/workflows/pages.yml` lints, builds, tests and deploys `dist/` on push to `main`.
+</INSTRUCTIONS>

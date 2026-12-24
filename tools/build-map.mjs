@@ -759,7 +759,7 @@ if (THINGS) {
     for (const o of [22, 50, 78]) light.push([at(39.5, o), over(at(39.5, o), 5.1), along, LOW]);
     light.push([at(-17.3, 0), over(at(-17.3, 0), 3.9), along, BARE], [at(STATION.tunnel.end + 5, 7.5), 4.6, along, LOW]);
   }
-  const { lamps, count: n } = placeLamps({ roads: litRoads, extra: light, ...shown.room, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], toEdge, groundAt, collide, tight: (p, r) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([x, z]) => tileAt([p[0] + x, p[1] + z]).walls.some(([a, b]) => toEdge(p, a, b) < r)),
+  const { lamps, count: n } = placeLamps({ roads: litRoads, extra: light, ...shown.room, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], groundAt, collide, tight: (p, r) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([x, z]) => tileAt([p[0] + x, p[1] + z]).walls.some(([a, b]) => toEdge(p, a, b) < r)),
     wire: (a, b) => { const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], m = frame(c, [0, 1], 0), q = [a, b].map((p) => { const [s, o] = m.local([p[0], p[1]]); return [s, p[2], o]; }); m.beam('plain', q[0], q[1], 0.03, 0.03, DARKLY); } });
   shown.lamps = lamps; for (const l of lamps) tileAt(l.at).lamps.push(l);
   console.log(`  ${lamps.length} street lamps: ${Object.entries(n).map(([k, v]) => `${v} ${k}`).join(', ')}`);

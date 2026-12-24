@@ -95,9 +95,12 @@ async function nextPhoto() {
 }
 let flashed = 0;
 function flash(text) { $('flash').textContent = text; clearTimeout(flashed); flashed = setTimeout(() => { $('flash').textContent = ''; }, 3000); }
+// Words and a black screen for what happens in the town. Nothing uses them since the gloson went.
 let saying = 0;
+/* eslint-disable no-unused-vars */
 function say(text, seconds) { $('say').textContent = text; clearTimeout(saying); if (seconds) saying = setTimeout(() => { $('say').textContent = ''; }, seconds * 1000); }
 function black(v, seconds) { $('black').style.transition = `opacity ${seconds}s`; $('black').style.opacity = v; }
+/* eslint-enable no-unused-vars */
 function openMap() { document.exitPointerLock?.(); player.keys.clear(); map.show(); }
 function closeMap() { map.hide(); player.keys.clear(); }
 $('mapclose').addEventListener('click', closeMap);

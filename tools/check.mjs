@@ -131,7 +131,7 @@ const { things, roofs } = JSON.parse(readFileSync('data/work/things.json', 'utf8
   const known = [...JSON.parse(readFileSync(`data/years/${pack.year}-shops.json`)).shops.map((s) => [s[1], s[2]]), ...JSON.parse(readFileSync('public/map/plan.json')).marks.map((m) => [m[1], m[2]])], windows = [BAYS.indexOf('shop'), BAYS.indexOf('shopdoor')]; let fronts = 0, lone = 0;
   for (const key of keys) { const [i, k] = key.split(',').map(Number), q = pack.tile(i, k).wall; if (!q) continue; for (let c = 0; c < q.pos.length / 3; c += 3) if (windows.includes(q.kind[c * 4 + 2])) { fronts++; const x = q.pos[c * 3] / 100 + (i + 0.5) * pack.tileSize, z = q.pos[c * 3 + 2] / 100 + (k + 0.5) * pack.tileSize; if (!known.some((p) => Math.hypot(p[0] - x, p[1] - z) < 110) && !planned.some((p) => Math.hypot(p[0] - x, p[1] - z) < 25)) lone++; } }
   check(fronts > 100 && !lone, `shop windows only near a known shop (${fronts} faces, ${lone} without)`);
-  let off = 0, sunk = 0; for (const [k, x, z] of things.filter(([k]) => k === 'car' || k === 'petrol pump')) { w.update(x, z, 60); if (!Number.isFinite(w.ground(x, z))) off++; for (const p of pack.places) if (Math.hypot(p.x - x, p.z - z) < 3) sunk++; }
+  let off = 0, sunk = 0; for (const [, x, z] of things.filter(([k]) => k === 'car' || k === 'petrol pump')) { w.update(x, z, 60); if (!Number.isFinite(w.ground(x, z))) off++; for (const p of pack.places) if (Math.hypot(p.x - x, p.z - z) < 3) sunk++; }
   check(!off && !sunk, `${kinds.get('car')} cars stand on the ground, and none where a walk begins`);
 }
 

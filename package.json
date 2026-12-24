@@ -9,6 +9,7 @@
     "dev": "npm run map && vite",
     "build": "npm run map && vite build",
     "preview": "vite preview",
+    "lint": "eslint .",
     "test": "node tools/check.mjs",
     "shots": "node tools/shots.mjs",
     "rollback": "node tools/build-map.mjs && python3 tools/ortho.py && python3 tools/guess.py && node tools/build-map.mjs",
@@ -24,9 +25,12 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "copc": "^0.0.9",
     "earcut": "^3.3.0",
+    "eslint": "^10.17.0",
     "geotiff": "^3.0.5",
+    "globals": "^17.15.1",
     "laz-perf": "^0.0.7",
     "vite": "^8.4.5"
   }

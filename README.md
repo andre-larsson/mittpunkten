@@ -4,12 +4,15 @@ A horror game set in Eslöv, a junction town in Skåne, in 1998. This is the
 walking prototype: the real town as grey boxes in fog, to find out if it is
 recognisable and if walking it feels right.
 
+Play it at https://a403.space/mittpunkten/. A push to `main` puts out a new version.
+
 ## Run
 
     npm install
     npm run dev        # builds the map, then serves the page
     npm run build      # builds the map and the page into dist/
     npm test           # checks the map pack and the collision
+    npm run lint       # looks for mistakes in the code
     npm run shots      # screenshots of dist/ at each place, into shots/ (needs google-chrome)
     npm run review     # the page for checking the 1998 layer against the old photo
     npm run rollback   # lays out the photo and guesses again (needs the photo, see below)
@@ -418,7 +421,8 @@ to four bytes:
 Map data © OpenStreetMap contributors, under the Open Database License:
 https://www.openstreetmap.org/copyright
 
-The 1998 layer was made with aerial photos, laser scans and the building register © Lantmäteriet, CC BY 4.0.
+The 1998 layer was made with aerial photos, laser scans and the building register © Lantmäteriet, CC BY 4.0:
+https://creativecommons.org/licenses/by/4.0/
 
 ## The map in the game
 
@@ -427,7 +431,7 @@ same shapes as the town itself. `src/map.js` draws the large and the small map f
 
 `npm run photos` turns the aerial photos in `data/work` into pictures that the game can
 show under the map and on the ground: 1998 and 2026 for the whole town, 1957, 1973 and
-2004 for the centre. They are © Lantmäteriet, CC BY 4.0, and not in git. Without them
+2004 for the centre. They are © Lantmäteriet, CC BY 4.0, and in git, unlike the rest of `public/map`. Without them
 the game only has the drawing.
 
 ## What not to use

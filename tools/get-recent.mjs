@@ -31,7 +31,7 @@ globalThis.fetch = async (...args) => {
         if (answer.status < 500 && answer.status !== 429) return new Response(await answer.arrayBuffer(), { status: answer.status, headers: answer.headers });      // the body too: a connection can break in the middle of it
         if (attempt >= 6) return answer;
       } catch (err) {
-        if (attempt >= 6) throw new Error(`${err.message}${err.cause ? `: ${err.cause.code || err.cause.message}` : ''}`);
+        if (attempt >= 6) throw new Error(`${err.message}${err.cause ? `: ${err.cause.code || err.cause.message}` : ''}`, { cause: err });
       }
       await pause(400 * 2 ** attempt);
     }

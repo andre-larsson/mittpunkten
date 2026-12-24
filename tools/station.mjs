@@ -50,7 +50,7 @@ export function buildStation(D, tracks, shadeOf) {
 
   // -------------------------------------------------------------- faces
 
-  const { sub, unit, sheet, alongS, alongO, level, box, beam, picture, arc } = maker({ spot, lit, stepOf: () => (zone === 'out' ? 60 : 1.3), faces: out.faces, own: () => zone !== 'out' });
+  const { sub, sheet, alongS, alongO, level, box, beam, picture, arc } = maker({ spot, lit, stepOf: () => (zone === 'out' ? 60 : 1.3), faces: out.faces, own: () => zone !== 'out' });
 
   // -------------------------------------------------------------- what the player stands on and walks into
 

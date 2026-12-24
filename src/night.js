@@ -1,7 +1,6 @@
 // Day and night, the street lamps, and the lamps of the station tunnel. The rules of
 // the tunnel are in src/tunnel.js; here they get light and sound.
 
-import * as THREE from 'three';
 import { LIGHT } from './light.js';
 import { Lamps } from './lamps.js';
 import { Blackout } from './tunnel.js';

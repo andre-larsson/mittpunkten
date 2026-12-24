@@ -17,7 +17,7 @@ const PATHS = new Set(['cycleway', 'footway', 'path']);
 
 // `roads` are { kind, lit, name, width, line }. `free(p, r, how)` says if there is room, `wire` draws a wire between two points, and
 // `tight` says if a wall is so close that nobody gets by: such a post does not stop anyone, or they would be stuck.
-export function placeLamps({ roads, extra, free, block, housesNear, toEdge, groundAt, collide, tight, wire }) {
+export function placeLamps({ roads, extra, free, block, housesNear, groundAt, collide, tight, wire }) {
   const lamps = [], cells = new Map(), cell = (p) => [Math.floor(p[0] / 30), Math.floor(p[1] / 30)], count = { tall: 0, low: 0, hung: 0, bare: 0, dead: 0, flicker: 0, noroom: 0 };
   const alone = (p, r) => { const [i, k] = cell(p); for (let a = i - 1; a <= i + 1; a++) for (let b = k - 1; b <= k + 1; b++) for (const q of cells.get(`${a},${b}`) ?? []) if (G.dist(p, q) < r) return false; return true; };
   const luck = (p, salt) => G.hash01(Math.abs(Math.round(p[0] * 10) * 7919 + Math.round(p[1] * 10) * 104729) % 2147483647, salt);

@@ -93,7 +93,7 @@ for (const job of JOBS) {
   if (!job.files.length) { console.log(`${job.what}: the catalogue has none here`); failed.push(job.what); continue; }
   const left = job.files.filter((f) => !existsSync(job.done(f)));
   if (!left.length) { console.log(`${job.what}: already here`); continue; }
-  let status = 0;
+  let status;
   try { status = (await fetch(left[0].assets.data.href, { headers: { ...auth, Range: 'bytes=0-15' } })).status; } catch (err) { console.error(`${job.what}: failed (${err.message})`); failed.push(job.what); continue; }
   if (status === 401 || status === 403) { console.log(`${job.what}: no access yet`); order.add(job.product); continue; }
   for (const f of left) {
