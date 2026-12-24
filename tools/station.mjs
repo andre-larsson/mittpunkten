@@ -9,8 +9,7 @@
 // what the player needs: floors, holes in the ground, and walls that only
 // count at some heights.
 
-import earcut from 'earcut';
-import { maker, PICTURE } from './maker.mjs';
+import { maker, footing, PICTURE } from './maker.mjs';
 
 const WHITE = [214, 212, 202], CREAM = [206, 196, 166], RED = [104, 47, 42], BRICK = [142, 96, 80], GRANITE = [142, 138, 132], CONCRETE = [140, 138, 130], ASPHALT = [96, 95, 94];
 // The tubes in the ceiling of the tunnel, as [s, does it work].
@@ -50,23 +49,11 @@ export function buildStation(D, tracks, shadeOf) {
 
   // -------------------------------------------------------------- faces
 
-  const { sub, sheet, alongS, alongO, level, box, beam, picture, arc } = maker({ spot, lit, stepOf: () => (zone === 'out' ? 60 : 1.3), faces: out.faces, own: () => zone !== 'out' });
+  const { sheet, alongS, alongO, level, box, beam, picture, arc } = maker({ spot, lit, stepOf: () => (zone === 'out' ? 60 : 1.3), faces: out.faces, own: () => zone !== 'out' });
 
   // -------------------------------------------------------------- what the player stands on and walks into
 
-  const floor = (ring, indoors = 0, holes = []) => {           // ring of [s, y, o]
-    const pts = [ring, ...holes].flat(), starts = []; let c = ring.length; for (const h of holes) { starts.push(c); c += h.length; }
-    const idx = earcut(pts.flatMap((p) => [p[0], p[2]]), starts);
-    const put = (p) => {                                     // in pieces of at most 60 m, so that each lies in or beside its own tile
-      let far = 0, at = 0; for (let j = 0; j < 3; j++) { const d = Math.hypot(...sub(p[j], p[(j + 1) % 3])); if (d > far) { far = d; at = j; } }
-      if (far > 60) { const [a, b, c] = [p[at], p[(at + 1) % 3], p[(at + 2) % 3]], m = a.map((v, j) => (v + b[j]) / 2); put([a, m, c]); put([m, b, c]); return; }
-      out.floors.push([...p.flatMap(([s, y, o]) => { const [x, z] = spot(s, o); return [x, z, y]; }), indoors]);
-    };
-    for (let t = 0; t < idx.length; t += 3) put([pts[idx[t]], pts[idx[t + 1]], pts[idx[t + 2]]]);
-  };
-  const rect = (y, s0, s1, o0, o1) => [[s0, y, o0], [s1, y, o0], [s1, y, o1], [s0, y, o1]];
-  const hole = (s0, s1, o0, o1) => { const p = [spot(s0, o0), spot(s1, o0), spot(s1, o1), spot(s0, o1)]; out.holes.push([p[0], p[1], p[2]], [p[0], p[2], p[3]]); };
-  const bar = (s0, o0, s1, o1, low = -0.9, high = 90) => out.bars.push([spot(s0, o0), spot(s1, o1), low, high]);
+  const { floor, rect, hole, bar } = footing({ spot, out });
 
   // -------------------------------------------------------------- the tunnel
 

@@ -86,11 +86,11 @@ for (const key of keys) {
   for (let q = 0; q < (t.decks?.length ?? 0); q += 7) spans.push([...t.decks.subarray(q, q + 7)].map((v, j) => v / 100 + (j < 4 ? (j % 2 ? cz : cx) : 0)));
 }
 check(holes === 0, `${keys.length} tiles have a ground, ${spans.length} railway bridges stand on it`);
-function walk(points, y0 = null) {                           // steers from point to point at walking pace, and gives the heights on the way
+function walk(points, y0 = null, most = 4000) {                           // steers from point to point at walking pace, and gives the heights on the way
   const p = Object.assign(Object.create(Player.prototype), { world, bounds: pack.bounds, keys: new Set(['KeyW']), stick: { x: 0, y: 0 }, pitch: 0, stride: 0 }), out = [];
   p.place({ x: points[0][0], z: points[0][1] }); world.update(p.x, p.z, 300); p.place({ x: p.x, z: p.z }); if (y0 !== null) p.y = y0;
   for (const [x, z] of points.slice(1)) for (let step = 0; Math.hypot(x - p.x, z - p.z) > 0.6; step++) {
-    if (step > 4000) return { out, stuck: [p.x, p.z] };
+    if (step > most) return { out, stuck: [p.x, p.z] };
     p.yaw = Math.atan2(p.x - x, p.z - z); p.update(1 / 30); out.push(p.y); if (step % 100 === 0) world.update(p.x, p.z, 300);
   }
   return { out };
@@ -117,6 +117,19 @@ if (pack.year) {
     world.gates = [gate]; gate.want = 1; gate.down = 1; gate.update(0, 0); const shut = walk([from, to]).stuck; gate.want = 0; gate.down = 0; gate.update(0, 0); const free = !walk([from, to]).stuck; world.gates = [];
     check(shut && free, `${g.name}: the barrier ${shut ? 'stops' : 'does NOT stop'} a walker when it is down${free ? '' : ', and also when it is up'}`);
   }
+}
+
+// Stenberget and the stairs at the hotel: up to the top on foot, and nobody goes through a wall or over an edge.
+if (pack.year) {
+  const L = JSON.parse(readFileSync(`data/years/${pack.year}-landmarks.json`)), jump = (out) => Math.max(...out.slice(1).map((h, n) => Math.abs(h - out[n])));
+  const S = L.stenberget, B = (s, o) => [S.at[0] + s, S.at[1] + o], turn = (f, r) => { const a = (270 - f) * Math.PI / 180; return B(Math.cos(a) * r, Math.sin(a) * r); }, mid = (f) => { const n = Math.floor(f / 360), u = Math.max(0, (f % 360 - 300) / 60), at = (k) => S.radii[Math.min(k, 4)] + (S.radii[Math.min(k + 1, 4)] - S.radii[Math.min(k, 4)]) * u * u * (3 - 2 * u); return (at(n) + at(n + 1)) / 2; };
+  const up = [B(0.7, 21.5), B(0.7, 15.5), turn(165, 11.7), turn(150, 11.7), turn(135, 11.7), turn(120, 11.7), turn(105, 12), turn(92, 14), turn(65, 14), turn(45, 12.3)]; for (let f = 25; f <= 1350; f += 12) up.push(turn(f, mid(f))); up.push(B(1, 0.6));
+  const a = walk(up); check(!a.stuck && jump(a.out) < 0.36 && Math.abs(a.out.at(-1) - S.climb.at(-1)) < 0.05, `Stenberget: from the street up the steps and round to the top, ${a.out[0].toFixed(1)} to ${a.out.at(-1).toFixed(1)} m, the highest step ${jump(a.out).toFixed(2)} m${a.stuck ? `, stuck at ${a.stuck.map((v) => v.toFixed(1))}` : ''}`);
+  const H = L.hotel, W = (s, o) => [H.at[0] + H.along[0] * s - H.along[1] * o, H.at[1] + H.along[1] * s + H.along[0] * o], T = H.stairs.top;
+  const climbs = [[[0, 27], [0, 1]], [[9.5, 27], [9.5, 2]], [[-9.5, 27], [-9.5, 2]], [[15.5, 26], [15.5, 13], [9.5, 12], [9.5, 3]], [[-15.5, 26], [-15.5, 13], [-9.5, 12], [-9.5, 3]]].map((p) => walk(p.map((q) => W(...q))));
+  check(climbs.every((c) => !c.stuck && jump(c.out) < 0.3 && Math.abs(c.out.at(-1) - T) < 0.05), `the stairs at the hotel: ${climbs.filter((c) => !c.stuck).length} of ${climbs.length} ways up, from ${Math.min(...climbs.map((c) => c.out[0])).toFixed(1)} to ${climbs[0].out.at(-1).toFixed(1)} m`);
+  const held = [[[B(1, 0.6), B(1, 9)], S.climb.at(-1)], [[B(0, -17), B(0, -8)]], [[B(-15, 3), B(-7, 3)], 3.4], [[B(14, 4), B(24, 4)], 3.1], [[W(0, 4), W(0, -4)], T], [[W(8, 4), W(15, 4)], T], [[W(3.3, 24), W(3.3, 9)]], [[W(19, 13), W(11, 13)]], [[W(19, 6), W(13, 6)]], [[W(-19, 6), W(-13, 6)]]].map(([p, y]) => walk(p, y ?? null, 450).stuck);      // 36 m on foot, and none of these is longer than 16
+  check(held.every(Boolean), `nobody goes through the walls or over the edges there (${held.filter(Boolean).length} of ${held.length} held)`);
 }
 
 // Roofs on posts, and the things that show what a place is for.

@@ -12,6 +12,7 @@ import * as G from './geo.mjs';
 import * as S from './style.mjs';
 import { heightIn } from '../src/ground.js';
 import { buildStation } from './station.mjs';
+import { buildStenberget, buildHotel } from './landmarks.mjs';
 import { buildThings } from './things.mjs';
 import { placeLamps, LOW, BARE } from './lamps.mjs';
 
@@ -53,6 +54,8 @@ function readRelief(all) {
 const crossFile = `data/years/${YEAR}-crossings.json`, crossings = layer && existsSync(crossFile) ? JSON.parse(readFileSync(crossFile)) : { hidden: [], barriers: [] };
 // The station is made by hand, by tools/station.mjs.
 const stationFile = `data/years/${YEAR}-station.json`, STATION = layer && existsSync(stationFile) ? JSON.parse(readFileSync(stationFile)) : null;
+// Stenberget and the hotel with its stairs are made by hand too, by tools/landmarks.mjs.
+const markFile = `data/years/${YEAR}-landmarks.json`, LANDMARKS = layer && existsSync(markFile) ? JSON.parse(readFileSync(markFile)) : null;
 // What shows the use of places: pumps, signs, swings. Set out by tools/things.mjs.
 const thingFile = `data/years/${YEAR}-things.json`, THINGS = layer && existsSync(thingFile) ? JSON.parse(readFileSync(thingFile)) : null;
 // Where there are shops today, from tools/shops.py: the only evidence for where shop windows belong.
@@ -76,6 +79,10 @@ function tileAt(p) {
   if (!t) tiles.set(key, t = { i, k, area: [], line: [], solid: { pos: [], col: [] }, wall: { pos: [], col: [], spot: [], size: [], kind: [], extra: [] }, walls: [], streets: [], names: [], plants: [], lamps: [], decks: [], under: [], room: { pos: [], col: [], uv: [], look: [] }, floors: [], holes: [] });
   return t;
 }
+
+// Stenberget comes first, because it changes the ground.
+const stenberget = LANDMARKS && buildStenberget(LANDMARKS.stenberget, { shadeOf }), byHand98 = stenberget ? [stenberget] : [];
+if (stenberget && relief) { const { reach, step, n, cm } = relief.near; for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const y = stenberget.ground([i * step - reach, k * step - reach]); if (y !== null) cm[k * n + i] = Math.round(y * 100); } }
 
 // The heights of one tile, on the coarsest grid that keeps the shape of the ground.
 const grids = new Map();
@@ -154,14 +161,14 @@ function placeFaces(faces) {
   const mean = (p, j) => p.reduce((v, q) => v + q[j], 0) / p.length;
   for (const f of faces) { const t = tileAt([mean(f.pos, 0), mean(f.pos, 2)]).room; for (let j = 0; j < 3; j++) { t.pos.push(...f.pos[j]); t.col.push(...f.col[j]); t.uv.push(...f.uv[j]); t.look.push(f.look + (f.own ? 128 : 0)); } }
 }
-function placeStation() {
-  placeFaces(station98.faces);
-  for (const f of station98.floors) tileAt([(f[0] + f[3] + f[6]) / 3, (f[1] + f[4] + f[7]) / 3]).floors.push(f);
-  for (const h of station98.holes) {                         // each tile paints its own ground, so a hole goes to every tile that it touches
+function placeMade(made) {
+  placeFaces(made.faces);
+  for (const f of made.floors) tileAt([(f[0] + f[3] + f[6]) / 3, (f[1] + f[4] + f[7]) / 3]).floors.push(f);
+  for (const h of made.holes) {                         // each tile paints its own ground, so a hole goes to every tile that it touches
     const x = h.map((p) => p[0]), z = h.map((p) => p[1]);
     for (let i = Math.floor(Math.min(...x) / TILE); i <= Math.floor(Math.max(...x) / TILE); i++) for (let k = Math.floor(Math.min(...z) / TILE); k <= Math.floor(Math.max(...z) / TILE); k++) tileAt([(i + 0.5) * TILE, (k + 0.5) * TILE]).holes.push(h);
   }
-  for (const [a, b, low, high] of station98.bars) { const p = G.subdivide([a, b], 25); for (let i = 0; i < p.length - 1; i++) tileAt(G.mid(p[i], p[i + 1])).under.push([p[i], p[i + 1], low, high]); }
+  for (const [a, b, low, high] of made.bars) { const p = G.subdivide([a, b], 25); for (let i = 0; i < p.length - 1; i++) tileAt(G.mid(p[i], p[i + 1])).under.push([p[i], p[i + 1], low, high]); }
 }
 
 // The town as a drawing, for the map in the game: public/map/plan.json.
@@ -445,6 +452,7 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
   if (!house.byHand) shopWalls(house, faces, known);
   if (faces.some((e) => e.role === 'front')) count.doors++;
   lift = house.byHand ? 0 : floorOf(outer, faces); drawn = house.drawn;
+  if (LANDMARKS?.hotel.building === house.id) { const hotel = buildHotel(LANDMARKS.hotel, outer, { groundAt, shadeOf }); byHand98.push(hotel); laser = { parts: hotel.parts(lift) }; }
   if (laser) {
     // Its parts have the outline they were measured with, so each goes to the tile of the whole building.
     for (const ring of house.byHand ? laser.parts.at(-1).rings : [outer, ...holes]) for (const [a, b] of edges(ring)) collide(a, b);
@@ -588,7 +596,7 @@ for (const b of layer?.added ?? []) {
 families(standing);
 for (const f of raise) f();
 lift = 0;
-if (station98) placeStation();
+for (const made of [station98, ...byHand98]) if (made) placeMade(made);
 
 // ---------------------------------------------------------------- the railway and its bridges
 
@@ -706,13 +714,13 @@ function offRoad(p) {
 }
 count.trees = 0; count.bushes = 0;
 for (const [x, z, h, r] of plants.trees) {
-  const p = offRoad([x, z]);
+  const p = byHand98.reduce((q, made) => q && made.tree(q), offRoad([x, z]));
   if (!p) continue;
   tileAt(p).plants.push([p[0], p[1], h, r, 0]); count.trees++;
   const b = 0.12 + h * 0.012, c = [[-b, -b], [b, -b], [b, b], [-b, b]].map((d) => [p[0] + d[0], p[1] + d[1]]);
   c.forEach((a, i) => tileAt(p).walls.push([a, c[(i + 1) % 4]]));
 }
-for (const [x, z, h] of plants.bushes) if (offRoad([x, z])?.[0] === x) { tileAt([x, z]).plants.push([x, z, h, Math.max(0.7, Math.min(1.3, h * 0.6)), 1]); count.bushes++; }
+for (const [x, z, h] of plants.bushes) if (offRoad([x, z])?.[0] === x && byHand98.every((made) => made.bush([x, z]))) { tileAt([x, z]).plants.push([x, z, h, Math.max(0.7, Math.min(1.3, h * 0.6)), 1]); count.bushes++; }
 
 // ---------------------------------------------------------------- places and the start
 
@@ -747,8 +755,9 @@ let shown = { faces: [], things: [], marks: [] };
 if (THINGS) {
   shown = buildThings(THINGS, {
     raw, key, gone, shapes, polysOf, pts, groundAt, shadeOf, lay, collide, houses: standing, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], streetsNear: (p) => nearby(streetCells, p, 2), roadsNear, tracks, toEdge, shops: SHOPS,
-    trees: [...tiles.values()].flatMap((t) => t.plants), keepOff: [...places.map((p) => [p.x, p.z, 4]), ...(STATION ? [[...station98.spot(-20, 0), 7]] : [])], hard: (p) => { const c = coverAt(p[0], p[1]); return c === 4 ? 'yes' : !c && 'maybe'; },
+    trees: [...tiles.values()].flatMap((t) => t.plants), keepOff: [...places.map((p) => [p.x, p.z, 4]), ...(STATION ? [[...station98.spot(-20, 0), 7]] : []), ...byHand98.flatMap((made) => made.keep)], hard: (p) => { const c = coverAt(p[0], p[1]); return c === 4 ? 'yes' : !c && 'maybe'; },
   });
+  shown.marks.push(...byHand98.map((made) => made.mark));
   // The lamps come last and take what room is left.
   const { frame } = shown.room, light = [...shown.lights], DARKLY = [44, 44, 46];
   if (station98) {
@@ -759,6 +768,7 @@ if (THINGS) {
     for (const o of [22, 50, 78]) light.push([at(39.5, o), over(at(39.5, o), 5.1), along, LOW]);
     light.push([at(-17.3, 0), over(at(-17.3, 0), 3.9), along, BARE], [at(STATION.tunnel.end + 5, 7.5), 4.6, along, LOW]);
   }
+  for (const made of byHand98) for (const [p, h, way] of made.lights ?? []) light.push([p, h, way, BARE]);
   const { lamps, count: n } = placeLamps({ roads: litRoads, extra: light, ...shown.room, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], groundAt, collide, tight: (p, r) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([x, z]) => tileAt([p[0] + x, p[1] + z]).walls.some(([a, b]) => toEdge(p, a, b) < r)),
     wire: (a, b) => { const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], m = frame(c, [0, 1], 0), q = [a, b].map((p) => { const [s, o] = m.local([p[0], p[1]]); return [s, p[2], o]; }); m.beam('plain', q[0], q[1], 0.03, 0.03, DARKLY); } });
   shown.lamps = lamps; for (const l of lamps) tileAt(l.at).lamps.push(l);

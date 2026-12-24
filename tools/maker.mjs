@@ -57,3 +57,22 @@ export function maker({ spot, lit, stepOf = () => 60, faces, base = 0, own = () 
   const arc = (r, n = 12, from = 0, to = Math.PI) => [...Array(n + 1)].map((_, i) => { const a = from + (to - from) * i / n; return [-Math.cos(a) * r, Math.sin(a) * r]; });      // from left to right over the top
   return { sub, unit, tri, sheet, alongS, alongO, level, box, beam, picture, arc };
 }
+
+// What the player needs of a thing made by hand: floors to stand on, holes in the ground, and walls that count for feet
+// between two heights. They go to `out.floors`, `out.holes` and `out.bars`.
+export function footing({ spot, out }) {
+  const cut = (ring, holes = []) => { const pts = [ring, ...holes].flat(), starts = []; let c = ring.length; for (const h of holes) { starts.push(c); c += h.length; } const idx = earcut(pts.flatMap((p) => [p[0], p.at(-1)]), starts); return [...Array(idx.length / 3)].map((_, t) => [0, 1, 2].map((j) => pts[idx[t * 3 + j]])); };
+  const floor = (ring, indoors = 0, holes = []) => {           // ring of [s, y, o]
+    const put = (p) => {                                     // in pieces of at most 60 m, so that each lies in or beside its own tile
+      let far = 0, at = 0; for (let j = 0; j < 3; j++) { const d = Math.hypot(...p[j].map((v, i) => v - p[(j + 1) % 3][i])); if (d > far) { far = d; at = j; } }
+      if (far > 60) { const [a, b, c] = [p[at], p[(at + 1) % 3], p[(at + 2) % 3]], m = a.map((v, j) => (v + b[j]) / 2); put([a, m, c]); put([m, b, c]); return; }
+      out.floors.push([...p.flatMap(([s, y, o]) => { const [x, z] = spot(s, o); return [x, z, y]; }), indoors]);
+    };
+    cut(ring, holes).forEach(put);
+  };
+  const rect = (y, s0, s1, o0, o1) => [[s0, y, o0], [s1, y, o0], [s1, y, o1], [s0, y, o1]];
+  const hole = (s0, s1, o0, o1) => { const p = [spot(s0, o0), spot(s1, o0), spot(s1, o1), spot(s0, o1)]; out.holes.push([p[0], p[1], p[2]], [p[0], p[2], p[3]]); };
+  const opening = (ring) => { for (const t of cut(ring)) out.holes.push(t.map(([s, o]) => spot(s, o))); };                    // a hole of any shape: ring of [s, o]
+  const bar = (s0, o0, s1, o1, low = -0.9, high = 90) => out.bars.push([spot(s0, o0), spot(s1, o1), low, high]);
+  return { floor, rect, hole, opening, bar };
+}

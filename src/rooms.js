@@ -16,13 +16,21 @@ const blot = (x, y, n, salt) => {                            // soft stains that
 };
 const inBox = (x, y, x0, y0, x1, y1) => x >= x0 && x < x1 && y >= y0 && y < y1;
 // Glass with bars. `night` is dark glass seen from outside, the other one lets the grey day in.
-const panes = (cols, rows, bar, night) => (x, y) => {
-  if (x < 4 || y < 4 || x >= P - 4 || y >= P - 4) return bar;
+const panes = (cols, rows, bar, night, edge = 4, thin = 3) => (x, y) => {
+  if (x < edge || y < edge || x >= P - edge || y >= P - edge) return bar;
   const fx = (x - 4) * cols / (P - 8), fy = (y - 4) * rows / (P - 8), px = (fx % 1) * (P - 8) / cols, py = (fy % 1) * (P - 8) / rows;
-  if (px < 3 || py < 3) return bar;
+  if (px < thin || py < thin) return bar;
   const v = rnd(Math.floor(fx), Math.floor(fy), 5) * 10 + (rnd(x, y, 6) - 0.5) * 6; return night ? [46 + v, 50 + v, 54 + v] : [206 + v, 214 + v, 216 + v];
 };
+// Field stones of all sizes, 30 to 60 cm, with dark gaps between them: every pixel belongs to the nearest of a scattered set of points.
+const CELLS = 6, field = (x, y) => {
+  const s = P / CELLS, i = Math.floor(x / s), k = Math.floor(y / s); let one = 99, two = 99, who = 0;
+  for (let a = i - 1; a <= i + 1; a++) for (let b = k - 1; b <= k + 1; b++) { const u = (a + CELLS) % CELLS, v = (b + CELLS) % CELLS, d = Math.hypot((x - (a + 0.5 + (rnd(u, v, 41) - 0.5) * 0.75) * s) * 0.86, y - (b + 0.5 + (rnd(u, v, 42) - 0.5) * 0.7) * s); if (d < one) { two = one; one = d; who = v * CELLS + u; } else if (d < two) two = d; }
+  const gap = two - one, tone = rnd(who, 3, 43), round = Math.min(1, gap / 9); if (gap < 1.4) return [40, 38, 35];
+  const v = 86 + tone * 44 + round * 22 + (rnd(x, y, 44) - 0.5) * 16; return [v * (1 + (rnd(who, 5, 45) - 0.5) * 0.12), v, v * (1 - (rnd(who, 6, 46) - 0.4) * 0.12)];
+};
 const DRAW = {
+  fieldstone: field, turf: (x, y) => { const v = 122 + (blot(x, y, 5, 47) - 0.5) * 30 + (rnd(x, y, 48) - 0.5) * 34; return [v + blot(x, y, 3, 49) * 10, v, v - 6]; },
   plain: grey((x, y) => 128 + (rnd(x, y, 1) - 0.5) * 8),
   // White glazed bricks of 20 by 10 cm. Some have gone yellow, and a few have fallen off.
   tile: (x, y) => {
@@ -38,7 +46,7 @@ const DRAW = {
   boards: grey((x, y) => { const e = x % 12; return e === 0 ? 84 : 126 + (rnd(x / 12 | 0, 0, 18) - 0.5) * 22 + (rnd(x, y >> 2, 19) - 0.5) * 8; }),
   rooftile: grey((x, y) => { const e = x % 16, f = y % 22; return (f < 3 ? 86 : 118) + Math.sin(e / 16 * Math.PI) * 26 + (rnd(x >> 4, y / 22 | 0, 20) - 0.5) * 18; }),
   skylight: (x, y) => ((x % 32) < 2 || (y % 32) < 2 ? [70, 62, 56] : [204 + rnd(x >> 5, y >> 5, 21) * 24, 210 + rnd(x >> 5, y >> 5, 21) * 22, 210 + rnd(x >> 5, y >> 5, 21) * 20]),
-  panes: panes(3, 4, [196, 194, 184], false), darkpanes: panes(3, 4, [198, 196, 188], true), archglass: panes(6, 5, [58, 50, 44], true),
+  panes: panes(3, 4, [196, 194, 184], false), darkpanes: panes(3, 4, [198, 196, 188], true), ochrepanes: panes(2, 4, [206, 156, 78], true, 11, 7), ochrelit: panes(2, 4, [206, 156, 78], true, 11, 7), archglass: panes(6, 5, [58, 50, 44], true),
   door: (x, y) => { const h = Math.abs(x - 63.5); if (h < 1) return [22, 18, 16]; const c = h > 58 || y < 4 || y > 122; if (c) return [54, 42, 36]; const u = h % 62; if (inBox(u, y, 12, 62, 50, 112)) return u % 13 < 2 || y % 17 < 2 ? [52, 40, 34] : [86 + rnd(x, y, 22) * 10, 84 + rnd(x, y, 22) * 10, 70]; if (u < 8 && y > 52 && y < 60) return [150, 122, 60]; return inBox(u, y, 12, 12, 50, 50) ? [58, 45, 38] : [68, 53, 44]; },
   steeldoor: (x, y) => { const h = Math.abs(x - 63.5); if (h < 1) return [24, 24, 24]; if (h > 60 || y > 124) return [58, 58, 54]; const rust = Math.max(0, blot(x, y, 6, 23) - 0.6) * 120 + (y < 20 ? (20 - y) * 1.6 : 0), v = 84 + (rnd(x, y, 24) - 0.5) * 8 - (y % 42 < 2 ? 18 : 0); if (inBox(h, y, 2, 58, 12, 66)) return [40, 40, 40]; if (inBox(x, y, 40, 56, 88, 61)) return [112, 108, 98]; return [v + rust * 0.5, v + 4 - rust * 0.1, v - rust * 0.3]; },
   ticket: (x, y) => { if (y < 42) return [92, 52, 40].map((c) => c + (rnd(x >> 3, y >> 2, 25) - 0.5) * 14); if (y < 48) return [120, 116, 108]; const u = x % 32; if (u < 3 || y > 120 || (y > 84 && y < 88)) return [54, 42, 36]; if (inBox(u, y, 8, 50, 28, 82)) return [92 + rnd(x, y, 26) * 10, 88, 66]; return [66, 66, 58]; },
@@ -106,7 +114,7 @@ export function roomMaterial() {
         }
       } else if (what >= ${LOOKS.indexOf(Object.keys(WORDS)[0])} || what == ${LOOKS.indexOf('prices')}) ownLight = diffuseColor.rgb * 0.34;      // signs have a lamp of their own
       else if (what == ${LOOKS.indexOf('phonebox')}) ownLight = vec3(0.3, 0.36, 0.3);
-      else if (what == ${LOOKS.indexOf('archglass')} || what == ${LOOKS.indexOf('darkpanes')}) ownLight = vec3(1.0, 0.76, 0.42) * 0.5 * (1.0 - smoothstep(0.24, 0.3, stuff.r));      // the station is lit
+      else if (what == ${LOOKS.indexOf('archglass')} || what == ${LOOKS.indexOf('darkpanes')} || what == ${LOOKS.indexOf('ochrelit')}) ownLight = vec3(1.0, 0.76, 0.42) * 0.5 * (1.0 - smoothstep(0.24, 0.3, stuff.r));      // the station is lit, and some rooms of the hotel
 `)
       .replace('#include <fog_fragment>', 'float gone = smoothstep(fogNear, fogFar, vFogDepth); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, vec3(0.07, 0.065, 0.05), inside), gone);');
   };

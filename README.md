@@ -174,6 +174,25 @@ The light is worked out once, for every corner, when the map is built. A floor u
 the ground counts for whoever is down there (`floor` in `src/world.js`), and where
 stairs go down the ground has a hole.
 
+### Stenberget, and the hotel at Stora torg
+
+`tools/landmarks.mjs` makes them by hand, from `data/years/1998-landmarks.json`, which also
+says how anyone knows.
+
+- **Stenberget** (K15) is a hill of field stones from 1887, with a path that winds three turns
+  and three quarters to the top. The path, the lawn and the steps in the south are measured from
+  the laser scans, to about 10 cm in height. The lawn is higher than the streets, so the ground is
+  left out under it and a low wall holds it. The stones are drawn in code.
+- **The hotel** (M14) has a white front with a gable from 1987, 11 m deep. The walls and the gable are
+  measured, the windows are counted in photos. The rest of the house is older and has ordinary walls.
+- **The great stairs** in front of it were gone before the laser scan of December 2018. The
+  planters and the blocks at the ends are placed after the aerial photos of 1998, 2004 and 2007, and the
+  flights after photos of 2012 to 2017. The number of steps and the height of the terrace are guesses,
+  good to about half a metre.
+
+The sign says HOTELL: the name of the hotel, its figure and its flags are left out. One can
+walk up both, but not into the hotel.
+
 ### What places are for
 
 `tools/things.mjs` puts out what shows the use of a place: pumps, posts and a price sign

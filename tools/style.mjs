@@ -88,6 +88,7 @@ const LANDMARKS = {
   'Gamla Vattentornet': { wall: 24, roof: 'hip', pitch: 45, wallCol: WALLS.redBrick, roofCol: ROOFS.copper },
   'Medborgarhuset': { wall: 14, roof: 'flat', wallCol: WALLS.plaster },
   'Eslövs stationshus': { wall: 8, roof: 'hip', pitch: 30, wallCol: WALLS.redBrick, roofCol: ROOFS.tile },
+  'Sten Stensson Sten': { roofCol: ROOFS.copper },
 };
 
 const HOUSE = ['house', 'detached', 'semi', 'semidetached_house', 'farm', 'bungalow', 'terrace', 'cabin'];
@@ -182,6 +183,7 @@ const WALLS_OF = {
   'Eslövs kyrka': { use: 'church', stuff: 'brick', colour: 'redBrick' },
   'Eslövs Stadshus': { use: 'public', stuff: 'brick', colour: 'redBrick', upper: 'ribbon', ground: 'ribbon', shop: false },
   'Gamla Vattentornet': { stuff: 'brick', colour: 'redBrick', upper: 'small', ground: 'small', storey: 5, wide: 5, door: 'maindoor', balcony: false },
+  'Sten Stensson Sten': { use: 'public', stuff: 'concrete', colour: 'concrete', upper: 'ribbon', ground: 'ribbon', storey: 3.8, balcony: false },      // the older part, for the white one see landmarks.mjs
   'Nya Vattentornet': { stuff: 'concrete', colour: 'concrete', upper: 'none', ground: 'none', door: 'none', balcony: false },
 };
 

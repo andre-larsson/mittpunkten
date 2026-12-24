@@ -2,7 +2,8 @@
 // picture covers. Shared by the map build and the game. The pictures that show
 // one whole thing (a door, a window, a sign) have 1: they are fitted to a face.
 const FIRST = ['plain', 'tile', 'brick', 'plaster', 'concrete', 'asphalt', 'stone', 'panel', 'boards', 'rooftile', 'skylight',
-  'panes', 'darkpanes', 'archglass', 'door', 'steeldoor', 'ticket', 'clock', 'frieze', 'eslov', 'exit', 'trains', 'tickets', 'luggage', 'waiting', 'toilets', 'year'];
+  'panes', 'darkpanes', 'archglass', 'door', 'steeldoor', 'ticket', 'clock', 'frieze', 'eslov', 'exit', 'trains', 'tickets', 'luggage', 'waiting', 'toilets', 'year',
+  'fieldstone', 'turf', 'ochrepanes', 'ochrelit'];      // Stenberget and the hotel
 // Outdoors. A mesh and a bicycle have holes in them.
 const THINGS = ['mesh', 'bike', 'pump', 'prices', 'stripes', 'phonebox', 'timetable', 'posters', 'hoop', 'plate'];
 // Signs: what is written, the paint and the ground. Plain words for what a place is, never the name of a company.
@@ -18,7 +19,7 @@ export const WORDS = {
   bus: ['BUSS', WHITE, BLUE], taxi: ['TAXI', DARK, '#e6c33c'], parking: ['P', WHITE, BLUE], telefon: ['TELEFON', DARK, '#d9d6cb'], brev: ['BREV', DARK, '#dcae2c'], rea: ['REA', WHITE, '#b52a24'], oppet: ['ÖPPET', '#2c6b45', '#efece0'], lunch: ['LUNCH|55:-', '#f3efe2', '#2d3a33'], glass: ['GLASS', '#a02d4c', '#f2ead2'], uthyres: ['UTHYRES', DARK, '#e8e2cd'],
 };
 export const LOOKS = [...FIRST, ...THINGS, ...Object.keys(WORDS)];
-const WIDE = { plain: 4, tile: 1.6, brick: 3.2, plaster: 4, concrete: 4, asphalt: 4, stone: 2.4, panel: 1.6, boards: 1.6, rooftile: 2, skylight: 1.6, frieze: 1.28, mesh: 0.8, stripes: 1.2 };
+const WIDE = { plain: 4, tile: 1.6, brick: 3.2, plaster: 4, concrete: 4, asphalt: 4, stone: 2.4, panel: 1.6, boards: 1.6, rooftile: 2, skylight: 1.6, frieze: 1.28, mesh: 0.8, stripes: 1.2, fieldstone: 2.8, turf: 3 };
 export const SPAN = LOOKS.map((name) => WIDE[name] ?? 1);
 export const look = (name) => { const n = LOOKS.indexOf(name); if (n < 0) throw new Error(`no look called ${name}`); return n; };
 // How many times wider than high a sign is.
