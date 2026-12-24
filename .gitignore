@@ -1,6 +1,8 @@
 node_modules
 dist
-public/map
+public/map/*
+!public/map/photo-*.jpg
+!public/map/photos.json
 shots
 data/raw/ortho
 data/work
@@ -9,3 +11,6 @@ data/raw/recent
 data/raw/closer
 data/raw/detail
 __pycache__
+.env
+.env.*
+!.env.example
