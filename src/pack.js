@@ -20,7 +20,7 @@ export async function loadPack(url, progress = () => {}) {
 
 export function openPack(buffer) {
   const view = new DataView(buffer);
-  if (text.decode(new Uint8Array(buffer, 0, 4)) !== 'KP98') throw new Error('not a Knutpunkt map pack');
+  if (text.decode(new Uint8Array(buffer, 0, 4)) !== 'KP98') throw new Error('not a Mittpunkten map pack');
   const headLen = view.getUint32(4, true), head = JSON.parse(text.decode(new Uint8Array(buffer, 8, headLen)).trimEnd().replace(/\0+$/, ''));
   const base = 8 + headLen;
 

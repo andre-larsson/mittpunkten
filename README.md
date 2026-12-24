@@ -1,4 +1,4 @@
-# Knutpunkt 98
+# Mittpunkten
 
 A horror game set in Eslöv, a junction town in Skåne, in 1998. This is the
 walking prototype: the real town as grey boxes in fog, to find out if it is

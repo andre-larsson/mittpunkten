@@ -16,5 +16,5 @@ const classic = {
 export default defineConfig({
   base: './',
   plugins: [classic],
-  build: { modulePreload: false, chunkSizeWarningLimit: 1200, rollupOptions: { output: { format: 'iife', entryFileNames: 'assets/knutpunkt.js', assetFileNames: 'assets/knutpunkt[extname]' } } },
+  build: { modulePreload: false, chunkSizeWarningLimit: 1200, rollupOptions: { output: { format: 'iife', entryFileNames: 'assets/mittpunkten.js', assetFileNames: 'assets/mittpunkten[extname]' } } },
 })

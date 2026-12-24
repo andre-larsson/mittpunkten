@@ -20,7 +20,7 @@ export async function open({ root = 'dist', width = 1280, height = 800, hash = '
     } catch { res.writeHead(404).end(); }
   });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-  const dir = mkdtempSync(path.join(tmpdir(), 'knutpunkt-page-')), url = `http://127.0.0.1:${server.address().port}/${hash}`;
+  const dir = mkdtempSync(path.join(tmpdir(), 'mittpunkten-page-')), url = `http://127.0.0.1:${server.address().port}/${hash}`;
   const chrome = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--mute-audio', '--use-angle=gl-egl', '--ignore-gpu-blocklist', `--window-size=${width},${height}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   process.once('exit', () => chrome.kill());
   const address = await new Promise((ok, no) => {

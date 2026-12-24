@@ -1,7 +1,7 @@
 {
-  "name": "knutpunkt",
+  "name": "mittpunkten",
   "version": "0.1.0",
-  "description": "Knutpunkt 98. A walk through a junction town in Skåne, built from map data.",
+  "description": "Mittpunkten. A walk through a junction town in Skåne, built from map data.",
   "private": true,
   "type": "module",
   "scripts": {
