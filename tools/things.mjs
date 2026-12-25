@@ -272,12 +272,12 @@ export function buildThings(D, town) {
     const w = (h.drawn ?? []).filter((q) => q.role !== 'blind' && q.l > 8); if (!w.length) continue;
     for (let n = 0; n < (h.area > 2500 ? 4 : 2); n++) { const q = w[Math.floor(luck([h.c[0] + n * 3, h.c[1]], 23) * w.length)], m = onWall(q, 0.15 + luck([h.c[0], h.c[1] + n * 7], 24) * 0.7), [make, r] = choose([[container, 3.3], [pallets, 1], [pallets, 1], [barrels, 1], [skip, 2.2]], [h.c[0] + n, h.c[1] + n], 25), p = m.spot(0, r + 0.6); if (free(p, r, { wall: 0.2 })) make(p, make === container || make === skip ? q.out : [q.out[1], -q.out[0]]); }
   }
-  for (const g of grounds.filter((q) => q.tags.amenity === 'grave_yard' || q.tags.landuse === 'cemetery')) {
-    const [along, across] = G.axes(g.ring), size = (n) => { const d = g.ring.map((p) => p[0] * n[0] + p[1] * n[1]); return [Math.min(...d), Math.max(...d)]; }, [a0, a1] = size(along), [b0, b1] = size(across);
-    for (let b = b0 + 3; b < b1 - 2; b += 5.5) for (let a = a0 + 3; a < a1 - 2; a += 2.6) {      // stones without names
-      const p = [along[0] * a + across[0] * b, along[1] * a + across[1] * b]; if (luck(p, 26) < 0.42 || !G.pointInRing(p, g.ring) || beside(p, g.ring) < 1.5 || !free(p, 0.5, { road: 0.5 })) continue;
-      const m = frame(p, across), w = 0.28 + luck(p, 27) * 0.26, h = 0.55 + luck(p, 28) * 0.6, c = choose([[116, 114, 112], [84, 82, 84], [138, 122, 114], [102, 106, 104]], p, 29); if (luck(p, 31) < 0.4) m.extrude('concrete', [[-w, -0.1], [w, -0.1], [w, h * 0.8], [w * 0.5, h], [-w * 0.5, h], [-w, h * 0.8]], -0.09, 0.09, c); else m.box('concrete', -w, w, -0.1, h, -0.09, 0.09, c); note('gravestone', p, 0);
-    }
+  // The cemeteries: stones without names, in the rows that tools/graves.mjs gives. Half a width, a height, and what lies in front of some of them.
+  const STONES = { old: [[0.28, 0.52], [0.65, 1.3], 0.6], family: [[0.55, 0.9], [0.8, 1.4], 0.9], lawn: [[0.26, 0.42], [0.5, 0.85], 0.25], urn: [[0.18, 0.26], [0.3, 0.5], 0] };
+  for (const { p, out, size } of town.stones) {
+    if (!free(p, 0.3, { road: 0.1, wall: 0.5 })) continue; const [[w0, w1], [h0, h1], bed] = STONES[size], m = frame(p, out), w = w0 + luck(p, 27) * (w1 - w0), h = h0 + luck(p, 28) * (h1 - h0), c = choose([[116, 114, 112], [84, 82, 84], [138, 122, 114], [102, 106, 104], [70, 70, 72]], p, 29);
+    if (luck(p, 31) < 0.4) m.extrude('concrete', [[-w, -0.1], [w, -0.1], [w, h * 0.8], [w * 0.5, h], [-w * 0.5, h], [-w, h * 0.8]], -0.09, 0.09, c); else m.box('concrete', -w, w, -0.1, h, -0.09, 0.09, c);
+    if (luck(p, 32) < bed) m.level('turf', 0.05, -w, w, 0.12, size === 'family' ? 1.9 : 1.2, choose([[84, 100, 62], [104, 92, 76], [72, 88, 60]], p, 33)); note('gravestone', p, 0);
   }
   return { faces, things, marks, lights, room: { free, block, frame } };
 }

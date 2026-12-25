@@ -1,0 +1,92 @@
+{
+ "about": "The cemeteries of 1998, for tools/graves.mjs. Eslövs kyrkogård and the two parts of Västra Sallerup.",
+ "sources": {
+   "quarters": "Read off the aerial photo of 1998 © Lantmäteriet, CC BY 4.0, which has one metre to a pixel here: which quarters had graves, which way the rows ran, the hedges, the gravel, the broad paths, the trees. Good to about 2 m. The photo of 2026 was used where trees hide the ground in 1998. Single stones do not show, so how close they stand, their sizes and colours are guesses. So are the heights of hedges and trees.",
+   "history": "The parish (svenskakyrkan.se/eslov): Eslöv was laid out in 1891 and grew in 1923 and 1975; the land to the south was added in 2005. The oldest parts have gravel, the newer ones stones in lawns. Västra Sallerup is from 1864, with four quarters, hedges round it and narrow gravel strips with clipped box in the two southern ones. The old churchyard has a wall."
+ },
+ "yards": [
+  {
+   "id": "w266999923",
+   "name": "Eslövs kyrkogård",
+   "says": "The southern part was an open field. The lawns round the chapel, west of it and at the gate had no stones, and there were none in the avenue.",
+   "frames": {"main": {"says": "The crossing in the old part. s runs to the east and o along the main path to the south.", "at": [-221, 1030], "along": [0.9945, 0.1045]}, "avenue": {"at": [-261, 1200], "along": [0.765, 0.644]}, "southwest": {"at": [-262, 1245], "along": [-0.62, 0.785]}, "lower": {"at": [-345, 1236], "along": [0.885, 0.465]}, "lowest": {"at": [-304, 1265], "along": [0.62, 0.785]}, "lawn": {"at": [-460, 1140], "along": [-0.506, 0.863]}, "top": {"at": [-406, 1088], "along": [0.9995, 0.03]}, "slant": {"at": [-410, 1153], "along": [0.8, 0.6]}, "corner": {"at": [-473.5, 1206], "along": [0, 1]}, "urns": {"at": [-417.5, 1298], "along": [-0.06, 0.998]}},
+   "quarters": [
+    {"name": "the old part, west of the main path", "frame": "main", "ring": [[-29, -174], [-10, -174], [-9.2, -3], [-40.5, -3], [-40.5, -145]], "pairs": [-158, -146.2, -134.7, -122.3, -110.7, -99, -83.5, -72.6, -60.7, -47.7, -36.3, -24.2, -11.9], "middle": true, "each": 2.4, "share": 0.8, "size": "old"},
+    {"name": "the old part, east of it", "frame": "main", "ring": [[3, -183], [33, -183], [39, -150], [39, -3], [3, -3]], "pairs": [-182.3, -170.4, -158.9, -147.5, -136.1, -124.6, -113.2, -100.3, -87.3, -74.4, -63, -49, -38.1, -25.2, -13.7], "middle": true, "each": 2.4, "share": 0.8, "size": "old"},
+    {"name": "family graves along the main path", "frame": "main", "ring": [[-8.7, -170], [-2.6, -170], [-2.6, -5], [-8.7, -5]], "turn": true, "rows": [-7.4], "hedges": [-8.5], "each": 3.2, "share": 0.8, "size": "family"},
+    {"name": "south-west of the crossing", "frame": "main", "ring": [[-48, 5], [-17, 5], [-17, 37], [-48, 37]], "turn": true, "rows": [-45.5, -41.8, -38.1, -31, -27.5, -24, -20.5], "each": 2.2, "share": 0.75, "size": "old", "gravel": true, "lines": [[[-48, 4.4], [-36, 4.4]], [[-33, 4.4], [-16.5, 4.4]], [[-48.6, 4.4], [-48.6, 37.6]], [[-16.4, 4.4], [-16.4, 37.6]], [[-48.6, 37.8], [-36, 37.8]], [[-33, 37.8], [-16.4, 37.8]]]},
+    {"name": "a small part south of it", "frame": "main", "ring": [[-30, 40], [-14.5, 40], [-14.5, 57], [-30, 57]], "turn": true, "rows": [-27, -22.5, -18], "hedges": [-24.8, -20.2], "each": 2.4, "share": 0.7, "size": "old"},
+    {"name": "along the main path, west side", "frame": "main", "ring": [[-14, 5], [-2.9, 5], [-2.9, 56], [-14, 56]], "turn": true, "rows": [-8.5], "hedges": [-9.7], "each": 3.3, "share": 0.75, "size": "family"},
+    {"name": "along the main path, east side", "frame": "main", "ring": [[2.9, 5], [12.5, 5], [12.5, 56], [2.9, 56]], "turn": true, "back": true, "rows": [9.3], "hedges": [10.6], "each": 3.2, "share": 0.85, "size": "family"},
+    {"name": "the gravel by the railway, north", "frame": "main", "ring": [[17, 21], [38, 21], [38, 45], [17, 45]], "turn": true, "rows": [18.5, 22, 25.5, 29, 32.5, 36], "each": 2.2, "share": 0.7, "size": "old", "gravel": true},
+    {"name": "rows north of the cross path", "frame": "main", "ring": [[16.5, 46], [40, 46], [40, 57], [16.5, 57]], "pairs": [49, 54], "each": 2.4, "share": 0.75, "size": "old"},
+    {"name": "east of the old chapel", "frame": "main", "ring": [[-27.8, 66], [-14.9, 66], [-14.9, 93.5], [-27.8, 93.5]], "rows": [71.4, 76.6, 81.8, 87, 92.2], "hedges": [70.5, 75.7, 80.9, 86.1, 91.3], "each": 2.7, "share": 0.85, "size": "old", "gravel": true},
+    {"name": "west of the old chapel", "frame": "main", "ring": [[-60, 70], [-47.5, 70], [-47.5, 96], [-60, 96]], "rows": [71.4, 76.6, 81.8, 87, 92.2], "hedges": [70.5, 75.7, 80.9, 86.1, 91.3], "each": 2.7, "share": 0.8, "size": "old"},
+    {"name": "along a path farther west, its west side", "frame": "main", "ring": [[-82, 68], [-76.5, 68], [-76.5, 98], [-82, 98]], "turn": true, "rows": [-79], "hedges": [-80.1], "each": 2.6, "share": 0.6, "size": "old"},
+    {"name": "and its east side", "frame": "main", "ring": [[-73.5, 68], [-69, 68], [-69, 98], [-73.5, 98]], "turn": true, "back": true, "rows": [-71.4], "hedges": [-70.2], "each": 2.6, "share": 0.6, "size": "old"},
+    {"name": "the north-west corner", "frame": "main", "ring": [[-128, 72], [-99, 70], [-99, 98], [-108, 100], [-128, 86]], "rows": [78, 84, 90, 96], "each": 2.6, "share": 0.4, "size": "old"},
+    {"name": "north of the narrow path", "frame": "main", "ring": [[-103, 102.5], [-66, 102.5], [-66, 106.3], [-103, 106.3]], "rows": [104.3], "hedges": [103.2], "each": 1.9, "share": 0.9, "size": "old"},
+    {"name": "south of it", "frame": "main", "ring": [[-74, 110], [-50, 110], [-50, 124], [-74, 124]], "rows": [113, 117, 121], "each": 1.7, "share": 0.8, "size": "lawn", "gravel": true},
+    {"name": "south of it, farther east", "frame": "main", "ring": [[-50, 109.6], [-28, 109.6], [-28, 113], [-50, 113]], "back": true, "rows": [111.2], "each": 1.9, "share": 0.85, "size": "old"},
+    {"name": "a row along the path west of the main path", "frame": "main", "ring": [[-13, 93], [-10, 93], [-10, 160], [-13, 160]], "turn": true, "back": true, "rows": [-11.7], "hedges": [-10.6], "each": 3, "share": 0.8, "size": "old"},
+    {"name": "the gravel by the railway", "frame": "main", "ring": [[19, 112], [39.5, 112], [39.5, 193], [24, 193], [19, 180]], "turn": true, "rows": [20.5, 23.4, 26.3, 29.2, 32.1, 35, 37.9], "each": 2.2, "share": 0.72, "size": "old", "gravel": true, "lines": [[[17.3, 114], [17.3, 184]]]},
+    {"name": "its narrow north end", "frame": "main", "ring": [[26, 82], [38, 82], [38, 110], [26, 110]], "turn": true, "rows": [27.5, 30.5, 33.5, 36.5], "each": 2.2, "share": 0.7, "size": "old", "gravel": true},
+    {"name": "rows on the lawn east of the main path", "frame": "main", "ring": [[3.5, 112], [13, 112], [13, 158], [3.5, 158]], "turn": true, "rows": [6, 10.5], "each": 2.6, "share": 0.45, "size": "lawn"},
+    {"name": "between the shrubs south of the cross path", "frame": "main", "ring": [[17, 66], [40, 66], [40, 78], [17, 78]], "rows": [69, 74], "each": 2.6, "share": 0.4, "size": "lawn"},
+    {"name": "above the avenue", "frame": "avenue", "ring": [[-125, -3.5], [-125, -5.8], [-104, -6.2], [-88, -11], [-9, -11], [-9, -3.5]], "rows": [-5.2, -9.4], "hedges": [-7.3], "each": 2.6, "share": 0.6, "size": "lawn"},
+    {"name": "between the avenue and the path beside it", "frame": "avenue", "ring": [[-47, 3.5], [-9, 3.5], [-9, 12.7], [-47, 12.7]], "rows": [4.8, 8.2, 11.6], "hedges": [6.5], "each": 2.4, "share": 0.55, "size": "lawn"},
+    {"name": "below that path", "frame": "avenue", "ring": [[-52, 16.5], [-18, 16.5], [-18, 19.5], [-52, 19.5]], "rows": [17.6], "each": 2.4, "share": 0.7, "size": "lawn"},
+    {"name": "the close rows in the south-east", "frame": "avenue", "ring": [[36, 9.5], [75, 9.5], [75, 23], [36, 23]], "rows": [11, 14, 18.4, 21.4], "hedges": [16.2], "each": 1.7, "share": 0.9, "size": "lawn", "gravel": true},
+    {"name": "across the avenue from them", "frame": "avenue", "ring": [[38, -11.3], [70, -11.3], [70, -3.2], [38, -3.2]], "rows": [-4.5, -8, -10.6], "hedges": [-6.3], "each": 1.9, "share": 0.7, "size": "lawn"},
+    {"name": "big graves along the path to the south-west", "frame": "southwest", "ring": [[-12, -6], [42, -6], [42, -2.2], [-12, -2.2]], "back": true, "rows": [-5], "each": 7.5, "size": "family", "between": 1.8},
+    {"name": "a patch behind them", "frame": "southwest", "ring": [[-8, -14], [12, -14], [12, -7], [-8, -7]], "back": true, "rows": [-8, -10.5, -13], "each": 1.7, "share": 0.9, "size": "lawn", "gravel": true},
+    {"name": "another patch", "frame": "southwest", "ring": [[13, -11], [31, -11], [31, -6.5], [13, -6.5]], "back": true, "rows": [-7.2, -9.8], "each": 1.7, "share": 0.9, "size": "lawn", "gravel": true},
+    {"name": "the south-west path, north side", "frame": "lower", "ring": [[-17.1, -6.8], [1.9, -17.9], [16.2, -18.7], [23.6, -3], [-15.7, -1.9]], "back": true, "rows": [-4.3, -8, -11.7, -15.4], "hedges": [-2.9, -6], "each": 1.9, "share": 0.6, "size": "lawn"},
+    {"name": "the same path after the bend", "frame": "lowest", "ring": [[-14, -3], [18, -3], [18, -12], [-10, -12]], "back": true, "rows": [-4.5, -8, -11.3], "hedges": [-6.2], "each": 2.2, "share": 0.5, "size": "lawn"},
+    {"name": "the corner by the avenue of trees", "frame": "main", "ring": [[-113, 225], [-92, 225], [-92, 238], [-113, 238]], "rows": [228, 232, 236], "each": 2, "share": 0.5, "size": "lawn", "lines": [[[-122, 243], [-107, 242.5]]]},
+    {"name": "the new lawn, rows along its path", "frame": "lawn", "ring": [[-14, -30], [22, -30], [22, -18], [-14, -18]], "back": true, "rows": [-20.5, -24, -27.5], "each": 2.2, "share": 0.6, "size": "lawn"},
+    {"name": "the new lawn, by the car park", "frame": "top", "ring": [[-13, -3], [11, -3], [11, 5], [-13, 5]], "rows": [-1, 2.5], "each": 2, "share": 0.8, "size": "lawn"},
+    {"name": "the new lawn, slanting rows", "frame": "slant", "ring": [[-10, -8], [12, -8], [12, 10], [-10, 10]], "rows": [-6.6, -2.2, 2.2, 6.6], "each": 2.4, "share": 0.35, "size": "lawn"},
+    {"name": "the new lawn, a row in the south-west", "frame": "corner", "ring": [[-8, -2], [8, -2], [8, 2], [-8, 2]], "rows": [0], "each": 1.8, "share": 0.9, "size": "lawn"},
+    {"name": "urn graves south of the chapel", "frame": "urns", "ring": [[-13, -3.5], [13, -3.5], [13, 3.5], [-13, 3.5]], "rows": [-2.4, 2.4], "each": 1.5, "share": 0.8, "size": "urn"}
+   ],
+   "single": [[-327, 1196.5], [-329, 1210], [-355, 1212.5], [-351, 1217], [-335, 1194], [-268, 1231], [-292, 1241], [-426.5, 1148.5], [-262, 1172], [-258.5, 1174.5], [-262, 1176], [-258, 1171]],
+   "paths": [{"line": [[-200, 831], [-212, 940], [-221, 1030]], "width": 3.2}, {"line": [[-221, 1030], [-228, 1092], [-233, 1137], [-238, 1190], [-241, 1217]], "width": 4.4}, {"line": [[-303, 1082.5], [-275, 1088], [-228, 1092], [-190, 1096]], "width": 4.4}, {"line": [[-361, 1118], [-322, 1150], [-310, 1163], [-297, 1171], [-280, 1185], [-261, 1200], [-241, 1217], [-232, 1224], [-207, 1247]], "width": 4.4}, {"line": [[-366, 1224], [-345, 1236], [-320, 1248], [-310, 1256], [-293, 1278]], "width": 2.8}, {"line": [[-241, 1217], [-252, 1232], [-291, 1278]], "width": 2.8}],
+   "grounds": [[[-274, 1076], [-255, 1077], [-255, 1089], [-275, 1087]]],
+   "hedges": [{"line": [[-413, 1106.5], [-391, 1107]], "height": 1.2}, {"line": [[-460, 1214.5], [-411, 1216.5]], "height": 2, "width": 2.4}],
+   "rowsSays": "Rows of trees: a line, how far apart they stand, how high they are and how wide. The heights are guesses.",
+   "rows": [{"line": [[-388, 1319], [-340, 1293], [-300, 1283], [-255, 1272], [-206, 1257]], "each": 6.5, "high": 15, "wide": 4.4}, {"line": [[-384, 1328], [-340, 1303], [-296, 1292], [-252, 1281], [-203, 1264]], "each": 7, "high": 14, "wide": 4.2}, {"line": [[-180, 1036], [-189, 1130], [-198, 1236]], "each": 7, "high": 14, "wide": 4.2}, {"line": [[-172, 1036], [-181, 1130], [-190, 1240]], "each": 8, "high": 13, "wide": 4.2}, {"line": [[-386, 1084], [-396, 1218]], "each": 6, "high": 9, "wide": 2.8}, {"line": [[-372, 1090], [-381, 1222]], "each": 7, "high": 15, "wide": 4.2}, {"line": [[-381, 1240], [-388, 1312]], "each": 7, "high": 14, "wide": 4}],
+   "trees": [{"high": 14, "wide": 5.4, "at": [[-450, 1101], [-462, 1121], [-468, 1133], [-479, 1157], [-491, 1186], [-499, 1203], [-507, 1227], [-512, 1254]]}, {"high": 5, "wide": 1.7, "at": [[-427, 1095.5], [-427, 1105], [-434, 1117], [-437, 1123], [-443, 1130.5], [-446, 1136.5], [-449, 1143], [-453, 1149.5], [-457, 1158], [-460, 1164.5], [-463, 1170.5], [-467, 1177], [-470, 1183], [-423, 1119], [-417, 1133], [-404, 1128], [-401, 1139], [-432, 1160.5], [-424.5, 1163], [-411.5, 1174], [-405.5, 1173], [-433, 1188], [-416, 1193], [-457, 1196], [-468, 1200.5], [-468, 1208], [-415.5, 1113], [-408, 1111], [-401.5, 1110.5], [-395, 1110.5], [-408, 1199]]}, {"high": 10, "wide": 3.4, "at": [[-355, 1155], [-345, 1152], [-355, 1172], [-338, 1166], [-327, 1162], [-352, 1190], [-343, 1183], [-322, 1178], [-330, 1182], [-352, 1207], [-340, 1210], [-330, 1204], [-318, 1195], [-305, 1188], [-300, 1203], [-318, 1215], [-305, 1220], [-295, 1213], [-285, 1203], [-280, 1215], [-272, 1222], [-300, 1232], [-290, 1248], [-280, 1240], [-310, 1205], [-308, 1140], [-300, 1152], [-290, 1154], [-262, 1145], [-259, 1156], [-270, 1171], [-241, 1108], [-242, 1126], [-240, 1150], [-243, 1170], [-248, 1200], [-231, 1203], [-222, 1105], [-215, 1111], [-217, 1121], [-262, 1215], [-255, 1222], [-240, 1228], [-318, 1097], [-322, 1112], [-296, 1101], [-297, 1116], [-346, 1097], [-339, 1104], [-268, 1070], [-261, 1071], [-205, 1069], [-218, 1088], [-234, 1093], [-262, 1122], [-272, 1121]]}]
+  },
+  {
+   "id": "w192561328",
+   "name": "Västra Sallerups kyrkogård, the new part",
+   "says": "Laid out in 1864 in four quarters. The north-western one was an empty lawn in 1998.",
+   "frames": {"new": {"says": "Where the paths cross. s runs to the east-north-east and o to the south-south-east.", "at": [-1935, 888], "along": [0.9313, -0.3642]}},
+   "quarters": [
+    {"name": "the two southern quarters, west of the middle path", "frame": "new", "ring": [[-51, 1.6], [2.6, 1.6], [2.6, 36], [-51, 36]], "turn": true, "pairs": [-47.4, -40, -33.6, -27.1, -20.2, -12.3, -3], "each": 2.3, "share": 0.8, "size": "old", "high": 0.7, "gravel": true},
+    {"name": "and east of it", "frame": "new", "ring": [[15.8, 1.6], [69.5, 1.6], [69.5, 36], [15.8, 36]], "turn": true, "pairs": [19.4, 26.8, 33.8, 40.8, 47.8, 55.2, 64.8], "each": 2.3, "share": 0.8, "size": "old", "high": 0.7, "gravel": true},
+    {"name": "beside the middle path: graves in the north half, grass in the south half", "frame": "new", "ring": [[4.8, 1.6], [14.8, 1.6], [14.8, 18], [4.8, 18]], "turn": true, "pairs": [9.8], "each": 2.3, "share": 0.8, "size": "old", "high": 0.7, "gravel": true},
+    {"name": "the north-east quarter: one strip of graves, the others were still grass", "frame": "new", "ring": [[16.8, -37], [22.2, -37], [22.2, -9], [16.8, -9]], "turn": true, "pairs": [19.4], "each": 2.2, "share": 0.85, "size": "lawn", "high": 0.7},
+    {"name": "its south-east corner", "frame": "new", "ring": [[45.6, -13], [52, -13], [52, -22], [58.5, -22], [58.5, -1.6], [45.6, -1.6]], "turn": true, "pairs": [47.8, 55.2], "each": 2.3, "share": 0.75, "size": "old", "high": 0.7, "gravel": true},
+    {"name": "a row north of the cross path", "frame": "new", "ring": [[-25, -4.6], [-8, -4.6], [-8, -2], [-25, -2]], "rows": [-3.6], "each": 2, "share": 0.85, "size": "lawn"}
+   ],
+   "hedges": [{"line": [[-1998.4, 870.6], [-1893.1, 829.4], [-1864.3, 902.8], [-1969.6, 944], [-1998.4, 870.6]], "height": 1.4}],
+   "trees": [{"high": 13, "wide": 5, "at": [[-1993, 890], [-1987, 900], [-1984, 922]]}, {"high": 7, "wide": 1.7, "at": [[-1967, 903], [-1962, 904], [-1934, 868], [-1921, 872], [-1940, 896], [-1943, 907], [-1938, 916], [-1948, 925], [-1956, 920], [-1966, 916], [-1970, 922], [-1912, 890], [-1908, 877], [-1905, 889], [-1899, 893], [-1915, 903], [-1890, 888], [-1895, 903], [-1885, 905], [-1880, 897], [-1932, 903], [-1899, 847]]}]
+  },
+  {
+   "id": "w192561232",
+   "name": "Västra Sallerups gamla kyrkogård",
+   "says": "Trees hide it in the photo. The parish says that it has a wall round it and that the stones stand freely in the grass, so the rows are a guess.",
+   "frames": {"church": {"says": "The church. s runs to the east and o to the south, like its walls.", "at": [-1735, 887], "along": [0.985, 0.172]}},
+   "quarters": [
+    {"name": "south of the church", "frame": "church", "ring": [[-32, 9], [41, 9], [41, 18], [-6, 20], [-32, 14]], "turn": true, "rows": [-29, -23, -17, -11, -5, 1, 7, 13, 19, 25, 31, 37], "each": 3.1, "share": 0.6, "size": "old"},
+    {"name": "north of it", "frame": "church", "ring": [[-38, -13], [-28, -18], [38, -13], [38, -9], [-38, -6]], "turn": true, "rows": [-33, -27, -21, -15, -9, -3, 3, 9, 15, 21, 27, 33], "each": 3.1, "share": 0.5, "size": "old"},
+    {"name": "east of it", "frame": "church", "ring": [[22, -9], [42, -9], [42, 9], [22, 9]], "turn": true, "rows": [25, 31, 37], "each": 3.1, "share": 0.6, "size": "old"},
+    {"name": "west of it", "frame": "church", "ring": [[-40, -6], [-20, -6], [-20, 9], [-40, 9]], "turn": true, "rows": [-35, -29, -23], "each": 3.1, "share": 0.6, "size": "old"}
+   ],
+   "walls": [{"line": [[-1776.8, 874], [-1780.5, 895.2], [-1748, 912.4], [-1737.3, 913], [-1693.1, 913.4], [-1687.9, 876.9], [-1746.5, 864.3], [-1765.5, 864.1], [-1776.8, 874]], "height": 1.1}],
+   "rows": [{"line": [[-1773, 877], [-1776, 893], [-1747, 908.5], [-1737, 909.5], [-1697, 909.5], [-1692, 880], [-1746, 868.5], [-1764, 868]], "each": 9, "high": 16, "wide": 4.6}]
+  }
+ ]
+}

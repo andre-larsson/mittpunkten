@@ -16,6 +16,7 @@ import { buildStenberget, buildHotel } from './landmarks.mjs';
 import { buildChurch, buildCinema, buildCivicHall, buildOldTower } from './portraits.mjs';
 import { buildLagerhus, buildNewTower, buildSilo, buildYard } from './towers.mjs';
 import { buildSculpture } from './sculptures.mjs';
+import { gaps, layGraves } from './graves.mjs';
 import { buildEastChapel, buildLakeFarm, buildOldCinema, buildPool, buildSchoolGables, buildTownHall, buildWestChapel } from './houses.mjs';
 import { buildThings } from './things.mjs';
 import { placeLamps, LOW, BARE } from './lamps.mjs';
@@ -68,6 +69,8 @@ const SPIRITS = LANDMARKS?.spirits; for (const id of SPIRITS?.replaces ?? []) go
 const thingFile = `data/years/${YEAR}-things.json`, THINGS = layer && existsSync(thingFile) ? JSON.parse(readFileSync(thingFile)) : null;
 // Where there are shops today, from tools/shops.py: the only evidence for where shop windows belong.
 const shopFile = `data/years/${YEAR}-shops.json`, SHOPS = layer && existsSync(shopFile) ? JSON.parse(readFileSync(shopFile)).shops : [];
+// The cemeteries, quarter by quarter.
+const graveFile = `data/years/${YEAR}-graves.json`, YARDS = layer && existsSync(graveFile) ? JSON.parse(readFileSync(graveFile)).yards.map(layGraves) : [];
 const plantFile = `data/years/${YEAR}-trees.json`, plants = layer && existsSync(plantFile) ? JSON.parse(readFileSync(plantFile)) : { trees: [], bushes: [] };
 // Things that stood then with another outline or another course than today.
 const shapes = new Map(Object.entries(layer?.shapes ?? {}).filter(([id]) => !gone.has(id)));
@@ -760,6 +763,17 @@ function offRoad(p) {
   }
   return null;
 }
+// The cemeteries: broad paths, gravel, hedges and walls with an opening for every path, and trees.
+for (const { width, line } of YARDS.flatMap((y) => y.paths)) {
+  addStrip(line, { width, colour: [132, 126, 110], order: 3.4 }); plan.roads.push([width, 'footway', line]);
+  const p = G.subdivide(line, 10); for (let i = 0; i < p.length - 1; i++) { const m = cellOf(...G.mid(p[i], p[i + 1])); if (!roadCells.has(m)) roadCells.set(m, []); roadCells.get(m).push([p[i], p[i + 1], width / 2 + 0.5]); }
+}
+for (const y of YARDS) {
+  for (const ring of y.grounds) addArea({ outer: ring, holes: [] }, S.COVER[6].slice(0, 3), 2.5);
+  for (const { line, height, width = 0.6 } of y.hedges) for (const piece of gaps(line, (p) => roadsNear(p, -0.5))) addBarrier(piece, { ...S.BARRIERS.hedge, width, height });
+  for (const { line, height } of y.walls) for (const piece of gaps(line, (p) => roadsNear(p, -0.3))) addBarrier(piece, { ...S.BARRIERS.wall, width: 0.5, height });
+  plants.trees.push(...y.trees); plants.bushes.push(...y.bushes);
+}
 count.trees = 0; count.bushes = 0;
 for (const [x, z, h, r] of plants.trees) {
   const p = byHand98.reduce((q, made) => q && made.tree(q), offRoad([x, z]));
@@ -802,7 +816,7 @@ const spawn = { x: station.x, z: station.z, yaw: yawTowards([station.x, station.
 let shown = { faces: [], things: [], marks: [] };
 if (THINGS) {
   shown = buildThings(THINGS, {
-    raw, key, gone, shapes, polysOf, pts, groundAt, shadeOf, lay, collide, houses: standing, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], streetsNear: (p) => nearby(streetCells, p, 2), roadsNear, tracks, toEdge, shops: SHOPS,
+    raw, key, gone, shapes, polysOf, pts, groundAt, shadeOf, lay, collide, houses: standing, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], streetsNear: (p) => nearby(streetCells, p, 2), roadsNear, tracks, toEdge, shops: SHOPS, stones: YARDS.flatMap((y) => y.stones),
     trees: [...tiles.values()].flatMap((t) => t.plants), keepOff: [...places.map((p) => [p.x, p.z, 4]), ...(STATION ? [[...station98.spot(-20, 0), 7]] : []), ...byHand98.flatMap((made) => made.keep)], hard: (p) => { const c = coverAt(p[0], p[1]); return c === 4 ? 'yes' : !c && 'maybe'; },
   });
   shown.marks.push(...byHand98.map((made) => made.mark));

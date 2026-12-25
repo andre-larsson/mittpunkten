@@ -149,6 +149,17 @@ if (pack.year) {
   }
 }
 
+// The cemeteries: graves only where there were graves in 1998, and one can walk in and round.
+if (pack.year) {
+  const { yards } = JSON.parse(readFileSync(`data/years/${pack.year}-graves.json`)), stones = JSON.parse(readFileSync('data/work/things.json', 'utf8')).things.filter(([k]) => k === 'gravestone'), within = ([x, z], r) => { let odd = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > z) !== (r[j][1] > z) && x < (r[j][0] - r[i][0]) * (z - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) odd = !odd; return odd; };
+  const rings = yards.flatMap((y) => y.quarters.map((q) => { const { at, along: [ux, uz] } = y.frames[q.frame]; return q.ring.map(([s, o]) => [at[0] + ux * s - uz * o, at[1] + uz * s + ux * o]); })), alone = yards.flatMap((y) => y.single ?? []);
+  const stray = stones.filter(([, x, z]) => !rings.some((r) => within([x, z], r)) && !alone.some((p) => Math.hypot(p[0] - x, p[1] - z) < 0.2)).length, bare = rings.filter((r) => !stones.some(([, x, z]) => within([x, z], r))).length;
+  const empty = [['the field in the south', [[-385, 1335], [-291, 1296], [-203, 1272], [-236, 1458], [-392, 1402]]], ['the lawn west of the chapel', [[-497, 1226], [-468, 1226], [-468, 1318], [-490, 1318]]], ['the north-western lawn at Västra Sallerup', [[-1992, 873], [-1945, 856], [-1935, 878], [-1962, 889], [-1978, 899]]]].map(([name, r]) => [name, stones.filter(([, x, z]) => within([x, z], r)).length]);
+  check(stones.length > 2000 && !stray && !bare && empty.every(([, n]) => !n), `the cemeteries: ${stones.length} stones in ${rings.length} quarters, ${stray} outside them, ${bare} quarters without any; ${empty.map(([name, n]) => `${name} has ${n}`).join(', ')}`);
+  const ways = [['the main path and the avenue', [[-201, 834], [-212, 940], [-221, 1030], [-233, 1137], [-240, 1212], [-261, 1200], [-297, 1171], [-322, 1150], [-355, 1123]]], ['the paths at Västra Sallerup', [[-1916, 926], [-1931, 888], [-1943, 856]]]].map(([name, line]) => { world.update(...line[0], 500); return [name, walk(line, null, 6000).stuck]; });
+  check(ways.every(([, stuck]) => !stuck), `${ways.map(([name, stuck]) => `${name} ${stuck ? `are BLOCKED at ${stuck.map((v) => v.toFixed(1))}` : 'are open'}`).join(', ')}`);
+}
+
 // Roofs on posts, and the things that show what a place is for.
 const { things, roofs } = JSON.parse(readFileSync('data/work/things.json', 'utf8')), kinds = new Map(); for (const [k] of things) kinds.set(k, (kinds.get(k) ?? 0) + 1);
 {

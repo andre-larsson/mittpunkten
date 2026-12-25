@@ -243,7 +243,7 @@ and Äventyret are guesses.
 
 `tools/things.mjs` puts out what shows the use of a place: pumps, posts and a price sign
 at the petrol stations, signs and awnings on the shops, swings, goals, bicycle racks, bus
-shelters, phone boxes, parked cars, gravestones without names. Where a petrol station, a
+shelters, phone boxes, letter boxes, parked cars. Where a petrol station, a
 school or a shop is comes from the map and the building register. What stands there is a
 guess, set out by rule, and every thing looks for a free spot of its own.
 
@@ -251,7 +251,18 @@ guess, set out by rule, and every thing looks for a free spot of its own.
 signs on public buildings (`signs`, by the id that the review page shows), single things
 on the street and rows of parked cars. Change it and run `npm run map`. The words and the
 colours of the signs are in `src/roomlooks.js`. They say what a place is, and never the
-name of a company.
+name of a company. No source says where phone boxes and letter boxes stood in 1998:
+`streetSays` in the same file tells what each spot rests on.
+
+### The cemeteries
+
+`tools/graves.mjs` lays out Eslövs kyrkogård and the two parts of Västra Sallerup from
+`data/years/1998-graves.json`: which quarters had graves, which way their rows ran, the
+hedges, the gravel, the broad paths and the trees. All of it is read by eye off the aerial
+photo of 1998, good to about 2 m. The land south of Eslövs kyrkogård was a field then, and
+the north-western quarter at Västra Sallerup was an empty lawn. Single stones do not show in
+the photo, so how close they stand, their sizes and their colours are guesses, and they have
+no names. Trees hide the old churchyard at Västra Sallerup, so its rows are a guess too.
 
 ### Shops
 
