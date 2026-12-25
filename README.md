@@ -325,6 +325,16 @@ railway and the ground have no score.
 - `npm run confidence` (after a map build) prints what costs the most points, the weakest
   squares, and the largest public houses whose looks are made up: what to look into next.
 
+### What the names on the map stand for
+
+A name on the map of the town can be clicked. A card tells what the place was, its Confidence
+Score, and the sources, with links. `data/years/1998-places.json` has the text: `places` one by
+one, and `words` for names that only say what a house is used for, a school or a kiosk. Those get
+the name on the map of today added, with a link to it, and the remark that nobody has checked 1998.
+Write nothing there that is not in one of the sources beside it. `tools/places.mjs` joins it with the
+scores into `public/map/places.json`, and `src/places.js` shows the card. The build warns of a name
+that nobody has written about.
+
 ## The 1998 layer
 
 The build makes the town of 1998 from today's map and `data/years/1998.json`,

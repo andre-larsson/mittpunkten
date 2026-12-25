@@ -165,7 +165,7 @@ export function buildThings(D, town) {
       const way = unit([c[0] - road.at[0], c[1] - road.at[1]]), p = near(add(add(road.at, way, 6), road.way, 7), 0.9, 14);
       if (p) { const q = frame(p, road.way); for (const s of [-0.7, 0.7]) q.pole(s, 0, -0.2, 4.5, 0.12, STEEL); q.box('plain', -0.85, 0.85, 1.6, 4.5, -0.09, 0.09, WHITE); q.both('prices', [0, 1.62, 0], 1.66, 2.3, FULL, 0.1); q.both('bensin', [0, 3.94, 0], 1.66, 0.54, FULL, 0.1); q.solid(-0.85, 0.85, -0.1, 0.1); note('price sign', p, 1); }
     }
-    h.done = true; marks.push(['Bensin', ...c]);
+    h.done = true; marks.push(['Bensin', ...c, h.id, h.id]);
   }
   for (const h of houses) if (h.canopy && !h.done) {
     const ring = h.rings[0], { under, lift } = h.canopy;
@@ -184,7 +184,7 @@ export function buildThings(D, town) {
     if (word === 'none') { named.add(id); continue; }
     const g = grounds.find((q) => q.id === id), h = byId.get(id) ?? (g && mainHouse(g.ring)); if (!h) { if (!gone.has(id)) console.warn(`  no house for the sign ${word} (${id})`); continue; }
     const w = best(h); if (!w) { console.warn(`  no wall for the sign ${word} (${id})`); continue; }
-    wallSign(w, word, doorAt(w), Math.min(w.l * 0.7, h.area > 1500 ? 6.5 : 3.6)); named.add(h.id); marks.push([MARK[word] ?? WORDS[word][0][0] + WORDS[word][0].slice(1).toLowerCase(), ...h.c]);
+    wallSign(w, word, doorAt(w), Math.min(w.l * 0.7, h.area > 1500 ? 6.5 : 3.6)); named.add(h.id); marks.push([MARK[word] ?? WORDS[word][0][0] + WORDS[word][0].slice(1).toLowerCase(), ...h.c, id, h.id]);
     if (/stadshus|medborgarhuset|brandstation|folkhogskola|gymnasium/.test(word)) for (const k of word === 'stadshus' ? [-3, 0, 3] : [0]) { const m = onWall(w, doorAt(w)), p = near(m.spot(4 + k, 9), 0.5, 12); if (p) pennant(p, [0, 1]); }
     if (h.area > 1500 && /livsmedel|kopcentrum|lagpris/.test(word)) { const m = onWall(w, doorAt(w)), p = near(m.spot(5, 2.2), 1.4, 10); if (p) { const q = frame(p, w.out); for (let n = 0; n < 6; n++) { const s = n * 0.32 - 0.9; q.both('mesh', [s, 0.45, 0], 0.5, 0.5, [150, 154, 156]); q.box('mesh', s - 0.02, s + 0.3, 0.45, 0.95, -0.28, 0.28, [150, 154, 156]); q.beam('plain', [s, 1, -0.28], [s, 1, 0.28], 0.04, 0.04, [150, 50, 44]); for (const o of [-0.24, 0.24]) q.pole(s, o, 0.05, 0.45, 0.03, STEEL); } q.solid(-1, 1.1, -0.3, 0.3); note('trolleys', p, 1.4); } }
   }
@@ -222,7 +222,7 @@ export function buildThings(D, town) {
   const play = (ring, list, to) => { for (const [make, r] of list) { const p = spotIn(ring, r, to); if (p) make(p, choose([[0, 1], [1, 0], [0, -1], [-1, 0], [0.7071, 0.7071]], p, 14)); } };
   for (const g of grounds.filter((q) => /^(school|kindergarten)$/.test(q.tags.amenity) && !D.noschool.includes(q.id))) {
     const small = g.tags.amenity === 'kindergarten', h = mainHouse(g.ring), w = h && best(h); if (!w) continue;
-    if (!named.has(h.id)) { wallSign(w, small ? 'daghem' : 'skola', undefined, small ? 2.2 : 3); named.add(h.id); marks.push([small ? 'Daghem' : 'Skola', ...h.c]); }
+    if (!named.has(h.id)) { wallSign(w, small ? 'daghem' : 'skola', undefined, small ? 2.2 : 3); named.add(h.id); marks.push([small ? 'Daghem' : 'Skola', ...h.c, g.id, h.id]); }
     const m = onWall(w, doorAt(w)), flag = near(m.spot(5, 8), 0.5, 10), rack = near(m.spot(-5, 4), 1.9, 12), yard = add(h.c, w.out, -28);
     if (flag && !small) pennant(flag, [0, 1]); if (rack) bikes(rack, [-w.out[0], -w.out[1]], small ? 4 : 7);
     play(g.ring, small ? [[sandbox, 2.2], [swing, 2.6], [slide, 2.4], [rider, 0.9], [bench, 1]] : [[hoop, 1.2], [bench, 1], [climb, 1.9], [bin, 0.4]], yard);

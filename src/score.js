@@ -10,7 +10,13 @@ const RAMP = [[164, 44, 38], [232, 163, 58], [84, 158, 152], [27, 74, 130]], PAP
 export function colourOf(score) { const u = Math.max(0, Math.min(1, score / 100)) * (RAMP.length - 1), n = Math.min(RAMP.length - 2, Math.floor(u)); return `rgb(${RAMP[n].map((v, i) => Math.round(v + (RAMP[n + 1][i] - v) * (u - n))).join(',')})`; }
 const inside = (x, z, ring) => { let odd = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if ((ring[i][1] > z) !== (ring[j][1] > z) && x < (ring[j][0] - ring[i][0]) * (z - ring[i][1]) / (ring[j][1] - ring[i][1]) + ring[i][0]) odd = !odd; return odd; };
 const toLine = (x, z, l) => { let best = Infinity; for (let n = 0; n < l.length - 1; n++) { const [a, b] = [l[n], l[n + 1]], dx = b[0] - a[0], dz = b[1] - a[1], u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.hypot(x - a[0] - dx * u, z - a[1] - dz * u)); } return best; };
-const make = (tag, text, className) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (className) e.className = className; return e; };
+export const make = (tag, text, className) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (className) e.className = className; return e; };
+
+// The three questions with a mark of the colour, the level and, if there is one, the reason. `answers` are [score, word, reason].
+export function rows(questions, answers) {
+  const list = make('dl'); questions.forEach((q, n) => { const [score, word, why] = answers[n], dt = make('dt', q), i = make('i'); i.style.background = colourOf(score); dt.prepend(i); dt.append(make('b', word)); list.append(dt); if (why) list.append(make('dd', why)); }); return list;
+}
+export const heading = (text, score, tag = 'h3') => { const head = make('div', undefined, 'head'); head.append(make(tag, text)); if (score !== undefined) { const mark = make('strong', score); mark.style.borderColor = colourOf(score); head.append(mark); } return head; };
 
 export class Scores {
   // `line` and `trace` are the map's own way to read a line and to draw it. `changed()` draws the sheet again.
@@ -73,9 +79,8 @@ export class Scores {
   }
   tell() {
     const p = this.picked, d = this.data, out = this.el.querySelector('.detail'), v = p ? p.v : d.town; out.textContent = '';
-    const s = !v && d.sets[p.set], total = v ? v[0] : s[3], head = make('div', undefined, 'head'), mark = make('strong', total), many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`; mark.style.borderColor = colourOf(total);
-    head.append(make('h3', !p ? 'The whole town' : p.square ? `Square ${p.square}` : p.title), mark); out.append(head);
-    const list = make('dl'); d.questions.forEach((q, n) => { const at = v ? v[n + 1] : Math.round(s[n] / 3 * 100), dt = make('dt', q), i = make('i'); i.style.background = colourOf(at); dt.prepend(i); dt.append(make('b', v ? at : d.levels[s[n]])); list.append(dt); if (!v) list.append(make('dd', d.reasons[s[4 + n]])); }); out.append(list);
+    const s = !v && d.sets[p.set], many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`; out.append(heading(!p ? 'The whole town' : p.square ? `Square ${p.square}` : p.title, v ? v[0] : s[3]));
+    out.append(rows(d.questions, d.questions.map((_, n) => (v ? [v[n + 1], v[n + 1]] : [s[n] / 3 * 100, d.levels[s[n]], d.reasons[s[4 + n]]]))));
     if (v) out.append(make('p', `The mean of ${many(v[4], 'building')}, ${many(v[5], 'road')} and ${many(v[6], 'other thing')}, by the ground they cover.`));
     else { const cell = d.squares[p.ref.split('-')[0]]; if (cell) out.append(make('p', `At ${p.ref}. Square ${p.ref.split('-')[0]} scores ${cell[0]}.`)); }
     if (!p) out.append(make('p', 'Choose a house, a road or a square on the map to see what its score rests on.'));

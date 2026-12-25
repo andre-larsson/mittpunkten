@@ -18,6 +18,7 @@ import { buildLagerhus, buildNewTower, buildSilo, buildYard } from './towers.mjs
 import { buildSculpture } from './sculptures.mjs';
 import { gaps, layGraves } from './graves.mjs';
 import { scoreTown } from './confidence.mjs';
+import { tellPlaces } from './places.mjs';
 import { buildEastChapel, buildLakeFarm, buildOldCinema, buildPool, buildSchoolGables, buildTownHall, buildWestChapel } from './houses.mjs';
 import { buildThings } from './things.mjs';
 import { placeLamps, LOW, BARE } from './lamps.mjs';
@@ -933,8 +934,12 @@ const planText = JSON.stringify({ year: layer ? YEAR : null, bounds, ground: S.G
 save('public/map/plan.json', planText);
 // How good the evidence is for each of them, in the same order as in the plan.
 if (layer) {
-  const { page, work } = scoreTown(YEAR, { houses: plan.houses, roads: plan.roads.map(([width, kind, line, id]) => ({ id: `${id}`, kind, width, line })), things: shown.things, yards: GRAVES, use: (id) => uses[id]?.[0] });
+  const { page, work, answers } = scoreTown(YEAR, { houses: plan.houses, roads: plan.roads.map(([width, kind, line, id]) => ({ id: `${id}`, kind, width, line })), things: shown.things, yards: GRAVES, use: (id) => uses[id]?.[0] });
   save('public/map/confidence.json', JSON.stringify({ ...page, yards: page.yards.map((y) => [y.set, y.name, steps(y.ring)]) })); mkdirSync('data/work', { recursive: true }); save('data/work/confidence.json', JSON.stringify(work));
+  // What the names on the map stand for. A petrol station has its name on the ground around it, and not on the roof.
+  const signed = raw.elements.filter((e) => e.type !== 'node' && e.tags?.name), fuel = signed.filter((e) => e.tags.amenity === 'fuel').map((e) => ({ e, c: polysOf(e)[0] })).filter((f) => f.c).map((f) => ({ ...f, c: G.centroid(f.c.outer) }));
+  const named = (id, x, z) => { const e = signed.find((q) => key(q) === id) ?? (PETROL.has(id) ? fuel.filter((f) => G.dist(f.c, [x, z]) < 50).sort((a, b) => G.dist(a.c, [x, z]) - G.dist(b.c, [x, z]))[0]?.e : null); return e ? { id: key(e), name: e.tags.name } : null; }, PETROL = new Set(THINGS?.fuel.map((f) => f.canopy));
+  save('public/map/places.json', JSON.stringify(tellPlaces(YEAR, { marks: shown.marks, places, answers, named })));
   console.log(`  Confidence Score ${page.town[0]} of 100: ${page.questions.map((q, n) => `${q} ${page.town[n + 1]}`).join(', ')}`);
 }
 mkdirSync('data/work', { recursive: true });

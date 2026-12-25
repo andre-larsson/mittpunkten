@@ -80,9 +80,13 @@ export function scoreTown(year, town) {
   });
   for (const s of hand.spots) { const set = setOf(three(s, {})); count(set, s.at, Math.max(THING, Math.PI * (s.r ?? 0) ** 2), 2); things.push([set, kindOf(s.name), ...s.at, s.r ?? 0]); }
 
+  // What is known of one house or of a spot with a name: the score, and a level and a reason for each question.
+  const setsOf = new Map([...list.map((h) => [h.id, h.set]), ...hand.spots.map((s, n) => [s.name, things.at(n - hand.spots.length)[0]])]);
+  const answers = Object.assign((id) => { const s = sets[setsOf.get(id)]; return s ? [s[3], ...s.slice(0, 3).map((l, n) => [l, reasons[s[4 + n]]])] : null; }, { levels: hand.levels, questions: hand.questions.map((q) => q.name) });
+
   const mean = (c) => [...c.sum.map((n) => Math.round(n / c.weight)), ...c.count], lost = [...groups.values()].map((g) => ({ ...g, lost: g.lost / whole.weight })).sort((a, b) => b.lost - a.lost);
   const unknown = Object.keys(hand.buildings).filter((id) => !town.houses.some((h) => h.id === id || h.id.replace(/-\d+$/, '-*') === id)); if (unknown.length) console.warn(`  a Confidence Score for houses that are not there: ${unknown.join(', ')}`);
-  return { page: { year, levels: hand.levels, questions: hand.questions.map((q) => q.name), reasons, sets, kinds, names, houses, roads, yards, things, squares: Object.fromEntries([...cells].map(([ref, c]) => [ref, mean(c)])), town: mean(whole) }, work: { list, lost, sets } };
+  return { page: { year, levels: hand.levels, questions: hand.questions.map((q) => q.name), reasons, sets, kinds, names, houses, roads, yards, things, squares: Object.fromEntries([...cells].map(([ref, c]) => [ref, mean(c)])), town: mean(whole) }, work: { list, lost, sets }, answers };
 }
 
 // What to look into next.

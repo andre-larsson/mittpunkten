@@ -165,7 +165,7 @@ async function start(saved = {}) {
   if (pack.year) $('credit').textContent = `Map data © OpenStreetMap contributors, ODbL · Aerial photos, laser scans and building register © Lantmäteriet, CC BY 4.0`;
   try {                                                      // the map is an extra: without it the walk goes on
     const get = async (f) => (await fetch(`./map/${f}`)).json(), plan = await get('plan.json'), photos = await get('photos.json').catch(() => []);
-    map = new TownMap(plan, photos, pack.places, { map: $('map'), sheet: $('sheet'), mini: $('mini'), years: $('years'), go: $('mapgo'), under: $('mapunder'), note: $('mapnote'), score: $('mapscore') }, () => player, (x, z) => { world.update(x, z, 250); const [a, b] = world.openSpot(x, z); player.place({ x: a, z: b, yaw: player.yaw }); }, () => get('confidence.json'));
+    map = new TownMap(plan, photos, pack.places, { map: $('map'), sheet: $('sheet'), mini: $('mini'), years: $('years'), go: $('mapgo'), under: $('mapunder'), note: $('mapnote'), score: $('mapscore'), card: $('mapplace') }, () => player, (x, z) => { world.update(x, z, 250); const [a, b] = world.openSpot(x, z); player.place({ x: a, z: b, yaw: player.yaw }); }, get);
   } catch (err) { console.warn('no map:', err.message); }
   for (const [id, dark] of [['go', 0], ['gonight', 1]]) { $(id).disabled = false; $(id).addEventListener('click', (e) => { night.want = dark; night.wake(); $('start').hidden = true; $('hud').hidden = !settings.hud; $('mini').hidden = !map; if (e.pointerType !== 'touch') player.capture(); }); }
   window.kp = { pack, world, player, settings, setFog, resize, renderer, camera, goTo, night, get map() { return map; }, nextPhoto };

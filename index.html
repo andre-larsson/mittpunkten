@@ -22,7 +22,8 @@
   <div id="map" hidden>
     <canvas id="sheet"></canvas>
     <div id="mapbar"><span id="years"></span><button id="mapgo" type="button" hidden></button><button id="mapclose" type="button">Close</button></div>
-    <section id="mapscore" aria-labelledby="mapscorename" hidden>
+    <section id="mapplace" class="panel" aria-label="About this place" aria-live="polite" hidden></section>
+    <section id="mapscore" class="panel" aria-labelledby="mapscorename" hidden>
       <h2 id="mapscorename">Confidence Score</h2>
       <p>How good the evidence for 1998 is, from 0 to 100. A high score does not prove that a thing is right.</p>
       <div class="asks" role="group" aria-label="Show the score for"></div>
@@ -48,7 +49,7 @@
         <tr><td>K</td><td>sound on or off</td></tr>
         <tr><td>1 to 9</td><td>go to a place</td></tr>
         <tr><td>G</td><td>go to a grid square (N15-37) or a street</td></tr>
-        <tr><td>M</td><td>map of the town and its Confidence Score (click a spot to go there)</td></tr>
+        <tr><td>M</td><td>map of the town and its Confidence Score (click a name to read about it, or a spot to go there)</td></tr>
         <tr><td>V</td><td>small map on or off</td></tr>
         <tr><td>O</td><td>lay an aerial photo on the ground, then the next year</td></tr>
         <tr><td>[ and ]</td><td>fog closer or further</td></tr>
