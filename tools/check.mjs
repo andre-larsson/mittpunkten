@@ -206,6 +206,8 @@ if (pack.year) {
   const { places } = JSON.parse(readFileSync('public/map/places.json')), names = [...plan.marks.map(([word]) => word), ...pack.places.map((p) => p.name)], mute = places.filter((p) => !p.what.length || !p.links.length || p.links.some(([title, url]) => !title || (url && !/^https:\/\/\S+$/.test(url)))).map((p) => p.name), dull = places.filter((p) => !p.score && p.name !== 'Stora torg').map((p) => p.name);
   check(places.length === names.length && places.every((p, n) => p.name === names[n]) && !mute.length && !dull.length, `the ${places.length} names on the map say what they are and where it is said${mute.length ? `, but not ${mute.join(', ')}` : ''}${dull.length ? `, and there is no score for ${dull.join(', ')}` : ''}`);
 }
+// The fire station of 1998 is the old one at Gröna torg, and not that of today far out in the east.
+if (pack.year) { const at = plan.marks.filter(([word]) => word === 'Brandstation'); check(at.length === 1 && Math.hypot(at[0][1] + 452, at[0][2] - 417) < 40, `the fire station is at Gröna torg (${at.map((m) => m.slice(1).join(', ')).join(' and ')})`); }
 // The food shop at Kvarngränd was being built in 1998: no car park, no sign, no letter box, but one can walk over the ground in front of it.
 if (pack.year) {
   const lot = ([, x, z]) => x > 90 && x < 150 && z > 45 && z < 180, there = JSON.parse(readFileSync('data/work/things.json')).things.filter(lot).map(([k]) => k), wrong = there.filter((k) => /^(car|sign|letter)/.test(k)), over = walk([[122, 40], [112, 70], [112, 130], [125, 175]], null, 3000);

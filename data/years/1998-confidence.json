@@ -26,6 +26,8 @@
   "lakefarm-1938": { "name": "Sjöhusgården", "there": [3, "It stood here from 1938 until it burned down in 2002."], "size": [1, "The outline is read off the photos of 1957, 1973 and 1998, good to about 1 m. The heights are guesses."], "look": [1, "Postcards from before the fire of 1990. That it looked the same after it is a guess."] },
   "school-main": { "name": "Folkhögskolan", "there": [3, "In the photo of 1998."], "size": [3, "The laser scan of 2018, less the parts that the photo of 1998 does not show."], "look": [2, "Two later photos. The windows in the gables are a guess."] },
   "school-west": { "name": "Folkhögskolan", "there": [3, "In the photo of 1998."], "size": [3, "The laser scan of 2018."], "look": [1, "Red brick as in photos of the main house, with windows by rule."] },
+  "w266130527": { "name": "The old fire station", "there": [3, "In the aerial photos of 1957, 1973 and 1998. The owner of this project remembers the fire station here."] },
+  "w268225609": { "look": [0, "Made up. It looks newly built in the photo of 1998, and what it was used for then is not known. So it has no sign."] },
   "w268302961": { "there": [3, "In the aerial photos of 1973, 1998 and 2004."], "look": [0, "Made up. The shop of today came after 1998, says the owner of this project, and what was here before is not known. So it has no sign."] },
   "w143084101": { "there": [2, "Stands in the photo of 1998, with a building site in front of it."], "look": [0, "Made up. The owner of this project does not think that the shop had opened in 1998, so it has no sign."] },
   "w266156198": { "name": "Folkhögskolan", "look": [2, "Red brick and orange tiles in a later photo."] },
