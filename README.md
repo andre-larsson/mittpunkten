@@ -274,7 +274,8 @@ windows only with some evidence: OpenStreetMap has or had a shop in it, or it ha
 business and stands on a street where such places gather. `npm run shops` reads what
 OpenStreetMap had in 2013, 2020, 2023 and 2026 (`data/raw/eslov-shops.osm.json.gz`) and
 takes the oldest that is known of each place. Shop windows that nothing is known about
-have no sign. No list of the shops of 1998 has been found. What you know yourself goes
+have no sign, and neither have shops that are first known after 2013, because many of them
+may have opened long after 1998. No list of the shops of 1998 has been found. What you know yourself goes
 into `shops` in `data/years/1998-things.json`: the id of the house and a word from
 `src/roomlooks.js`, or `false` for a house without a shop.
 

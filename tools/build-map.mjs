@@ -73,6 +73,7 @@ const SPIRITS = LANDMARKS?.spirits; for (const id of SPIRITS?.replaces ?? []) go
 const thingFile = `data/years/${YEAR}-things.json`, THINGS = layer && existsSync(thingFile) ? JSON.parse(readFileSync(thingFile)) : null;
 // Where there are shops today, from tools/shops.py: the only evidence for where shop windows belong.
 const shopFile = `data/years/${YEAR}-shops.json`, SHOPS = layer && existsSync(shopFile) ? JSON.parse(readFileSync(shopFile)).shops : [];
+const OLDEST = 2013;      // the year of the oldest map with shops. One that is first known later gets a window, but no word on its sign.
 // The cemeteries, quarter by quarter.
 const graveFile = `data/years/${YEAR}-graves.json`, GRAVES = layer && existsSync(graveFile) ? JSON.parse(readFileSync(graveFile)).yards : [], YARDS = GRAVES.map(layGraves);
 const plantFile = `data/years/${YEAR}-trees.json`, plants = layer && existsSync(plantFile) ? JSON.parse(readFileSync(plantFile)) : { trees: [], bushes: [] };
@@ -800,10 +801,11 @@ const clearance = (p) => Math.min(99, ...outlines.filter((o) => G.dist(p, o.c) <
 // the building it is named after, looking at that building.
 const places = [];
 for (const name of S.PLACES) {
+  const called = (layer && S.THEN[name]) || name;
   const e = raw.elements.find((x) => x.tags && x.tags.name === name && x.type !== 'node');
   if (!e) { console.warn(`  place not on the map: ${name}`); continue; }
   const poly = polysOf(e)[0];
-  if (!poly) { const line = pts(e.geometry), m = line[Math.floor(line.length / 2)]; places.push({ name, x: m[0], z: m[1], yaw: 0 }); continue; }
+  if (!poly) { const line = pts(e.geometry), m = line[Math.floor(line.length / 2)]; places.push({ name: called, x: m[0], z: m[1], yaw: 0 }); continue; }
   const c = G.centroid(poly.outer);
   let best = null;
   for (const p of roadPoints) {
@@ -811,7 +813,7 @@ for (const name of S.PLACES) {
     const d = toRing(p, poly.outer), score = Math.abs(d - 30) - Math.min(clearance(p), 6) * 4;
     if (!best || score < best.score) best = { p, score };
   }
-  places.push({ name, x: best.p[0], z: best.p[1], yaw: yawTowards(best.p, c) });
+  places.push({ name: called, x: best.p[0], z: best.p[1], yaw: yawTowards(best.p, c) });
 }
 const find = (name) => places.find((p) => p.name === name);
 const station = find('Eslövs stationshus'), square = find('Stora torg');
@@ -822,7 +824,7 @@ const spawn = { x: station.x, z: station.z, yaw: yawTowards([station.x, station.
 let shown = { faces: [], things: [], marks: [] };
 if (THINGS) {
   shown = buildThings(THINGS, {
-    raw, key, gone, shapes, polysOf, pts, groundAt, shadeOf, lay, collide, houses: standing, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], streetsNear: (p) => nearby(streetCells, p, 2), roadsNear, tracks, toEdge, shops: SHOPS, stones: YARDS.flatMap((y) => y.stones),
+    raw, key, gone, shapes, polysOf, pts, groundAt, shadeOf, lay, collide, houses: standing, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], streetsNear: (p) => nearby(streetCells, p, 2), roadsNear, tracks, toEdge, shops: SHOPS.map((s) => (s[4] > OLDEST ? [null, ...s.slice(1)] : s)), stones: YARDS.flatMap((y) => y.stones),
     trees: [...tiles.values()].flatMap((t) => t.plants), keepOff: [...places.map((p) => [p.x, p.z, 4]), ...(STATION ? [[...station98.spot(-20, 0), 7]] : []), ...byHand98.flatMap((made) => made.keep)], hard: (p) => { const c = coverAt(p[0], p[1]); return c === 4 ? 'yes' : !c && 'maybe'; },
   });
   shown.marks.push(...byHand98.map((made) => made.mark));

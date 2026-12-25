@@ -11,6 +11,7 @@ import { Gate } from '../src/gates.js';
 import { walkAll, nearestIn, R } from './check-walks.mjs';
 
 import { MATERIALS, BAYS } from '../src/looks.js';
+import { WORDS } from '../src/roomlooks.js';
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++; };
 
@@ -205,6 +206,12 @@ const far = plan.houses.filter((h) => ring(h[0]).some(([x, z]) => Math.abs(x) > 
 if (pack.year) {
   const { places } = JSON.parse(readFileSync('public/map/places.json')), names = [...plan.marks.map(([word]) => word), ...pack.places.map((p) => p.name)], mute = places.filter((p) => !p.what.length || !p.links.length || p.links.some(([title, url]) => !title || (url && !/^https:\/\/\S+$/.test(url)))).map((p) => p.name), dull = places.filter((p) => !p.score && p.name !== 'Stora torg').map((p) => p.name);
   check(places.length === names.length && places.every((p, n) => p.name === names[n]) && !mute.length && !dull.length, `the ${places.length} names on the map say what they are and where it is said${mute.length ? `, but not ${mute.join(', ')}` : ''}${dull.length ? `, and there is no score for ${dull.join(', ')}` : ''}`);
+}
+// A shop that is first known from a map much later than 1998 has no word on its sign, and no place has a name that is newer.
+if (pack.year) {
+  const { shops } = JSON.parse(readFileSync(`data/years/${pack.year}-shops.json`)), hand = JSON.parse(readFileSync(`data/years/${pack.year}-things.json`)), told = new Set([...Object.values(hand.signs), ...Object.values(hand.shops)].filter((w) => WORDS[w]).map((w) => WORDS[w][0]));
+  const signs = JSON.parse(readFileSync('data/work/things.json')).things.filter(([k]) => /^sign: (?!P$|BUSS$|SKOLA$|DAGHEM$)/.test(k)), late = signs.filter(([k, x, z]) => !told.has(k.slice(6)) && !shops.some((s) => s[0] && s[4] <= 2013 && WORDS[s[0]][0] === k.slice(6) && Math.hypot(s[1] - x, s[2] - z) < 30));
+  check(signs.length > 0 && !late.length && !pack.places.some((p) => p.name === 'Eslövshallen'), `${signs.length} houses and shops have a word on their sign, and none is only known from after 2013${late.length ? `, but for ${late.map((t) => t.join(' ')).join(', ')}` : ''}`);
 }
 // The fire station of 1998 is the old one at Gröna torg, and not that of today far out in the east.
 if (pack.year) { const at = plan.marks.filter(([word]) => word === 'Brandstation'); check(at.length === 1 && Math.hypot(at[0][1] + 452, at[0][2] - 417) < 40, `the fire station is at Gröna torg (${at.map((m) => m.slice(1).join(', ')).join(' and ')})`); }

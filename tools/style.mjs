@@ -204,3 +204,5 @@ export function gableLayout(f, length, rise, role) {
 
 // Places with a number key in the viewer, by their name on the map.
 export const PLACES = ['Eslövs stationshus', 'Stora torg', 'Eslövs kyrka', 'Medborgarhuset', 'Eslövs Stadshus', 'Gamla Vattentornet', 'Nya Vattentornet', 'Eslövshallen'];
+// What to call a place in the town of 1998, if the name it has today is newer or not known to be as old.
+export const THEN = { Eslövshallen: 'Sporthall' };
