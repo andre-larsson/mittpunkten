@@ -12,6 +12,7 @@
   "lostSilo": "Gone today, so there is no laser scan. It stands in the aerial photos of 1973, 1998 and 2004. The base is read off the photo of 2004, good to about 2 m. The height comes from its shadow, measured against the shadow of the other silo: 26 to 27 m, and 29 to 30 m for the south end. White walls, seven or eight round cells to the west and a dark roof show in the photo. Probably the silo that the county's report of 2013 on silos in Skåne tells of: from the late 1950s, with a tower of 29 m, and torn down not long before the report. Windows, doors and the use of the low house beside it are guesses.",
   "lagerhus": "Laser scans of 2018 and 2025 for the outline, the wide roof, the long attic and the tower with the lift. Built of timber in 1918, by Carl Forssell and Gunnar Asplund. It was made into flats in 2007 and 2008, so balconies, big windows and the dark red paint of today are left out. Small square windows and smooth walls after two old photos at historia.eslov.se, looked at and not copied. The colour of the walls in 1998 is a guess: a faded red. The roof is red in the aerial photo of 2004.",
   "spirits": "The spirits factory of 1904, called Tegelslottet. Laser scan of 2018, in a frame along the street, for walls, ridges and outlines, because the map of today lacks some of the houses: the scan and the aerial photos of 1973, 1998 and 2004 have them. The scan of 2025 shows new houses there. The roof of the east wing had fallen in by 2018 and is whole here. Red and yellow brick, arched windows, the chimney and the wall with its gate after photos at historia.eslov.se and in a student report from Chalmers, looked at and not copied. The height of the chimney and the gate are read off a photo, good to about a metre.",
+  "cinema": "The only cinema of the town, at Köpmansgatan 8. Laser scans of 2018 and 2025 for the outline, the wing that slants back from the street, the low front with the tiled roof and how far the canopy sticks out. Looks: Wikimedia Commons, 'Bian i Eslöv.jpg' (David Castor, 2009, public domain), looked at and not copied. The block is not there in the aerial photo of 1973 nor in the plan of 1984, and stands in the one of 1998; that its front looked the same in 1998 as in 2009 is a guess. The neon has the word for a cinema and not the name of this one, in a hand of its own.",
   "sculptures": "Names, makers, years and squares: Wikipedia, 'Eslöv'. Their places are read off the aerial photos of 1973, 1998 and 2004 and good to about 2 m. Leda och svanen (Trekanten, 1951): the square pool shows in 1998, and the figure in a photo on Wikimedia Commons. Snäckfågel (Eric Grate, Stora torg, 1966) is seen in a photo of 2006; the spot is where something stands in all three aerial photos, and a guess. It stands somewhere else today. Granitblomma (Christian Berg, Gröna torg, 1982): something slim and about 4.5 m high throws a shadow there in 1998 and 2004; that this is the flower, and what the flower looks like, is a guess. Vattenlek (Thure Thörn, Föreningstorget, 1972): a pale round spot in 1998 and 2004. Äventyret (Ivar Johnsson, Albert Sahlins plats, 1945): the strip of green along Malmgatan, the spot is a guess. The looks of these two are stand-ins, not likenesses.",
   "guesses": "The number of steps (three flights of seven, and four more where the ground is lower), the height of the terrace, the planting, the lamps, the walls to the side streets, and that the front of 1998 looked as it did in 2012. The name of the hotel, its figure and its flags are left out."
  },
@@ -125,6 +126,23 @@
   "walls": [[56, 74.2, 3.4], [77.6, 92, 3.4]], "gate": [74.2, 77.6], "south": [92, 8.5],
   "leans": [[57, 73.9, 7], [77.9, 91.6, 7]],
   "chimney": [56, 14.6, 17]
+ },
+ "cinema": {
+  "building": "w265560597",
+  "atSays": "s runs to the south along Köpmansgatan and o to the west, into the house. The entrance is in the corner by the hotel.",
+  "at": [-87.5, -48.93], "along": [-0.2605, 0.9655],
+  "newer": ["w265560597", "w265560600"],
+  "outline": [[-3.98, 0.01], [0.35, 0], [0.35, 2.9], [3.7, 2.9], [3.7, 0.9], [4.6, 0.05], [12, 0.05], [12, 5.67], [9.83, 5.66], [10.14, 15.89], [24.44, 14.85], [25.41, 28.71], [-3.21, 31.11]],
+  "parts": [
+   { "wall": 14.9, "rise": 4.8, "roof": "gable", "ring": [[25.41, 28.71], [-3.21, 31.11], [-3.53, 18.15], [24.59, 16.88]] },
+   { "wall": 11, "rise": 0.6, "roof": "gable", "ring": [[-3.98, 0.01], [0.35, 0], [0.48, 17.97], [-3.53, 18.15]] },
+   { "wall": 8.3, "rise": 0, "roof": "flat", "ring": [[0.35, 2.9], [3.7, 2.9], [3.7, 1.4], [4.3, 1.4], [8.9, 5.5], [9.44, 17.57], [0.48, 17.97]] },
+   { "wall": 5.4, "rise": 0, "roof": "flat", "ring": [[10.14, 15.89], [24.44, 14.85], [24.59, 16.88], [9.44, 17.57]] }
+  ],
+  "recess": { "from": [0.35, 3.7], "deep": 2.9, "wing": 1.4, "corner": 4.3 },
+  "wing": { "to": [8.9, 5.5], "wall": 8.3 },
+  "canopy": { "from": [0.38, 0.15], "to": [4.25, 1.38], "out": 1.75, "band": [3.3, 4.75], "top": 6.6 },
+  "front": { "bay": [3.7, 0.9, 4.6], "to": 12, "deep": 5.67, "eaves": 2.95, "slope": 0.5 }
  },
  "sculptures": [
   { "name": "Snäckfågel", "kind": "shellbird", "at": [-85.3, -139.4], "turn": 14 },

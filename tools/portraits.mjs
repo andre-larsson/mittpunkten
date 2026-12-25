@@ -1,5 +1,5 @@
 // Houses that everybody in Eslöv knows, made by hand one by one: the church,
-// Medborgarhuset and the old water tower. The tall ones along the railway are in
+// Medborgarhuset, the old water tower and the front of the cinema. The tall ones along the railway are in
 // tools/towers.mjs, the sculptures in tools/sculptures.mjs.
 //
 // data/years/1998-landmarks.json says where they stand, how high they are and how
@@ -187,4 +187,40 @@ export function buildOldTower(D, has) {
   for (let i = 0; i < 6; i++) for (const d of [-6, 6]) { const a = (D.turn + 30 + i * 60 + d) * rad, n = [Math.cos(a), 0, Math.sin(a)], r = T.half * Math.cos(10 * rad) + 0.06; picture('sash', [n[0] * r, T.to - 1.4, n[2] * r], 0.6, 0.85, n); }
   const eave = ring(D.roof.half); lid('boards', eave, D.roof.eave, SHADE.map((v) => v * 0.7), [], -1); walls('plain', eave, D.roof.eave, D.roof.eave + 0.15, GREEN); point('seams', eave, D.roof.eave + 0.15, [0, D.roof.top, 0], GREEN); box('plain', -0.12, 0.12, D.roof.top - 0.2, D.roof.top + 0.5, -0.12, 0.12, GREEN);
   return close(ringOf(6, reach[0][1] + 0.1, 0, 0, D.turn), 'Gamla vattentornet');
+}
+
+// ---------------------------------------------------------------- the cinema: only its front is made here, the house behind it is like all others. s goes south along the street, o into the house
+
+export function buildCinema(D, has) {
+  const { out, sheet, tri, alongS, alongO, beam, picture, lid, globe, close } = house(D, has), STREET = [0, 0, -1], LOW = -0.6, STONE = [176, 140, 118], GREEN = [42, 56, 50], TIN = [168, 171, 176], look = (name) => { const n = out.faces.length; picture(name, [0, 0, 0], 1, 1, STREET); const id = out.faces[n].look; out.faces.length = n; return id; };
+  const { from: [r0, r1], deep, wing: w, corner } = D.recess, [e0, e1] = D.wing.to, TOP = D.wing.wall, C = D.canopy, [b0, b1] = C.band, F = D.front, [bs, bo, bend] = F.bay, roofAt = (o) => F.eaves + F.slope * o;
+  // The corner one goes into: a bare wall of brick to the right, the doors, and the upper floor over it.
+  alongO('brick', r0 + 0.03, 0, deep, LOW, TOP, BRICK, 1); alongO('stone', r0 + 0.05, 0, deep, LOW, 0.7, STONE, 1); picture('cinemadoors', [(r0 + r1) / 2, 0, deep], r1 - r0, 3.25, STREET, undefined, 0.06);
+  alongS('brick', w, r0, corner, b0 - 0.05, TOP, BRICK, -1); lid('asphalt', [[r0, w], [corner, w], [corner, deep], [r0, deep]], TOP, [86, 86, 88]);
+  // The canopy: a band of sheet metal that swells out over the pavement, and a roof of flat pieces from it up to the wall.
+  const N = 9, rim = (t, more = 0) => [lerp(C.from[0], C.to[0], t), lerp(C.from[1], C.to[1], t) - (C.out + more) * Math.sin(Math.PI * t) ** 0.8], edge = [...Array(N + 1)].map((_, i) => rim(i / N)), neon = look('neon'), [n0, n1] = [2, 7];
+  lid('panel', [...edge, [corner, w], [r1, deep], [r0, deep]], b0, [70, 66, 62], [], -1);
+  for (let i = 0; i < N; i++) {
+    const [p, q] = [edge[i], edge[i + 1]], n = [q[1] - p[1], 0.01, p[0] - q[0]], shine = TIN.map((v) => v * (0.97 + ((i * 7) % 5) * 0.015)), put = ([s, o], y) => [s, y, o], [u, v] = [rim(i / N, 0.09), rim((i + 1) / N, 0.09)], up = (t) => [lerp(r0 + 0.05, corner - 0.05, t), C.top, w - 0.02];
+    sheet('plain', [put(p, b0), put(q, b0), put(q, b1), put(p, b1)], shine, n); sheet('plain', [put(u, b1 - 0.03), put(v, b1 - 0.03), put(v, b1 + 0.14), put(u, b1 + 0.14)], TIN.map((c) => c * 1.12), n); sheet('plain', [put(p, b1 - 0.03), put(q, b1 - 0.03), put(v, b1 - 0.03), put(u, b1 - 0.03)], shine, [0, -1, 0]);
+    sheet('plain', [put(u, b1 + 0.14), put(v, b1 + 0.14), up((i + 1) / N), up(i / N)], shine.map((c) => c * 1.06), [n[0], 2, n[2]]);
+    if (i >= n0 && i < n1) {                                 // the neon follows the bend. Whoever reads it has the south to the left
+      const l = Math.hypot(n[0], n[2]), off = ([s, o], y) => [s + n[0] / l * 0.07, y, o + n[2] / l * 0.07], a = 1 - (i - n0) / (n1 - n0), b = 1 - (i + 1 - n0) / (n1 - n0), [y0, y1] = [b0 + 0.12, b1 - 0.1], c = [128, 128, 128], way = [n[0] / l, 0, n[2] / l];
+      tri(neon, [off(q, y0), off(p, y0), off(p, y1)], [[b, 0], [a, 0], [a, 1]], c, way, 60); tri(neon, [off(q, y0), off(p, y1), off(q, y1)], [[b, 0], [a, 1], [b, 1]], c, way, 60);
+    }
+  }
+  // The low front to the left, with cases for posters, and its roof of tiles that rises to the wing behind it.
+  const front = [[bs, deep], [bs, bo], [bend, 0.05], [F.to, 0.05]]; for (let i = 0; i < 3; i++) {
+    const [p, q] = [front[i], front[i + 1]], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / l, 0, (p[0] - q[0]) / l], wall = (y0, y1, name, c, d = 0) => sheet(name, [[p[0] + n[0] * d, y0, p[1] + n[2] * d], [q[0] + n[0] * d, y0, q[1] + n[2] * d], [q[0] + n[0] * d, y1, q[1] + n[2] * d], [p[0] + n[0] * d, y1, p[1] + n[2] * d]], c, n);
+    wall(LOW, F.eaves, i < 2 ? 'plain' : 'stone', i < 2 ? GREEN : STONE); wall(LOW, 0.6, 'stone', STONE, 0.04); const count = i === 0 ? 0 : i === 1 ? 1 : 4;
+    for (let k = 0; k < count; k++) { const u = (k + 0.5) / count; picture(i === 1 || k < 2 ? 'showcase' : 'sash', [lerp(p[0], q[0], u), 0.65, lerp(p[1], q[1], u)], l / count - (i === 1 ? 0.14 : 0.45), 1.95, n, k ? [116, 128, 138] : undefined, 0.05); }
+  }
+  const R = [[bs - 0.25, -0.3], [F.to + 0.25, -0.3], [F.to + 0.25, F.deep], [e0, F.deep], [e0, e1], [corner, w], [bs - 0.25, w]]; sheet('rooftile', R.map(([s, o]) => [s, roofAt(o), o]), [138, 80, 62], [0, 1, -0.5]); sheet('boards', R.map(([s, o]) => [s, roofAt(o) - 0.12, o]), [74, 62, 54], [0, -1, 0.5]); alongS('plain', -0.3, bs - 0.25, F.to + 0.25, roofAt(-0.3) - 0.14, roofAt(-0.3) + 0.02, GREEN, -1);
+  for (const [s, k] of [[bs - 0.25, -1], [F.to + 0.25, 1]]) { const o = k < 0 ? w : F.deep; sheet('plain', [[s, roofAt(-0.3) - 0.14, -0.3], [s, roofAt(o) - 0.14, o], [s, roofAt(o) + 0.02, o], [s, roofAt(-0.3) + 0.02, -0.3]], GREEN, [k, 0, 0]); }
+  sheet('brick', [[F.to, LOW, 0.05], [F.to, LOW, F.deep], [F.to, roofAt(F.deep), F.deep], [F.to, roofAt(0.05), 0.05]], BRICK, [1, 0, 0]); alongS('brick', F.deep, e0, F.to, LOW, roofAt(F.deep), BRICK, 1);
+  // The wing slants back from the street, with narrow windows under an awning, and a terrace with a railing on top.
+  const l = Math.hypot(e0 - corner, e1 - w), d = [(e0 - corner) / l, (e1 - w) / l], n = [d[1], 0, -d[0]], on = (u, y, off = 0) => [corner + d[0] * u + n[0] * off, y, w + d[1] * u + n[2] * off];
+  for (const u of [1.1, 2.6, 4.1]) picture('sash', on(u, 5.75), 0.85, 1.85, n, [104, 108, 104]); for (const way of [1, -1]) sheet('plain', [on(0.4, 7.85, 0.05), on(4.8, 7.85, 0.05), on(4.8, 7.45, 0.75), on(0.4, 7.45, 0.75)], [62, 76, 98], [n[0], way, n[2]]);
+  const rail = [[r0 + 0.1, TOP, w + 0.1], [corner, TOP, w + 0.1], on(l, TOP, -0.1)]; for (let i = 0; i < 2; i++) { const [a, b] = [rail[i], rail[i + 1]], m = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.9)); for (const h of [0.35, 0.65, 0.95]) beam('plain', [a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], 0.04, 0.04, DARK); for (let k = 0; k <= m; k++) { const s = lerp(a[0], b[0], k / m), o = lerp(a[2], b[2], k / m); beam('plain', [s, TOP, o], [s, TOP + 0.97, o], 0.05, 0.05, DARK); } }
+  globe(corner, TOP + 1.25, w + 0.15, 0.17); close(front, 'Bio'); out.lights = [[out.spot(2, 1), b0 - 0.1, D.along]]; return out;
 }

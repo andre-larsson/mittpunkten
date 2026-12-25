@@ -214,6 +214,10 @@ descriptions and photos that were looked at and not copied.
 - **Spritfabriken** (N17): twelve houses of red and yellow brick, with the chimney, the wall and the gate. The houses are
   built like all others, from outlines and heights in the data file, because the map of today lacks some of them. The
   scan of 2018 has them; the one of 2025 shows new houses there.
+- **The cinema** (M14), the only one in town: the corner at Köpmansgatan with the four glass doors, the canopy of sheet
+  metal that swells out over the pavement, the red neon, the low front with film posters and the terrace over it. Only
+  the front is made by hand. The neon says "Bio" and not the name of the place, like all signs here. It follows a photo
+  of 2009; that it looked the same in 1998 is a guess.
 
 The sizes of windows, doors and buttresses are read off photos, good to about half a metre. One cannot go inside.
 

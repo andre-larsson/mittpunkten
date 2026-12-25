@@ -13,7 +13,7 @@ import * as S from './style.mjs';
 import { heightIn } from '../src/ground.js';
 import { buildStation } from './station.mjs';
 import { buildStenberget, buildHotel } from './landmarks.mjs';
-import { buildChurch, buildCivicHall, buildOldTower } from './portraits.mjs';
+import { buildChurch, buildCinema, buildCivicHall, buildOldTower } from './portraits.mjs';
 import { buildLagerhus, buildNewTower, buildSilo, buildYard } from './towers.mjs';
 import { buildSculpture } from './sculptures.mjs';
 import { buildThings } from './things.mjs';
@@ -69,6 +69,13 @@ const shopFile = `data/years/${YEAR}-shops.json`, SHOPS = layer && existsSync(sh
 const plantFile = `data/years/${YEAR}-trees.json`, plants = layer && existsSync(plantFile) ? JSON.parse(readFileSync(plantFile)) : { trees: [], bushes: [] };
 // Things that stood then with another outline or another course than today.
 const shapes = new Map(Object.entries(layer?.shapes ?? {}).filter(([id]) => !gone.has(id)));
+// The cinema has an outline with a corner to go into. It is newer than the plan of 1984, which tells of the houses that stood there before.
+const CINEMA = LANDMARKS?.cinema;
+if (CINEMA) {
+  const [ux, uz] = CINEMA.along, there = ([s, o]) => [CINEMA.at[0] + ux * s - uz * o, CINEMA.at[1] + uz * s + ux * o];
+  shapes.set(CINEMA.building, { outer: CINEMA.outline.map(there) }); measured[CINEMA.building] = { parts: CINEMA.parts.map(({ ring, ...part }) => ({ ...part, rings: [ring.map(there)] })) };
+  for (const id of CINEMA.newer) PLAN84[id] = [{ built: 1987, wall: ['brick', 'redBrick'], roof: 'brown' }];
+}
 // Written beside the old file and then put in its place, so that nobody reads half a file.
 function save(file, data) { writeFileSync(`${file}.new`, data); renameSync(`${file}.new`, file); }
 const count = { left: 0, cut: 0, reshaped: 0, roadsBack: 0, added: 0, buildings: 0, walls: 0, doors: 0, gabled: 0, hipped: 0, flat: 0, measured: 0, roads: 0, rails: 0, areas: 0, barriers: 0 };
@@ -455,6 +462,7 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
     const own = house.rings, ring = G.cleanRing(laser.parts.at(-1).rings[0]); house.rings = [G.signedArea(ring) < 0 ? ring.slice().reverse() : ring]; laser.parts.at(-1).rings = house.rings; faces.push(...sides(house)); house.rings = own;
     for (const f of faces) if (f.role === 'front') f.role = 'street';
   }
+  if (CINEMA?.building === house.id) for (const e of faces) { const m = G.mid(e.a, e.b), [ux, uz] = CINEMA.along, s = (m[0] - CINEMA.at[0]) * ux + (m[1] - CINEMA.at[1]) * uz, o = (m[1] - CINEMA.at[1]) * ux - (m[0] - CINEMA.at[0]) * uz; if (s > CINEMA.recess.from[0] - 0.1 && o < CINEMA.front.deep + 0.1) e.role = 'blind'; }      // no shop and no door where its front is made by hand
   const portrait = PORTRAITS.get(house.id);
   if (portrait) {                                            // a house made by hand from the ground up, and nothing of the ordinary one
     const made = portrait[1](portrait[0], { shadeOf, base: floorOf(outer, faces) }); byHand98.push(made); count.portraits = (count.portraits ?? 0) + 1;
@@ -464,6 +472,7 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
   if (!house.byHand) shopWalls(house, faces, known);
   if (faces.some((e) => e.role === 'front')) count.doors++;
   lift = house.byHand ? 0 : floorOf(outer, faces); drawn = house.drawn;
+  if (CINEMA?.building === house.id) byHand98.push(buildCinema(CINEMA, { shadeOf, base: groundAt([CINEMA.at[0], CINEMA.at[1]]) }));
   if (LANDMARKS?.hotel.building === house.id) { const hotel = buildHotel(LANDMARKS.hotel, outer, { groundAt, shadeOf }); byHand98.push(hotel); laser = { parts: hotel.parts(lift) }; }
   if (laser) {
     // Its parts have the outline they were measured with, so each goes to the tile of the whole building.

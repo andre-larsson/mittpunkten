@@ -83,6 +83,14 @@ const LINES = {
   timetable: (g) => { box(g, '#e6e3d6', 0, 0, P, P); box(g, '#1f4a86', 0, 0, P, 20); for (let y = 28; y < 122; y += 7) for (let x = 8; x < 116; x += 14) if (rnd(x, y, 40) < 0.8) box(g, '#55565a', x, y, 9, 3); },
   posters: (g) => { box(g, '#8d8a80', 0, 0, P, P); for (const [n, [c, d]] of [['#a63a32', '#f0e6c8'], ['#d9cfae', '#2c3a4e'], ['#2f4f6e', '#e8d27a'], ['#c9b45a', '#4a2a24']].entries()) { const x = 4 + (n & 1) * 62, y = 4 + (n >> 1) * 62; box(g, c, x, y, 57, 57); box(g, d, x + 7, y + 8, 43, 9); box(g, d, x + 14, y + 22, 28, 18); for (const k of [45, 50]) box(g, d, x + 9, y + k, 39, 2); } g.clearRect(0, 0, 0, 0); },
   hoop: (g) => { box(g, '#d9d7cc', 0, 0, P, P); g.strokeStyle = '#a8412c'; g.lineWidth = 6; g.strokeRect(5, 5, P - 10, P - 10); g.strokeRect(42, 58, 44, 44); },
+  // The cinema: a word in neon tubes on nothing, four glass doors with a row of letters over them, and a case with a poster of no film in particular.
+  neon: (g) => { g.clearRect(0, 0, P, P); g.scale(P / 330, 1); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#ff4436'; g.lineWidth = 8; g.beginPath(); g.moveTo(74, 24); g.lineTo(46, 112); g.moveTo(40, 40); g.bezierCurveTo(80, 4, 150, 12, 124, 42); g.bezierCurveTo(112, 58, 90, 60, 72, 60); g.bezierCurveTo(130, 56, 136, 92, 98, 104); g.bezierCurveTo(74, 112, 52, 108, 48, 98); g.moveTo(132, 96); g.quadraticCurveTo(168, 76, 178, 52); g.bezierCurveTo(166, 88, 158, 108, 184, 98); g.quadraticCurveTo(212, 84, 226, 66); g.moveTo(190, 30); g.lineTo(198, 18); g.moveTo(252, 52); g.bezierCurveTo(216, 48, 204, 100, 236, 102); g.bezierCurveTo(270, 100, 278, 58, 250, 54); g.quadraticCurveTo(268, 74, 306, 56); g.stroke(); },
+  cinemadoors: (g) => {
+    box(g, '#1d2a26', 0, 0, P, P); for (const [n, t] of ['B', 'I', 'O'].entries()) { box(g, '#e6e2d8', 3 + n * 31, 4, 28, 30); text(g, t, 17 + n * 31, 20, 27, '#a8261f', 1.05); } box(g, '#e6e2d8', 96, 4, 28, 30); g.fillStyle = '#a8261f'; g.beginPath(); g.arc(110, 19, 11, 0, 7); g.fill(); g.fillStyle = '#e6e2d8'; for (let a = 0; a < 5; a++) { g.beginPath(); g.arc(110 + Math.cos(a * 1.257) * 6, 19 + Math.sin(a * 1.257) * 6, 2.3, 0, 7); g.fill(); }
+    for (let n = 0; n < 4; n++) { const x = 4 + n * 31; box(g, '#39413f', x, 40, 26, 82); box(g, '#4a5250', x, 40, 26, 24); for (const [y, c] of [[52, '#c8c4b6'], [70, n % 2 ? '#8a3a34' : '#b9b7a6']]) if (rnd(n, y, 61) < 0.8) box(g, c, x + 7, y, 12, 14); }
+    box(g, '#141c19', 63, 38, 2, 90); g.strokeStyle = '#c4c6c6'; g.lineWidth = 3; for (const k of [-1, 1]) { g.beginPath(); g.arc(64 + k * 3, 90, 9, k < 0 ? Math.PI / 2 : -Math.PI / 2, k < 0 ? Math.PI * 1.5 : Math.PI / 2); g.stroke(); }
+  },
+  showcase: (g) => { box(g, '#22302b', 0, 0, P, P); box(g, '#3c4644', 8, 5, P - 16, P - 10); box(g, '#b9b4a4', 24, 18, 80, 92); box(g, '#27364f', 28, 22, 72, 62); g.fillStyle = '#d8a24a'; g.beginPath(); g.arc(76, 42, 12, 0, 7); g.fill(); g.fillStyle = '#141b28'; g.beginPath(); g.moveTo(28, 84); g.lineTo(28, 66); g.lineTo(46, 52); g.lineTo(58, 68); g.lineTo(72, 58); g.lineTo(100, 78); g.lineTo(100, 84); g.fill(); box(g, '#8e2a24', 34, 88, 60, 8); for (const y of [100, 104]) box(g, '#6a665c', 40, y, 48, 2); },
   plate: (g) => { box(g, '#e4e2d8', 0, 0, P, P); text(g, 'KNP 098', 64, 68, 92, '#1c1c1e', 3.4); },
 };
 function paint(name) {
@@ -130,6 +138,8 @@ export function roomMaterial() {
       } else if (what >= ${LOOKS.indexOf(Object.keys(WORDS)[0])} || what == ${LOOKS.indexOf('prices')}) ownLight = diffuseColor.rgb * 0.34;      // signs have a lamp of their own
       else if (what == ${LOOKS.indexOf('phonebox')}) ownLight = vec3(0.3, 0.36, 0.3);
       else if (what == ${LOOKS.indexOf('dial')}) ownLight = diffuseColor.rgb * 0.62;      // the dials of the church are lit from behind
+      else if (what == ${LOOKS.indexOf('neon')}) ownLight = vec3(1.0, 0.2, 0.14) * 0.95;
+      else if (what == ${LOOKS.indexOf('cinemadoors')} || what == ${LOOKS.indexOf('showcase')}) ownLight = diffuseColor.rgb * 0.5 + vec3(0.05, 0.04, 0.02);      // light in the foyer and in the cases
       else if (what == ${LOOKS.indexOf('sashlit')}) ownLight = vec3(0.86, 0.84, 0.62) * 0.5 * smoothstep(0.17, 0.2, stuff.b) * (1.0 - smoothstep(0.34, 0.4, stuff.r));
       else if (what == ${LOOKS.indexOf('archglass')} || what == ${LOOKS.indexOf('darkpanes')} || what == ${LOOKS.indexOf('ochrelit')}) ownLight = vec3(1.0, 0.76, 0.42) * 0.5 * (1.0 - smoothstep(0.24, 0.3, stuff.r));      // the station is lit, and some rooms of the hotel
 `)

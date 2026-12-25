@@ -4,7 +4,8 @@
 const FIRST = ['plain', 'tile', 'brick', 'plaster', 'concrete', 'asphalt', 'stone', 'panel', 'boards', 'rooftile', 'skylight',
   'panes', 'darkpanes', 'archglass', 'door', 'steeldoor', 'ticket', 'clock', 'frieze', 'eslov', 'exit', 'trains', 'tickets', 'luggage', 'waiting', 'toilets', 'year',
   'fieldstone', 'turf', 'ochrepanes', 'ochrelit',             // Stenberget and the hotel
-  'seams', 'lancet', 'louvre', 'blind', 'rose', 'dial', 'portal', 'crest', 'sash', 'sashlit'];      // the church and the other houses of tools/portraits.mjs
+  'seams', 'lancet', 'louvre', 'blind', 'rose', 'dial', 'portal', 'crest', 'sash', 'sashlit',      // the church and the other houses of tools/portraits.mjs
+  'neon', 'cinemadoors', 'showcase'];                       // the cinema
 // Outdoors. A mesh and a bicycle have holes in them.
 const THINGS = ['mesh', 'bike', 'pump', 'prices', 'stripes', 'phonebox', 'timetable', 'posters', 'hoop', 'plate'];
 // Signs: what is written, the paint and the ground. Plain words for what a place is, never the name of a company.

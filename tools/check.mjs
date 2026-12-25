@@ -134,6 +134,9 @@ if (pack.year) {
   const F = L.spirits, W = (s, o) => [F.at[0] + F.along[0] * s - F.along[1] * o, F.at[1] + F.along[1] * s + F.along[0] * o]; world.update(...W(74, 16), 200);
   const shut = [57, 62, 68, 73, 75.9, 79, 85, 91].map((s) => walk([W(s, F.street + 4), W(s, F.street - 11)], null, 260).stuck), yard = walk([W(97, 3), W(80, 3), W(76, 6)], null, 500);
   check(shut.every(Boolean) && !yard.stuck, `the spirits factory: ${shut.filter(Boolean).length} of ${shut.length} walks from the street end at the wall, and the yard ${yard.stuck ? 'can NOT be reached' : 'is open'} from the south`);
+  { const B = L.cinema, V = (s, o) => [B.at[0] + B.along[0] * s - B.along[1] * o, B.at[1] + B.along[1] * s + B.along[0] * o], mid = (B.recess.from[0] + B.recess.from[1]) / 2; world.update(...V(2, 0), 60);
+    const into = walk([V(mid, -4), V(mid, B.recess.deep - 0.6)], null, 260), held = [[mid, 7], [7, 5], [10, 4], [-2, 4]].map(([s, o]) => walk([V(s, -3), V(s, o)], null, 260).stuck);
+    check(!into.stuck && held.every(Boolean), `the cinema: one ${into.stuck ? 'can NOT' : 'can'} walk up to the doors under the canopy, and ${held.filter(Boolean).length} of ${held.length} walks end at its walls`); }
   for (const { name, at: [x, z] } of L.sculptures) {
     world.update(x, z, 60); const on = (r, n) => [x + Math.cos(n * Math.PI / 6) * r, z + Math.sin(n * Math.PI / 6) * r], ring = walk([...Array(13)].map((_, n) => on(4.2, n)), null, 700), through = [0, 3, 6, 9].map((n) => walk([on(4.2, n), [x, z]], null, 120).stuck);
     check(!ring.stuck && through.every(Boolean), `${name}: ${ring.stuck ? `NO way round it, stuck at ${ring.stuck.map((v) => v.toFixed(1))}` : 'one can walk round it'}, and ${through.filter(Boolean).length} of 4 walks end at it`);
