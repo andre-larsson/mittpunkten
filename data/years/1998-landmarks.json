@@ -1,9 +1,12 @@
 {
- "about": "Two places that are made by hand by tools/landmarks.mjs: Stenberget, and the hotel at Stora torg with the great stairs in front of it. Heights are metres over the zero of the map, which is about the height of the rails (66.0 m over the sea).",
+ "about": "Places that are made by hand. Stenberget, and the hotel at Stora torg with the great stairs in front of it, by tools/landmarks.mjs: their heights are metres over the zero of the map, which is about the height of the rails (66.0 m over the sea). The church, Medborgarhuset and the old water tower, by tools/portraits.mjs: their heights are metres over the ground at the house.",
  "sources": {
   "stenberget": "Laser scans of 2018 and 2025 and the 1 m ground heights © Lantmäteriet, CC BY 4.0: the course and the height of the path, the edge of the lawn, the steps. Looks: Wikimedia Commons, 'Stenberget-2.jpg' (public domain). Built in 1887 of field stones.",
   "hotel": "Laser scans of 2018 and 2025 for the walls, the gable and the roofs. Looks: Wikimedia Commons, '20200517 Hotell vid Stora Torg i Eslov 002' (News Øresund, CC BY 2.0). Opened in 1987.",
   "stairs": "Gone before the laser scan of December 2018, so they are measured from pictures only: the planters and the blocks at the ends show in the aerial photos of 1998, 2004 and 2007, the rest is counted in photos of 2012, 2013 and 2017 (agoralogi.se, susannehultman.se), which were looked at and not copied. Good to about half a metre.",
+  "church": "Laser scans of 2018 and 2025 for the outline, the eaves, the ridges, the spire (60.4 m to the top of the cross), its four corner points and the turret. Looks: 'Eslövs kyrka, Kulturhistorisk karaktäristik och bedömning' (Lunds stift, 2016), text and photos, looked at and not copied. The roof was copper from 1956 until 2012, when it got slate again: so it is green here and dark today. The dials have been lit from behind since the 1950s. Width and height of windows, buttresses and the side turrets are read off the photos, good to about half a metre.",
+  "civicHall": "Laser scans of 2018 and 2025 for the hall, which is both lower and narrower to the south, the low part, the oval yard and the office block. Looks: Wikimedia Commons, 'Medborgarhuset i Eslöv-1.jpg' (public domain) and 'Eslövs kulturhus från luften.jpg' (CC BY-SA 4.0), and the county's and the municipality's pages. By Hans Asplund, 1957. The plan of 1984 calls the plaster and the metal grey; the outside was restored in 2006 and 2007. The windows of the block to the west and the south, the doors to the east and where the light bands on the roof run are guesses.",
+  "oldTower": "Laser scans of 2018 and 2025 for the six pillars, the walls between them, the tank and the roof. 38 m high, reinforced concrete, 1905 (historia.eslov.se). The plan of 1984 says grey concrete and a green metal roof. The outside was done up after 1999, when it was sold for one krona, so in 1998 it was grey and worn. The windows are read off a photo of one side, and repeated on every other side.",
   "guesses": "The number of steps (three flights of seven, and four more where the ground is lower), the height of the terrace, the planting, the lamps, the walls to the side streets, and that the front of 1998 looked as it did in 2012. The name of the hotel, its figure and its flags are left out."
  },
  "stenberget": {
@@ -30,5 +33,32 @@
   "gable": [[4.6, 11.9], [4.6, 13.5], [4.05, 13.6], [3.3, 14.9], [2.3, 16.6], [1.2, 18.3], [1.2, 19.4], [0.5, 19.4], [0.5, 20.4]],
   "behind": { "wall": 14.1, "hall": { "s": 7.3, "to": -41, "wall": 16.3, "rise": 3.1 } },
   "stairs": { "top": 1.7, "from": 8.1, "flights": 3, "steps": 7, "rise": 0.16, "tread": 0.38, "landing": 0.7, "foot": 1.6, "more": 4, "inner": 11.8, "block": 14.8, "planters": [-6.9, -3.3, 3.3, 6.9], "wide": 1.2 }
+ },
+ "church": {
+  "building": "w192795719",
+  "atSays": "s runs to the east and o to the south.",
+  "at": [-400.25, 270.89], "along": [0.9958, 0.0917], "middle": 0.05, "top": 60.4, "belt": 3.6,
+  "nave": { "from": [-14.4, 14.9], "half": 6.05, "eaves": 11, "ridge": 19.35, "windows": [-8.95, -3.9], "piers": [-11.5, -6.4, -1.4] },
+  "transept": { "across": [1.6, 13.6], "out": [-11.6, 11.7] },
+  "choir": { "half": 4.15, "turn": 19.6, "to": 22.6, "ridge": 16.6 },
+  "annex": { "half": 8.4, "to": 20.2, "eaves": 5, "top": 8.9 },
+  "turret": { "half": 1.1, "wall": 22.4, "top": 31.6 },
+  "tower": { "at": -18.35, "half": 4.05, "foot": 4.95, "wall": 28, "gable": { "half": 1.7, "top": 34.8 }, "pinnacle": { "at": 2.75, "top": 37.2 }, "spire": { "half": 3.3, "top": 57.6 } }
+ },
+ "civicHall": {
+  "building": "r3568091",
+  "atSays": "s runs to the south and o to the west.",
+  "at": [-145.6, 347.39], "along": [-0.0819, 0.9966],
+  "hall": { "says": "Two numbers are the north and the south end.", "from": [-27, 25.8], "east": [-19.5, -18.6], "west": [0.4, -10.1], "spring": [4.3, 3.5], "crest": [9.65, 5.45], "bands": [[-13.6, -11.6], [0.6, 2.4], [13, 14.2]], "doors": [-19.5, -5.5, 8] },
+  "low": { "from": [-26.2, 25.7], "west": 19, "wall": 4.4, "entrance": [0.9, 5.1], "yard": { "at": [0.49, 4.98], "half": [5.6, 3.55] }, "hut": [-20.2, -12, 6.2, 13.6], "hutTop": 6.4 },
+  "block": { "from": [14.95, 25.6], "across": [-4, 19], "wall": [13.95, 12.1], "sills": [1.2, 4.9, 7.8, 10.3], "groups": [2.6, 11.2] }
+ },
+ "oldTower": {
+  "building": "w268302956",
+  "at": [236.31, 358.35], "along": [1, 0], "turn": 22,
+  "pillars": [[-0.8, 5.0], [3, 4.75], [6, 4.4], [10, 4.1], [14, 3.98], [18, 3.85], [22, 3.75], [26, 4.0]],
+  "shaft": { "wall": 3.15, "top": 27.3 },
+  "tank": { "half": 4.1, "from": 27.3, "to": 35.1 },
+  "roof": { "half": 5.0, "eave": 35.1, "top": 37.4 }
  }
 }

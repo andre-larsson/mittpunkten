@@ -13,10 +13,10 @@ const STONE = [112, 103, 94], CAP = [130, 122, 108], BROWN = [128, 112, 98], GRA
 const WHITE = [200, 197, 186], COPPER = [118, 148, 130], GRANITE = [138, 134, 128], TREAD = [152, 148, 140], BRICK = [156, 108, 94], BLACK = [40, 40, 42], GLASS = [58, 64, 66], STEEL = [150, 152, 150], OCHRE = [176, 128, 58], SHRUB = [74, 94, 58], GLOBE = [232, 232, 224];
 
 // What both have in common: a frame with its origin at `at` and s along `along`, and somewhere to put things.
-function stage(at, along, shadeOf) {
+export function stage(at, along, shadeOf, base = 0) {
   const [ux, uz] = along, spot = (s, o) => [at[0] + ux * s - uz * o, at[1] + uz * s + ux * o], local = ([x, z]) => [(x - at[0]) * ux + (z - at[1]) * uz, -(x - at[0]) * uz + (z - at[1]) * ux];
   const out = { faces: [], floors: [], holes: [], bars: [], spot, local };
-  const m = maker({ spot, faces: out.faces, lit: (p, n) => { const l = shadeOf([ux * n[0] - uz * n[2], n[1], uz * n[0] + ux * n[2]]); return [l, l, l]; } });
+  const m = maker({ spot, base, faces: out.faces, lit: (p, n) => { const l = shadeOf([ux * n[0] - uz * n[2], n[1], uz * n[0] + ux * n[2]]); return [l, l, l]; } });
   // Something round: rings of six corners at [share of the height, share of the width], closed by a point at the top and one below.
   const ball = (name, s, y, o, r, h, colour, rings) => {
     const at = (k, i) => { const a = i * Math.PI / 3 + s + k * 0.4; return [s + Math.cos(a) * r * rings[k][1], y + h * rings[k][0], o + Math.sin(a) * r * rings[k][1]]; }, last = rings.length - 1, side = (p, up) => [p.reduce((v, q) => v + q[0] - s, 0), up * r, p.reduce((v, q) => v + q[2] - o, 0)];

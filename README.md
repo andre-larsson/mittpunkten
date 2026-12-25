@@ -193,6 +193,21 @@ says how anyone knows.
 The sign says HOTELL: the name of the hotel, its figure and its flags are left out. One can
 walk up both, but not into the hotel.
 
+### The houses that everybody knows
+
+`tools/portraits.mjs` makes these by hand from the ground up, from the same data file, which also says how
+anyone knows. Their walls, roofs and spires are measured from the laser scans, and their looks come from
+descriptions and photos that were looked at and not copied.
+
+- **Eslövs kyrka** (K16) with its 60 m spire, four corner points, the turret on the ridge and the dials. The roof is
+  green copper: it was that from 1956 until 2012, and slate before and after. The dials are lit from behind at night.
+- **Medborgarhuset** (M16): the horn that lies down and gets lower and narrower to the south, the low part with the
+  oval yard, and the white block with four storeys of offices.
+- **Gamla vattentornet** (O16): six concrete pillars that spread towards the ground, thin walls between them, and a
+  round tank on top. It is grey here, as in the plan of 1984; it was done up after 1999.
+
+The sizes of windows, doors and buttresses are read off photos, good to about half a metre. One cannot go inside.
+
 ### What places are for
 
 `tools/things.mjs` puts out what shows the use of a place: pumps, posts and a price sign
@@ -405,8 +420,8 @@ to four bytes:
 - Not real: the walls. What a house was used for and about when it was built is read from
   sources in the centre, but its brick, colour, windows and doors are drawn by lot, and the shops
   are where the register has them today, with blank signs. Outside the centre the age is
-  drawn by lot too. The station (red brick, granite, arched windows, tiled roof) and the civic hall
-  (light plaster) follow the county's descriptions.
+  drawn by lot too. The station (red brick, granite, arched windows, tiled roof) follows the county's
+  description, and a few houses are made by hand, see "The houses that everybody knows".
 - Not real either: outside the centre almost every height, and
   the form of every roof. The map gives the number of storeys for about one building in
   six. Landmark heights in `tools/style.mjs` are guesses, used where nothing is measured.

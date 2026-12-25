@@ -8,7 +8,7 @@
  "signs": {
   "w143084101": "livsmedel", "w268302961": "lagpris", "w265901546": "kopcentrum", "w265907341": "livs", "w268210998": "kiosk", "w265567567": "gatukok", "w268229542": "gatukok",
   "w268059365": "lantbruk", "w268078987": "bygg", "w266859627": "blommor", "w268221126": "butik", "w268330947": "none", "w268302967": "none",
-  "w186055700": "stadshus", "r3568091": "medborgarhuset", "r3591801": "vardcentral", "w549238684": "vardcentral", "w267430826": "lakarhus", "w346589948": "brandstation",
+  "w186055700": "stadshus", "r3568091": "none", "r3591801": "vardcentral", "w549238684": "vardcentral", "w267430826": "lakarhus", "w346589948": "brandstation",
   "w265965190": "badhus", "w268224913": "tennishall", "w274720595": "folkhogskola", "w268049221": "gymnasium"
  },
  "shops": {},

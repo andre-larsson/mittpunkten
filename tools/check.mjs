@@ -8,6 +8,7 @@ import { openPack } from '../src/pack.js';
 import { World } from '../src/world.js';
 import { Player } from '../src/player.js';
 import { Gate } from '../src/gates.js';
+import { walkAll, nearestIn, R } from './check-walks.mjs';
 
 import { MATERIALS, BAYS } from '../src/looks.js';
 let failed = 0;
@@ -16,6 +17,7 @@ const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if
 const file = readFileSync('public/map/eslov.bin');
 const pack = openPack(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
 const keys = Object.keys(pack.tiles);
+const starts = [pack.spawn, ...pack.places], walking = walkAll(starts);      // begun now, looked at further down
 check(keys.length > 500, `${keys.length} tiles in the pack`);
 
 let triangles = 0, walls = 0, streets = 0, bad = 0, strange = 0, corners = 0; const seen = new Set(['stairwindow']);      // the shader puts that one above every stair door
@@ -51,29 +53,11 @@ check(b.east - b.west > 4500 && b.south - b.north > 4500, `the box is ${Math.rou
 check(pack.places.length >= 5 && pack.places.every(inside), `${pack.places.length} places, all inside the box`);
 
 // Walking: nobody may end up closer to a wall than their own radius.
-const world = new World(new THREE.Scene(), pack), R = 0.32;
-const nearest = (x, z) => {
-  let best = Infinity;
-  for (const t of world.around(x, z)) for (let n = 0, w = t.walls; n < w.length; n += 4) {
-    const dx = w[n + 2] - w[n], dz = w[n + 3] - w[n + 1], u = Math.max(0, Math.min(1, ((x - w[n]) * dx + (z - w[n + 1]) * dz) / (dx * dx + dz * dz || 1)));
-    best = Math.min(best, Math.hypot(x - w[n] - dx * u, z - w[n + 1] - dz * u));
-  }
-  return best;
-};
+const world = new World(new THREE.Scene(), pack), nearest = nearestIn(world);
 let closest = Infinity, stuck = 0;
-for (const place of [pack.spawn, ...pack.places]) {
-  world.update(place.x, place.z, 300);
-  check(nearest(place.x, place.z) > 1, `open ground at ${place.name || 'the start'} (${nearest(place.x, place.z).toFixed(1)} m to the nearest wall)`);
-  for (let dir = 0; dir < 16; dir++) {                       // 16 directions, 40 seconds each at walking pace
-    let x = place.x, z = place.z;
-    const a = dir * Math.PI / 8;
-    for (let step = 0; step < 2400; step++) {
-      [x, z] = world.push(x + Math.sin(a) * 0.04, z - Math.cos(a) * 0.04, R);
-      if (step % 200 === 0) world.update(x, z, 300);
-      closest = Math.min(closest, nearest(x, z));
-    }
-    if (Math.hypot(x - place.x, z - place.z) < 3) stuck++;
-  }
+for (const [n, r] of (await walking).entries()) {
+  check(r.open > 1, `open ground at ${starts[n].name || 'the start'} (${r.open.toFixed(1)} m to the nearest wall)`);
+  closest = Math.min(closest, r.closest); stuck += r.stuck;
 }
 check(closest > R - 0.02, `160 walks into walls: never closer than ${closest.toFixed(2)} m`);
 check(stuck === 0, `${stuck} walks went nowhere`);
@@ -130,6 +114,21 @@ if (pack.year) {
   check(climbs.every((c) => !c.stuck && jump(c.out) < 0.3 && Math.abs(c.out.at(-1) - T) < 0.05), `the stairs at the hotel: ${climbs.filter((c) => !c.stuck).length} of ${climbs.length} ways up, from ${Math.min(...climbs.map((c) => c.out[0])).toFixed(1)} to ${climbs[0].out.at(-1).toFixed(1)} m`);
   const held = [[[B(1, 0.6), B(1, 9)], S.climb.at(-1)], [[B(0, -17), B(0, -8)]], [[B(-15, 3), B(-7, 3)], 3.4], [[B(14, 4), B(24, 4)], 3.1], [[W(0, 4), W(0, -4)], T], [[W(8, 4), W(15, 4)], T], [[W(3.3, 24), W(3.3, 9)]], [[W(19, 13), W(11, 13)]], [[W(19, 6), W(13, 6)]], [[W(-19, 6), W(-13, 6)]]].map(([p, y]) => walk(p, y ?? null, 450).stuck);      // 36 m on foot, and none of these is longer than 16
   check(held.every(Boolean), `nobody goes through the walls or over the edges there (${held.filter(Boolean).length} of ${held.length} held)`);
+}
+
+// The houses that are made by hand: as high as they were measured, closed all round, and nothing grows in them.
+if (pack.year) {
+  const L = JSON.parse(readFileSync(`data/years/${pack.year}-landmarks.json`)), T = pack.tileSize;
+  const tall = { church: ['the church', 30, L.church.top], civicHall: ['Medborgarhuset', 32, L.civicHall.block.wall[0] + 0.55], oldTower: ['the old water tower', 6, L.oldTower.roof.top + 0.5] };
+  for (const [key, [name, reach, high]] of Object.entries(tall)) {
+    const [x, z] = L[key].at; let top = -Infinity, grown = 0, faces = 0;
+    for (let i = Math.floor((x - reach) / T); i <= Math.floor((x + reach) / T); i++) for (let k = Math.floor((z - reach) / T); k <= Math.floor((z + reach) / T); k++) {
+      const t = pack.tile(i, k), cx = (i + 0.5) * T, cz = (k + 0.5) * T; for (let n = 0, p = t.roomPos ?? t.room?.pos ?? []; n < p.length; n += 3) if (Math.hypot(p[n] / 100 + cx - x, p[n + 2] / 100 + cz - z) < reach) { top = Math.max(top, p[n + 1] / 100); faces += 1 / 3; }
+      for (let n = 0; n < (t.plants?.length ?? 0); n += 5) if (Math.hypot(t.plants[n] / 100 + cx - x, t.plants[n + 1] / 100 + cz - z) < 4) grown++;
+    }
+    world.update(x, z, 300); const held = [...Array(16)].map((_, n) => { const a = n * Math.PI / 8; return walk([[x + Math.sin(a) * (reach + 12), z + Math.cos(a) * (reach + 12)], [x, z]], null, Math.ceil((reach + 14) * 13)).stuck; }), over = top - high, ground = world.ground(x, z);
+    check(Math.abs(over - ground) < 1.2 && !grown && held.every(Boolean), `${name}: ${Math.round(faces)} faces, ${(top - ground).toFixed(1)} m high, ${held.filter(Boolean).length} of 16 walks end outside${grown ? `, ${grown} trees or bushes in it` : ''}`);
+  }
 }
 
 // Roofs on posts, and the things that show what a place is for.

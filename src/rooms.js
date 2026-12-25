@@ -29,7 +29,22 @@ const CELLS = 6, field = (x, y) => {
   const gap = two - one, tone = rnd(who, 3, 43), round = Math.min(1, gap / 9); if (gap < 1.4) return [40, 38, 35];
   const v = 86 + tone * 44 + round * 22 + (rnd(x, y, 44) - 0.5) * 16; return [v * (1 + (rnd(who, 5, 45) - 0.5) * 0.12), v, v * (1 - (rnd(who, 6, 46) - 0.4) * 0.12)];
 };
+// A pointed arch that is `r` wide at half its width: how far inside it a pixel is, or less than 0 outside. y goes up from the sill.
+const pointed = (x, y, r, spring) => { const h = Math.abs(x - 63.5); return y < spring ? r - h : 2 * r - Math.hypot(h + r, (y - spring) * 1.15); };
+const NONE = [128, 128, 128, 0], sashes = (x, y) => { if (x < 9 || y < 5 || x >= P - 9 || y >= P - 5) return [58, 50, 44]; if (y > 84 && y < 89) return [64, 56, 48]; const v = (y / P) * 26 + (rnd(x >> 2, y >> 2, 51) - 0.5) * 5; return [44 + v, 50 + v, 54 + v]; };
 const DRAW = {
+  // Sheet metal: seams that stand up every 60 cm, and joints that are staggered.
+  seams: grey((x, y) => { const e = x % 32, n = x >> 5, k = (y + (n & 1) * 32) % 64; return (e < 2 ? 98 : e < 4 ? 148 : 126 + (rnd(n, (y + (n & 1) * 32) >> 6, 52) - 0.5) * 14 + (blot(x, y, 4, 53) - 0.5) * 12) - (k < 1 ? 20 : 0); }),
+  // The church: a window with two lights and a circle over them, boards against the wind before the bells, arches without a window, a rose, a dial and a door.
+  lancet: (x, y) => { const d = pointed(x, y, 62, 74); if (d < 0) return NONE; if (d < 9) return [150, 142, 124]; if (y < 6) return [120, 146, 130]; const c = Math.hypot(x - 63.5, (y - 88) * 0.75), h = Math.abs(x - 63.5); if (y > 66 ? Math.abs(c - 23) < 4 || (c > 27 && y < 92) : h < 5 || y > 62) return [146, 138, 120]; const v = (rnd((x + y) >> 3, (x - y + 256) >> 3, 54) - 0.5) * 22; return (x + y) % 12 === 0 || (x - y + 240) % 12 === 0 ? [44, 46, 46] : [70 + v, 78 + v, 80 + v]; },
+  louvre: (x, y) => { const d = pointed(x, y, 62, 100); if (d < 0) return NONE; return d < 10 ? [104, 62, 50] : d < 16 ? [70, 42, 36] : (y % 9) < 4 ? [30, 28, 26] : [62 + (rnd(y / 9 | 0, 0, 55) - 0.5) * 12, 54, 46]; },
+  blind: (x, y) => { const d = pointed(x, y, 60, 84); if (d < 0) return NONE; const v = d < 8 ? 74 : d < 14 ? 92 : 112 + (rnd(x >> 3, y >> 2, 56) - 0.5) * 12; return [v, v, v]; },
+  rose: (x, y) => { const dx = x - 63.5, dy = y - 63.5, r = Math.hypot(dx, dy); if (r > 63) return NONE; const a = Math.abs(((Math.atan2(dy, dx) / Math.PI * 4 + 8) % 1) - 0.5) * r * 0.8; return r > 52 || Math.abs(r - 17) < 4 || (r > 17 && a < 3) ? [150, 142, 124] : [62 + rnd(x >> 3, y >> 3, 57) * 16, 70, 74]; },
+  dial: (x, y) => { const dx = x - 63.5, dy = y - 63.5, r = Math.hypot(dx, dy); if (r > 63) return NONE; if (r > 57) return [40, 42, 42]; const a = Math.atan2(dx, dy), t = Math.abs(((a / Math.PI * 6 + 24.5) % 1) - 0.5) * r * Math.PI / 6; if (r > 41 && r < 54 && t < 3) return [30, 30, 32]; const hand = (q, len, w) => { const c = Math.cos(q), n = Math.sin(q), along = dx * n + dy * c; return along > -8 && along < len && Math.abs(dx * c - dy * n) < w; }; return hand(5.655, 50, 2.6) || hand(6.09, 33, 3.6) ? [28, 28, 30] : [226, 222, 206]; },      // six minutes to midnight, or to noon
+  portal: (x, y) => { const d = pointed(x, y, 62, 62); if (d < 0) return NONE; if (d < 20) return d % 7 < 3 ? [70, 42, 36] : [126, 74, 60]; if (y > 78) return [112, 66, 54]; const h = Math.abs(x - 63.5); return h < 1.2 ? [26, 20, 16] : Math.abs(y - 18) < 2 || Math.abs(y - 58) < 2 ? [38, 36, 34] : x % 7 === 0 ? [62, 42, 28] : [104 + (rnd(x / 7 | 0, 0, 58) - 0.5) * 16, 72, 46]; },
+  // Town arms in low relief: a shield under a crown. Only the shape, the real ones are finer.
+  crest: (x, y) => { const h = Math.abs(x - 63.5), v = y < 34 ? 40 * Math.sqrt(Math.max(0, y / 34)) : 40, inside = y < 84 && h < v, crown = y > 90 && y < 122 && h < 38 && (y < 104 || x % 19 < 11); if (!inside && !crown) return y > 4 && h < 58 ? [124, 124, 122] : [112, 112, 110]; if (crown) return y < 95 ? [92, 92, 90] : [146, 146, 142]; return h > v - 4 || y > 80 ? [92, 92, 90] : Math.abs(y - 46 + Math.abs(h - 16)) < 4 ? [156, 156, 152] : [134, 134, 131]; },
+  sash: sashes, sashlit: sashes,
   fieldstone: field, turf: (x, y) => { const v = 122 + (blot(x, y, 5, 47) - 0.5) * 30 + (rnd(x, y, 48) - 0.5) * 34; return [v + blot(x, y, 3, 49) * 10, v, v - 6]; },
   plain: grey((x, y) => 128 + (rnd(x, y, 1) - 0.5) * 8),
   // White glazed bricks of 20 by 10 cm. Some have gone yellow, and a few have fallen off.
@@ -114,6 +129,8 @@ export function roomMaterial() {
         }
       } else if (what >= ${LOOKS.indexOf(Object.keys(WORDS)[0])} || what == ${LOOKS.indexOf('prices')}) ownLight = diffuseColor.rgb * 0.34;      // signs have a lamp of their own
       else if (what == ${LOOKS.indexOf('phonebox')}) ownLight = vec3(0.3, 0.36, 0.3);
+      else if (what == ${LOOKS.indexOf('dial')}) ownLight = diffuseColor.rgb * 0.62;      // the dials of the church are lit from behind
+      else if (what == ${LOOKS.indexOf('sashlit')}) ownLight = vec3(0.86, 0.84, 0.62) * 0.5 * smoothstep(0.17, 0.2, stuff.b) * (1.0 - smoothstep(0.34, 0.4, stuff.r));
       else if (what == ${LOOKS.indexOf('archglass')} || what == ${LOOKS.indexOf('darkpanes')} || what == ${LOOKS.indexOf('ochrelit')}) ownLight = vec3(1.0, 0.76, 0.42) * 0.5 * (1.0 - smoothstep(0.24, 0.3, stuff.r));      // the station is lit, and some rooms of the hotel
 `)
       .replace('#include <fog_fragment>', 'float gone = smoothstep(fogNear, fogFar, vFogDepth); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, vec3(0.07, 0.065, 0.05), inside), gone);');

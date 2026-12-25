@@ -13,6 +13,7 @@ import * as S from './style.mjs';
 import { heightIn } from '../src/ground.js';
 import { buildStation } from './station.mjs';
 import { buildStenberget, buildHotel } from './landmarks.mjs';
+import { buildChurch, buildCivicHall, buildOldTower } from './portraits.mjs';
 import { buildThings } from './things.mjs';
 import { placeLamps, LOW, BARE } from './lamps.mjs';
 
@@ -56,6 +57,8 @@ const crossFile = `data/years/${YEAR}-crossings.json`, crossings = layer && exis
 const stationFile = `data/years/${YEAR}-station.json`, STATION = layer && existsSync(stationFile) ? JSON.parse(readFileSync(stationFile)) : null;
 // Stenberget and the hotel with its stairs are made by hand too, by tools/landmarks.mjs.
 const markFile = `data/years/${YEAR}-landmarks.json`, LANDMARKS = layer && existsSync(markFile) ? JSON.parse(readFileSync(markFile)) : null;
+// So are the houses that everybody knows, by tools/portraits.mjs: map id -> what it is called in the file, and who makes it.
+const PORTRAITS = new Map(LANDMARKS ? [['church', buildChurch], ['civicHall', buildCivicHall], ['oldTower', buildOldTower]].map(([name, make]) => [LANDMARKS[name].building, [LANDMARKS[name], make]]) : []);
 // What shows the use of places: pumps, signs, swings. Set out by tools/things.mjs.
 const thingFile = `data/years/${YEAR}-things.json`, THINGS = layer && existsSync(thingFile) ? JSON.parse(readFileSync(thingFile)) : null;
 // Where there are shops today, from tools/shops.py: the only evidence for where shop windows belong.
@@ -448,6 +451,12 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
   if (house.byHand) {                                        // the station: its north house has an outline of its own, and the door is in the hall
     const own = house.rings, ring = G.cleanRing(laser.parts.at(-1).rings[0]); house.rings = [G.signedArea(ring) < 0 ? ring.slice().reverse() : ring]; laser.parts.at(-1).rings = house.rings; faces.push(...sides(house)); house.rings = own;
     for (const f of faces) if (f.role === 'front') f.role = 'street';
+  }
+  const portrait = PORTRAITS.get(house.id);
+  if (portrait) {                                            // a house made by hand from the ground up, and nothing of the ordinary one
+    const made = portrait[1](portrait[0], { shadeOf, base: floorOf(outer, faces) }); byHand98.push(made); count.portraits = (count.portraits ?? 0) + 1;
+    for (const [a, b] of edges(made.solid)) collide(a, b);
+    return;
   }
   if (!house.byHand) shopWalls(house, faces, known);
   if (faces.some((e) => e.role === 'front')) count.doors++;

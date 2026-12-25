@@ -219,7 +219,7 @@ def spire(p, ring, parts):
     top = max(m['wall'] + m['rise'] for m in parts); q = p[p[:, 2] > top + 3]
     if len(q) < 12: return None
     c = np.median(q[:, :2], 0); near = np.hypot(*(p[:, :2] - c).T) < 6; h = p[near, 2]; high = p[near & (p[:, 2] > top + 1)]
-    if np.hypot(*(q[:, :2] - c).T).mean() > 5 or len(high) < 12: return None
+    if (np.hypot(*(q[:, :2] - c).T) < 6).mean() < 0.8 or len(high) < 12: return None      # a few may belong to a turret on the ridge
     u, v, _ = axis(ring); half = float(np.clip(np.percentile(np.abs((high[:, :2] - c) @ np.c_[u, v]), 92), 1.5, 5)); tip = float(np.percentile(high[:, 2], 99.5))
     return dict(wall=float(max(top, np.percentile(h[h > LOW], 45))), rise=0.0, roof='spire', cost=0.2, tip=tip, rings=[np.round([c + u * a + v * b for a, b in ((-half, -half), (half, -half), (half, half), (-half, half))], 2).tolist()])
 
