@@ -195,7 +195,7 @@ walk up both, but not into the hotel.
 
 ### The houses that everybody knows
 
-`tools/portraits.mjs` and `tools/towers.mjs` make these by hand from the ground up, from the same data file, which
+`tools/portraits.mjs`, `tools/towers.mjs` and `tools/houses.mjs` make these by hand from the ground up, from the same data file, which
 also says how anyone knows. Their walls, roofs and spires are measured from the laser scans, and their looks come from
 descriptions and photos that were looked at and not copied.
 
@@ -218,6 +218,19 @@ descriptions and photos that were looked at and not copied.
   metal that swells out over the pavement, the red neon, the low front with film posters and the terrace over it. Only
   the front is made by hand. The neon says "Bio" and not the name of the place, like all signs here. It follows a photo
   of 2009; that it looked the same in 1998 is a guess.
+- **Rådhuset** (L16): red plaster, a hipped roof of red tiles with six copper dormers on each side, the bay window of
+  dark wood and the door with a balcony, to the east.
+- **The old cinema at Norregatan** (M13), shut since 1974: the yellow front with its curved gable and two columns, and
+  the hall behind it, as in the photo of 1998. The library that is there today opened in 2000. The name on the front is
+  left out, and that it was yellow in 1998 is a guess.
+- **Österkyrkan** (O13) and **EFS-kyrkan** (L14): two chapels of brick from 1896 and 1902, one with pale pointed arches
+  and a small spire, the other with white fields and a gable in steps.
+- **Sjöhusgården** (I14), the thatched farmhouse with a café at Trollsjön, which burned down in 2002. Its two wings are
+  read off old aerial photos, good to about 1 m, and its looks come from three postcards. They are older than a fire in
+  1990, so that it looked the same in 1998 is a guess.
+- **Folkhögskolan** (K15): red brick under pale tiles, with the yard to the west still open. It is built like all other
+  houses, from the data file. Only the groups of windows in its two gables are made by hand.
+- **The outdoor pools of Karlsrobadet** (I12): 50 m, 25 m and one to paddle in, with the ground made level round them.
 
 The sizes of windows, doors and buttresses are read off photos, good to about half a metre. One cannot go inside.
 

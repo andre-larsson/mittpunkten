@@ -120,9 +120,10 @@ if (pack.year) {
 if (pack.year) {
   const L = JSON.parse(readFileSync(`data/years/${pack.year}-landmarks.json`)), T = pack.tileSize;
   const tall = { church: ['the church', 30, L.church.top], civicHall: ['Medborgarhuset', 32, L.civicHall.block.wall[0] + 0.55], oldTower: ['the old water tower', 6, L.oldTower.roof.top + 0.5],
-    newTower: ['the new water tower', 13, L.newTower.roof.top + 0.25], silo: ['the silo at the railway', 26, L.silo.tower.hut[4]], lostSilo: ['the white silo', 42, L.lostSilo.tower.wall + 0.45], lagerhus: ['Lagerhuset', 27, L.lagerhus.head.top] };
-  for (const [key, [name, reach, high]] of Object.entries(tall)) {
-    const [x, z] = L[key].at; let top = -Infinity, grown = 0, faces = 0;
+    newTower: ['the new water tower', 13, L.newTower.roof.top + 0.25], silo: ['the silo at the railway', 26, L.silo.tower.hut[4]], lostSilo: ['the white silo', 42, L.lostSilo.tower.wall + 0.45], lagerhus: ['Lagerhuset', 27, L.lagerhus.head.top],
+    townHall: ['Rådhuset', 23, L.townHall.ridge + 1.25], oldCinema: ['the old cinema', 17, 10.1, [1.35, 12.5]], eastChapel: ['Österkyrkan', 16, L.eastChapel.gable.top + 3.15], westChapel: ['EFS-kyrkan', 18, L.westChapel.front.top + 1.25], lakeFarm: ['Sjöhusgården', 22, L.lakeFarm.chimney[2]] };
+  for (const [key, [name, reach, high, [s, o] = [0, 0]]] of Object.entries(tall)) {      // s and o: the middle of the house, where that is not the spot it is measured from
+    const { at, along = [1, 0] } = L[key], x = at[0] + along[0] * s - along[1] * o, z = at[1] + along[1] * s + along[0] * o; let top = -Infinity, grown = 0, faces = 0;
     for (let i = Math.floor((x - reach) / T); i <= Math.floor((x + reach) / T); i++) for (let k = Math.floor((z - reach) / T); k <= Math.floor((z + reach) / T); k++) {
       const t = pack.tile(i, k), cx = (i + 0.5) * T, cz = (k + 0.5) * T; for (let n = 0, p = t.roomPos ?? t.room?.pos ?? []; n < p.length; n += 3) if (Math.hypot(p[n] / 100 + cx - x, p[n + 2] / 100 + cz - z) < reach) { top = Math.max(top, p[n + 1] / 100); faces += 1 / 3; }
       for (let n = 0; n < (t.plants?.length ?? 0); n += 5) if (Math.hypot(t.plants[n] / 100 + cx - x, t.plants[n + 1] / 100 + cz - z) < 4) grown++;
@@ -137,6 +138,11 @@ if (pack.year) {
   { const B = L.cinema, V = (s, o) => [B.at[0] + B.along[0] * s - B.along[1] * o, B.at[1] + B.along[1] * s + B.along[0] * o], mid = (B.recess.from[0] + B.recess.from[1]) / 2; world.update(...V(2, 0), 60);
     const into = walk([V(mid, -4), V(mid, B.recess.deep - 0.6)], null, 260), held = [[mid, 7], [7, 5], [10, 4], [-2, 4]].map(([s, o]) => walk([V(s, -3), V(s, o)], null, 260).stuck);
     check(!into.stuck && held.every(Boolean), `the cinema: one ${into.stuck ? 'can NOT' : 'can'} walk up to the doors under the canopy, and ${held.filter(Boolean).length} of ${held.length} walks end at its walls`); }
+  for (const { name, at, along: [ux, uz], half: [a, b] } of L.pools) {
+    world.update(...at, 80); const V = (s, o) => [at[0] + ux * s - uz * o, at[1] + uz * s + ux * o], held = [[[a + 5, 0], [0, 0]], [[-a - 5, 0], [0, 0]], [[0, b + 5], [0, 0]], [[0, -b - 5], [0, 0]]].map((p) => walk(p.map((q) => V(...q)), null, 500).stuck), rim = [[a + 1, b + 1], [a + 1, -b - 1], [-a - 1, -b - 1], [-a - 1, b + 1], [0, b + 1], [0, -b - 1]].map((q) => world.ground(...V(...q))), tilt = Math.max(...rim) - Math.min(...rim);
+    check(held.every(Boolean) && tilt < 0.12, `${name}: ${held.filter(Boolean).length} of 4 walks end at the edge, and the ground round it differs ${(tilt * 100).toFixed(0)} cm`);
+  }
+  check(!pack.places.some((p) => /bibliotek|museum/i.test(p.name)) && !JSON.parse(readFileSync('public/map/plan.json')).marks.some(([word]) => /museum|bibliotek/i.test(word)), 'no library and no museum yet: both opened in 2000');
   for (const { name, at: [x, z] } of L.sculptures) {
     world.update(x, z, 60); const on = (r, n) => [x + Math.cos(n * Math.PI / 6) * r, z + Math.sin(n * Math.PI / 6) * r], ring = walk([...Array(13)].map((_, n) => on(4.2, n)), null, 700), through = [0, 3, 6, 9].map((n) => walk([on(4.2, n), [x, z]], null, 120).stuck);
     check(!ring.stuck && through.every(Boolean), `${name}: ${ring.stuck ? `NO way round it, stuck at ${ring.stuck.map((v) => v.toFixed(1))}` : 'one can walk round it'}, and ${through.filter(Boolean).length} of 4 walks end at it`);

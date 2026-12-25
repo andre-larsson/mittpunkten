@@ -12,7 +12,7 @@
   "w265965190": "badhus", "w268224913": "tennishall", "w274720595": "folkhogskola", "w268049221": "gymnasium"
  },
  "shops": {},
- "near": [["museum", -4, -206]],
+ "near": [],
  "noschool": ["w1371305938", "w268557161", "w268557159"],
  "street": [
   ["phone", -46, -4], ["phone", -45, -2.6], ["post", -45.5, 1], ["bench", -43, 6], ["bin", -43.5, 9], ["taxi", -47, 15], ["bikes", -43, -12], ["pillar", -56, 56],

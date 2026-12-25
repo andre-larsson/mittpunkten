@@ -45,6 +45,11 @@ const DRAW = {
   // Town arms in low relief: a shield under a crown. Only the shape, the real ones are finer.
   crest: (x, y) => { const h = Math.abs(x - 63.5), v = y < 34 ? 40 * Math.sqrt(Math.max(0, y / 34)) : 40, inside = y < 84 && h < v, crown = y > 90 && y < 122 && h < 38 && (y < 104 || x % 19 < 11); if (!inside && !crown) return y > 4 && h < 58 ? [124, 124, 122] : [112, 112, 110]; if (crown) return y < 95 ? [92, 92, 90] : [146, 146, 142]; return h > v - 4 || y > 80 ? [92, 92, 90] : Math.abs(y - 46 + Math.abs(h - 16)) < 4 ? [156, 156, 152] : [134, 134, 131]; },
   sash: sashes, sashlit: sashes,
+  // Rådhuset: green frames. The chapels: pale frames under a round arch, and a pointed arch of pale plaster with a trefoil over a window of wood. Sjöhusgården: thatch.
+  greensash: (x, y) => (x < 9 || y < 5 || x >= P - 9 || y >= P - 5 || Math.abs(x - 63.5) < 4 || Math.abs(y - 84) < 3 ? [60, 82, 64] : sashes(x, y).map((v) => Math.min(v, 82))),
+  roundglass: (x, y) => { const h = Math.abs(x - 63.5), r = y < 88 ? h / 63.5 : Math.hypot(h / 63.5, (y - 88) / 39.5); if (r > 1) return NONE; return r > 0.86 || y < 5 || Math.abs(h - 21) < 2.5 || Math.abs(y - 46) < 2 || Math.abs(y - 88) < 2 ? [172, 172, 164] : sashes(20 + x % 40, y % 80); },
+  gothic: (x, y) => { const d = pointed(x, y, 62, 66), h = Math.abs(x - 63.5); if (d < 0) return NONE; if (d < 11 && y > 60) return [186, 178, 150]; if (y > 74) { const r = Math.min(Math.hypot(h - 13, y - 86), Math.hypot(h, y - 99)); return r < 13 ? [92, 58, 46] : [178, 170, 144]; } if (y > 68) return [186, 178, 150]; return h > 50 && y > 60 ? [120, 74, 62] : h > 48 || y < 5 || y > 63 || h < 3 || Math.abs(h - 26) < 2 || Math.abs(y - 34) < 2 ? [132, 98, 62] : sashes(20 + x % 40, 10 + y % 60); },
+  thatch: grey((x, y) => 124 + (rnd(x >> 1, y >> 4, 62) - 0.5) * 34 + (rnd(x, y >> 2, 63) - 0.5) * 18 + (blot(x, y, 4, 64) - 0.5) * 26 - (y % 43 < 3 ? 12 : 0)),
   fieldstone: field, turf: (x, y) => { const v = 122 + (blot(x, y, 5, 47) - 0.5) * 30 + (rnd(x, y, 48) - 0.5) * 34; return [v + blot(x, y, 3, 49) * 10, v, v - 6]; },
   plain: grey((x, y) => 128 + (rnd(x, y, 1) - 0.5) * 8),
   // White glazed bricks of 20 by 10 cm. Some have gone yellow, and a few have fallen off.

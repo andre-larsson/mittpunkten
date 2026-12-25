@@ -16,6 +16,7 @@ import { buildStenberget, buildHotel } from './landmarks.mjs';
 import { buildChurch, buildCinema, buildCivicHall, buildOldTower } from './portraits.mjs';
 import { buildLagerhus, buildNewTower, buildSilo, buildYard } from './towers.mjs';
 import { buildSculpture } from './sculptures.mjs';
+import { buildEastChapel, buildLakeFarm, buildOldCinema, buildPool, buildSchoolGables, buildTownHall, buildWestChapel } from './houses.mjs';
 import { buildThings } from './things.mjs';
 import { placeLamps, LOW, BARE } from './lamps.mjs';
 
@@ -59,8 +60,9 @@ const crossFile = `data/years/${YEAR}-crossings.json`, crossings = layer && exis
 const stationFile = `data/years/${YEAR}-station.json`, STATION = layer && existsSync(stationFile) ? JSON.parse(readFileSync(stationFile)) : null;
 // Stenberget and the hotel with its stairs are made by hand too, by tools/landmarks.mjs.
 const markFile = `data/years/${YEAR}-landmarks.json`, LANDMARKS = layer && existsSync(markFile) ? JSON.parse(readFileSync(markFile)) : null;
-// So are the houses that everybody knows, by tools/portraits.mjs and tools/towers.mjs: map id -> what it is called in the file, and who makes it.
-const PORTRAITS = new Map(LANDMARKS ? [['church', buildChurch], ['civicHall', buildCivicHall], ['oldTower', buildOldTower], ['newTower', buildNewTower], ['silo', buildSilo], ['lostSilo', buildSilo], ['lagerhus', buildLagerhus]].map(([name, make]) => [LANDMARKS[name].building, [LANDMARKS[name], make]]) : []);
+// So are the houses that everybody knows, by tools/portraits.mjs, tools/towers.mjs and tools/houses.mjs: map id -> what it is called in the file, and who makes it.
+const PORTRAITS = new Map(LANDMARKS ? [['church', buildChurch], ['civicHall', buildCivicHall], ['oldTower', buildOldTower], ['newTower', buildNewTower], ['silo', buildSilo], ['lostSilo', buildSilo], ['lagerhus', buildLagerhus],
+  ['townHall', buildTownHall], ['oldCinema', buildOldCinema], ['eastChapel', buildEastChapel], ['westChapel', buildWestChapel], ['lakeFarm', buildLakeFarm]].map(([name, make]) => [LANDMARKS[name].building, [LANDMARKS[name], make]]) : []);
 const SPIRITS = LANDMARKS?.spirits; for (const id of SPIRITS?.replaces ?? []) gone.add(id);
 // What shows the use of places: pumps, signs, swings. Set out by tools/things.mjs.
 const thingFile = `data/years/${YEAR}-things.json`, THINGS = layer && existsSync(thingFile) ? JSON.parse(readFileSync(thingFile)) : null;
@@ -76,6 +78,11 @@ if (CINEMA) {
   shapes.set(CINEMA.building, { outer: CINEMA.outline.map(there) }); measured[CINEMA.building] = { parts: CINEMA.parts.map(({ ring, ...part }) => ({ ...part, rings: [ring.map(there)] })) };
   for (const id of CINEMA.newer) PLAN84[id] = [{ built: 1987, wall: ['brick', 'redBrick'], roof: 'brown' }];
 }
+// Two of them are on no map of today, and some houses beside them are built like all others but known better than the map tells.
+const placed = (D) => ([s, o]) => [D.at[0] + D.along[0] * s - D.along[1] * o, D.at[1] + D.along[1] * s + D.along[0] * o], BACK = LANDMARKS ? [LANDMARKS.oldCinema, LANDMARKS.lakeFarm] : [], ORDINARY = LANDMARKS?.ordinary ?? { houses: [], know: {} };
+for (const D of [...BACK, ...ORDINARY.houses]) for (const id of D.replaces ?? []) gone.add(id);
+for (const h of ORDINARY.houses) { measured[h.id] = { parts: h.parts.map(({ ring, ...part }) => ({ ...part, rings: [ring.map(placed(h))] })) }; uses[h.id] = h.use; PLAN84[h.id] = h.plan; }
+for (const [id, k] of Object.entries(ORDINARY.know)) { if (k.plan) PLAN84[id] = k.plan; if (k.wall) measured[id] = { parts: [{ wall: k.wall, rise: k.rise, roof: k.roof }] }; }
 // Written beside the old file and then put in its place, so that nobody reads half a file.
 function save(file, data) { writeFileSync(`${file}.new`, data); renameSync(`${file}.new`, file); }
 const count = { left: 0, cut: 0, reshaped: 0, roadsBack: 0, added: 0, buildings: 0, walls: 0, doors: 0, gabled: 0, hipped: 0, flat: 0, measured: 0, roads: 0, rails: 0, areas: 0, barriers: 0 };
@@ -96,6 +103,13 @@ function tileAt(p) {
 // Stenberget comes first, because it changes the ground.
 const stenberget = LANDMARKS && buildStenberget(LANDMARKS.stenberget, { shadeOf }), byHand98 = stenberget ? [stenberget] : [];
 if (stenberget && relief) { const { reach, step, n, cm } = relief.near; for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const y = stenberget.ground([i * step - reach, k * step - reach]); if (y !== null) cm[k * n + i] = Math.round(y * 100); } }
+
+// Round a pool the ground is level. The laser scans are newer than the pools of 1998, and what they saw there is something else.
+for (const { at, along: [ux, uz], half: [a, b] } of relief && LANDMARKS ? LANDMARKS.pools : []) {
+  const { reach, step, n, cm } = relief.near, near = [], rim = [], far = a + b + 12, first = (v) => Math.max(0, Math.floor((v - far + reach) / step)), last = (v) => Math.min(n - 1, Math.ceil((v + far + reach) / step));
+  for (let k = first(at[1]); k <= last(at[1]); k++) for (let i = first(at[0]); i <= last(at[0]); i++) { const x = i * step - reach - at[0], z = k * step - reach - at[1], d = Math.hypot(Math.max(0, Math.abs(x * ux + z * uz) - a), Math.max(0, Math.abs(z * ux - x * uz) - b)); if (d < 8) near.push([k * n + i, d]); if (d > 0 && d < 3) rim.push(cm[k * n + i]); }
+  const level = rim.sort((p, q) => p - q)[rim.length >> 1]; for (const [c, d] of near) { const u = Math.max(0, Math.min(1, (d - 3.5) / 4.5)); cm[c] = Math.round(level + (cm[c] - level) * u * u * (3 - 2 * u)); }
+}
 
 // The heights of one tile, on the coarsest grid that keeps the shape of the ground.
 const grids = new Map();
@@ -612,7 +626,7 @@ for (const r of layer?.roads ?? []) {                         // roads of that y
 }
 for (const b of layer?.added ?? []) {
   if (gone.has(`added-${b.id}`)) continue;
-  addBuilding({ id: 9e11 + Number(b.id), tags: { building: b.kind || 'yes' }, seen: `added-${b.id}` }, { outer: G.cleanRing(b.outer), holes: [] });
+  addBuilding({ id: 9e11 + Number(b.id), tags: { building: b.kind || 'yes' }, seen: `added-${b.id}` }, { outer: G.cleanRing(ORDINARY.know[`added-${b.id}`]?.outline ?? b.outer), holes: [] });
   count.added++;
 }
 // The spirits factory has its houses from the data of the landmarks. They are built like all others, from what is said about them there.
@@ -622,10 +636,11 @@ for (const [n, h] of (SPIRITS?.houses ?? []).entries()) {
   PLAN84[seen] = [{ built: 1904, wall: ['brick', h.brick], roof: 'tile', window: 'arch', bays: 3.1, storeys: Math.round(h.wall / 3.8) }];
   addBuilding({ id: 91e10 + n, tags: { building: 'industrial' }, seen }, { outer: [spot(a, c), spot(b, c), spot(b, d), spot(a, d)], holes: [] }); count.added++;
 }
+for (const [n, D] of [...BACK, ...ORDINARY.houses].entries()) { addBuilding({ id: 92e10 + n, tags: { building: 'yes' }, seen: D.id ?? D.building }, { outer: G.cleanRing(D.outline.map(placed(D))), holes: [] }); count.added++; }
 families(standing);
 for (const f of raise) f();
-// Its yard, and the sculptures: made by hand, and no houses.
-for (const [D, make] of LANDMARKS ? [[SPIRITS, buildYard], ...LANDMARKS.sculptures.map((d) => [d, buildSculpture])] : []) {
+// Its yard, the sculptures, the pools and the gables of the folk high school: made by hand, and no houses.
+for (const [D, make] of LANDMARKS ? [[SPIRITS, buildYard], [LANDMARKS.school, buildSchoolGables], ...LANDMARKS.pools.map((d) => [d, buildPool]), ...LANDMARKS.sculptures.map((d) => [d, buildSculpture])] : []) {
   const made = make(D, { shadeOf, base: groundAt(D.ground ?? D.at) }); byHand98.push(made); made.solid.forEach((p, i) => collide(p, made.solid[(i + 1) % made.solid.length]));
 }
 lift = 0;

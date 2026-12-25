@@ -76,7 +76,7 @@ export const BARRIERS = {
 const WALLS = { redBrick: [142, 96, 80], darkRed: [124, 80, 68], yellowBrick: [170, 150, 112], brownBrick: [114, 88, 74], whiteBrick: [174, 170, 158],
   plaster: [178, 174, 162], cream: [184, 172, 142], ochre: [180, 156, 106], rose: [172, 146, 128], sage: [146, 152, 132], ash: [148, 147, 143], pale: [156, 148, 132],
   concrete: [150, 150, 148], sheet: [146, 150, 154], blueSheet: [112, 128, 142], tanSheet: [156, 146, 124], wood: [128, 70, 58], whiteWood: [176, 174, 166], greyWood: [126, 128, 126], blue: [128, 142, 156], brownPlaster: [126, 108, 90], redPlaster: [150, 98, 80], yellowWood: [180, 158, 104], brownWood: [96, 76, 62], plain: [144, 140, 134] };
-export const ROOF_COLOURS = { tile: [122, 64, 50], dark: [70, 66, 66], brown: [98, 82, 72], felt: [84, 84, 88], copper: [96, 128, 112], grey: [100, 98, 96], light: [122, 122, 119] };
+export const ROOF_COLOURS = { tile: [122, 64, 50], dark: [70, 66, 66], brown: [98, 82, 72], felt: [84, 84, 88], copper: [96, 128, 112], grey: [100, 98, 96], light: [122, 122, 119], paleTile: [140, 128, 98] };
 const ROOFS = ROOF_COLOURS;
 const pick = (list, id, salt) => list[Math.floor(hash01(id, salt) * list.length)];
 
@@ -167,6 +167,7 @@ export function facade(tags, id, area, H, known, family, told) {
   if (told?.bays) f.wide = told.bays;
   if (told?.cellar) f.plinth = 1.1;
   if (told?.storeys) for (const n of [told.storeys, told.storeys + 1]) { const h = (H - f.plinth) / n; if (h > 2.4 && h < 4.4) { f.storey = h; break; } }      // the plan does not count a storey under the eaves
+  if (told?.storey) f.storey = told.storey;
   if (tags.name && WALLS_OF[tags.name]) { const w = { ...WALLS_OF[tags.name] }; if (w.colour) w.wallCol = WALLS[w.colour]; Object.assign(f, w); }
   return f;
 }
@@ -202,4 +203,4 @@ export function gableLayout(f, length, rise, role) {
 }
 
 // Places with a number key in the viewer, by their name on the map.
-export const PLACES = ['Eslövs stationshus', 'Stora torg', 'Eslövs kyrka', 'Medborgarhuset', 'Eslövs Stadshus', 'Eslövs Stadsbibliotek', 'Gamla Vattentornet', 'Nya Vattentornet', 'Eslövshallen'];
+export const PLACES = ['Eslövs stationshus', 'Stora torg', 'Eslövs kyrka', 'Medborgarhuset', 'Eslövs Stadshus', 'Gamla Vattentornet', 'Nya Vattentornet', 'Eslövshallen'];

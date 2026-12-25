@@ -5,7 +5,8 @@ const FIRST = ['plain', 'tile', 'brick', 'plaster', 'concrete', 'asphalt', 'ston
   'panes', 'darkpanes', 'archglass', 'door', 'steeldoor', 'ticket', 'clock', 'frieze', 'eslov', 'exit', 'trains', 'tickets', 'luggage', 'waiting', 'toilets', 'year',
   'fieldstone', 'turf', 'ochrepanes', 'ochrelit',             // Stenberget and the hotel
   'seams', 'lancet', 'louvre', 'blind', 'rose', 'dial', 'portal', 'crest', 'sash', 'sashlit',      // the church and the other houses of tools/portraits.mjs
-  'neon', 'cinemadoors', 'showcase'];                       // the cinema
+  'neon', 'cinemadoors', 'showcase',                        // the cinema
+  'greensash', 'roundglass', 'gothic', 'thatch'];           // the houses of tools/houses.mjs
 // Outdoors. A mesh and a bicycle have holes in them.
 const THINGS = ['mesh', 'bike', 'pump', 'prices', 'stripes', 'phonebox', 'timetable', 'posters', 'hoop', 'plate'];
 // Signs: what is written, the paint and the ground. Plain words for what a place is, never the name of a company.
@@ -17,11 +18,11 @@ export const WORDS = {
   godis: ['GODIS', '#f4e4c0', '#a23a5a'], tyger: ['TYGER', WHITE, '#6a4a66'], bocker: ['BÖCKER', PALE, '#3d4a35'], pizzeria: ['PIZZERIA', WHITE, '#2f6b45'], video: ['VIDEO', '#f2e35c', '#4b2f63'], musik: ['MUSIK', DARK, OCHRE], mobler: ['MÖBLER', WHITE, '#70452e'], restaurang: ['RESTAURANG', '#e8d49a', '#4c2424'], cafe: ['CAFÉ', DARK, '#e6d8b4'], bank: ['BANK', WHITE, '#2c4a66'], resor: ['RESOR', WHITE, '#2f7393'], apotek: ['APOTEK', WHITE, GREEN], tvatt: ['KEMTVÄTT', BLUE, '#e4e8e6'], antikt: ['ANTIKT', PALE, '#4d3c2c'],
   kiosk: ['KIOSK', RED, '#efe6c4'], livs: ['LIVS', WHITE, RED], livsmedel: ['LIVSMEDEL', WHITE, RED], lagpris: ['LÅGPRIS', '#f5dc4a', '#28457c'], kopcentrum: ['KÖPCENTRUM', WHITE, '#4a5a52'], gatukok: ['GATUKÖK', '#f3d65a', RED], lantbruk: ['LANTBRUK', WHITE, GREEN], bygg: ['BYGGVAROR', DARK, OCHRE], butik: ['BUTIK', WHITE, BLUE],
   bensin: ['BENSIN', WHITE, BLUE], skola: ['SKOLA', DARK, PALE], daghem: ['DAGHEM', '#2f4f7a', '#e8d9a0'], gymnasium: ['GYMNASIUM', DARK, PALE], folkhogskola: ['FOLKHÖGSKOLA', DARK, PALE], stadshus: ['STADSHUS', DARK, '#cfc9ba'], medborgarhuset: ['MEDBORGARHUSET', DARK, '#cfc9ba'], vardcentral: ['VÅRDCENTRAL', WHITE, '#2f6f8a'], lakarhus: ['LÄKARHUS', WHITE, '#2f6f8a'], brandstation: ['BRANDSTATION', WHITE, RED],
-  badhus: ['BADHUS', WHITE, '#2a6c8c'], tennishall: ['TENNISHALL', WHITE, '#4d6a3c'], bio: ['BIO', '#f6e27a', '#7a1f2a'], hotell: ['HOTELL', '#f1dfa4', '#27324a'], museum: ['MUSEUM', DARK, '#d8cfb6'],
+  badhus: ['BADHUS', WHITE, '#2a6c8c'], tennishall: ['TENNISHALL', WHITE, '#4d6a3c'], bio: ['BIO', '#f6e27a', '#7a1f2a'], hotell: ['HOTELL', '#f1dfa4', '#27324a'],
   bus: ['BUSS', WHITE, BLUE], taxi: ['TAXI', DARK, '#e6c33c'], parking: ['P', WHITE, BLUE], telefon: ['TELEFON', DARK, '#d9d6cb'], brev: ['BREV', DARK, '#dcae2c'], rea: ['REA', WHITE, '#b52a24'], oppet: ['ÖPPET', '#2c6b45', '#efece0'], lunch: ['LUNCH|55:-', '#f3efe2', '#2d3a33'], glass: ['GLASS', '#a02d4c', '#f2ead2'], uthyres: ['UTHYRES', DARK, '#e8e2cd'],
 };
 export const LOOKS = [...FIRST, ...THINGS, ...Object.keys(WORDS)];
-const WIDE = { plain: 4, tile: 1.6, brick: 3.2, plaster: 4, concrete: 4, asphalt: 4, stone: 2.4, panel: 1.6, boards: 1.6, rooftile: 2, skylight: 1.6, frieze: 1.28, mesh: 0.8, stripes: 1.2, fieldstone: 2.8, turf: 3, seams: 2.4 };
+const WIDE = { plain: 4, tile: 1.6, brick: 3.2, plaster: 4, concrete: 4, asphalt: 4, stone: 2.4, panel: 1.6, boards: 1.6, rooftile: 2, skylight: 1.6, frieze: 1.28, mesh: 0.8, stripes: 1.2, fieldstone: 2.8, turf: 3, seams: 2.4, thatch: 2.4 };
 export const SPAN = LOOKS.map((name) => WIDE[name] ?? 1);
 export const look = (name) => { const n = LOOKS.indexOf(name); if (n < 0) throw new Error(`no look called ${name}`); return n; };
 // How many times wider than high a sign is.
