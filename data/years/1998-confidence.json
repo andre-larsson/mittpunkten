@@ -27,7 +27,7 @@
   "school-main": { "name": "Folkhögskolan", "there": [3, "In the photo of 1998."], "size": [3, "The laser scan of 2018, less the parts that the photo of 1998 does not show."], "look": [2, "Two later photos. The windows in the gables are a guess."] },
   "school-west": { "name": "Folkhögskolan", "there": [3, "In the photo of 1998."], "size": [3, "The laser scan of 2018."], "look": [1, "Red brick as in photos of the main house, with windows by rule."] },
   "w268302961": { "there": [3, "In the aerial photos of 1973, 1998 and 2004."], "look": [0, "Made up. The shop of today came after 1998, says the owner of this project, and what was here before is not known. So it has no sign."] },
-  "w143084101": { "there": [2, "Stands in the photo of 1998, but the ground in front of it is still a building site."] },
+  "w143084101": { "there": [2, "Stands in the photo of 1998, with a building site in front of it."], "look": [0, "Made up. The owner of this project does not think that the shop had opened in 1998, so it has no sign."] },
   "w266156198": { "name": "Folkhögskolan", "look": [2, "Red brick and orange tiles in a later photo."] },
   "added-1145": { "size": [2, "Its outline is drawn from the photo of 1998 and its heights are from the laser scan of 2018."], "look": [2, "Red brick, in a later photo of the old cinema beside it."] }
  },
@@ -61,6 +61,13 @@
   "*": { "there": [0, "Set out by rule. No source says that it stood here."], "size": [0, "The spot is made up."], "look": [0, "Made up."] }
  },
  "near": [
+  { "kind": "container", "at": [72, 59], "there": [2, "A small hut on the building site shows here in the photo of 1998."], "size": [2, "Read off the photo of 1998, good to about 2 m."], "look": [0, "Made up."] },
+  { "kind": "container", "at": [84.6, 58.8], "there": [2, "A small hut on the building site shows here in the photo of 1998."], "size": [2, "Read off the photo of 1998, good to about 2 m."], "look": [0, "Made up."] },
+  { "kind": "pallets", "at": [93, 76], "there": [1, "Heaps of something show here in the photo of 1998. What they were is a guess."], "size": [1, "Along the front of the new building, as in that photo."] },
+  { "kind": "pallets", "at": [94, 90], "there": [1, "Heaps of something show here in the photo of 1998. What they were is a guess."], "size": [1, "Along the front of the new building, as in that photo."] },
+  { "kind": "pallets", "at": [95, 104], "there": [1, "Heaps of something show here in the photo of 1998. What they were is a guess."], "size": [1, "Along the front of the new building, as in that photo."] },
+  { "kind": "skip", "at": [99, 116], "there": [1, "Heaps of something show here in the photo of 1998. What they were is a guess."], "size": [1, "Along the front of the new building, as in that photo."] },
+  { "kind": "pallets", "at": [96, 129], "there": [1, "Heaps of something show here in the photo of 1998. What they were is a guess."], "size": [1, "Along the front of the new building, as in that photo."] },
   { "kind": "phone box", "at": [-34, -6.1], "there": [2, "A public phone stands here in a photo of March 2009."], "size": [2, "To the right of the entrance, as in that photo."], "look": [0, "In 2009 it was an open stand with blue posts. The glass box is a guess."] },
   { "kind": "letter box", "at": [-48.4, 0.2], "there": [0, "A guess: no source says that one stood at the station."], "size": [0, "The spot is a guess."] },
   { "kind": "letter box", "at": [-114.3, -147.5], "there": [0, "A guess: no source says that one stood at Stora torg."], "size": [0, "The spot is a guess."] }

@@ -1107,5 +1107,10 @@
  "ask": {
   "w1240529042": "you set \"there\", but the photos of 1998, 2004, 2006 and 2010 all show open garden here",
   "w1240529051": "you set \"there\", but there is no hut in 2004: it first shows in 2006"
- }
+ },
+ "goneSays": "The building site at Kvarngränd, N14 and N15: the photo of 1998 shows bare ground, rubble and two huts in front of a new building. The photo of 2004 has the car park.",
+ "gone": {"w143084124": "the car park", "w268253326": "a lane of it", "w268253328": "a lane of it", "w268253332": "a lane of it", "w268253333": "a lane of it", "w268253337": "a lane of it", "w347969632": "a lane of it", "b2308849462": "the entrance of today"},
+ "grounds": [
+  {"cover": 6, "what": "bare ground of the building site", "outer": [[92, 46], [122, 40], [128, 65], [139, 114], [154, 178], [112, 184], [99, 166], [98, 140], [90, 138], [89, 68], [51, 68], [52, 52]]}
+ ]
 }

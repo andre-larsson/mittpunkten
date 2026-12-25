@@ -177,7 +177,7 @@ export function buildThings(D, town) {
 
   // ---------------------------------------------------------------- what stands on the street, one by one, and signs with a place of their own
 
-  const STREET = { phone, post, bench, bin, pillar, skip, bikes: (p, out) => bikes(p, out, 6) }, ROOM = { phone: 0.7, post: 0.4, bench: 1, bin: 0.35, pillar: 0.8, skip: 2.2, bikes: 1.7 };
+  const STREET = { phone, post, bench, bin, pillar, skip, container, pallets, bikes: (p, out) => bikes(p, out, 6) }, ROOM = { phone: 0.7, post: 0.4, bench: 1, bin: 0.35, pillar: 0.8, skip: 2.2, container: 3.3, pallets: 1, bikes: 1.7 };
   for (const [kind, x, z] of D.street) { const p = near([x, z], ROOM[kind], 9); if (p) STREET[kind](p, kind === 'phone' || kind === 'post' || kind === 'bench' ? toStreet(p) : [0, 1]); else console.warn(`  no room for: ${kind} at ${x}, ${z}`); }
   const named = new Set();
   for (const [id, word] of Object.entries(D.signs)) {

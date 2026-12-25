@@ -47,7 +47,10 @@ sharp as the 1 m file.
 What such a look finds goes into `data/years/1998-closer.json`, by hand, and
 `guess.py` applies it. So far that is the allotments, I7-35 to J8-15: 37 huts
 moved to where they stood, 11 that the map lacks, 10 that are newer confirmed. The
-map of today traces the dark side and the shadow of those huts, 2 to 4 m off.
+map of today traces the dark side and the shadow of those huts, 2 to 4 m off. The other
+place is the building site at Kvarngränd, N14 and N15: the food shop stands in the photo of
+1998, but in front of it are bare ground, heaps and two huts, so the car park, its lanes and
+the entrance of today are left out (`gone`), and the ground is bare (`grounds`).
 
 ### More than photos: heights, ground, registers
 

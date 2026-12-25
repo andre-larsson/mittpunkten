@@ -201,6 +201,11 @@ if (pack.year) {
   check(scoreOf('Eslövs kyrka') > scoreOf('Lagerhuset') && scoreOf('Lagerhuset') > scoreOf('Sjöhusgården') && phones[0] > phones[1] && phones[1] === 0 && s.squares.M14[0] > s.town[0] && rule > 6000, `it tells the well known from the guessed: the church ${scoreOf('Eslövs kyrka')}, Sjöhusgården ${scoreOf('Sjöhusgården')}, the phone boxes ${phones.join(', ')}, square M14 ${s.squares.M14[0]}, the whole town ${s.town[0]}`);
 }
 const far = plan.houses.filter((h) => ring(h[0]).some(([x, z]) => Math.abs(x) > 4000 || Math.abs(z) > 4000)).length;
+// The food shop at Kvarngränd was being built in 1998: no car park, no sign, no letter box, but one can walk over the ground in front of it.
+if (pack.year) {
+  const lot = ([, x, z]) => x > 90 && x < 150 && z > 45 && z < 180, there = JSON.parse(readFileSync('data/work/things.json')).things.filter(lot).map(([k]) => k), wrong = there.filter((k) => /^(car|sign|letter)/.test(k)), over = walk([[122, 40], [112, 70], [112, 130], [125, 175]], null, 3000);
+  check(!wrong.length && there.includes('pallets') && !plan.marks.some(([, x, z]) => Math.hypot(x - 65, z - 101) < 40 || Math.hypot(x - 216, z - 110) < 40) && !over.stuck, `the building site at Kvarngränd: ${there.join(', ')}${wrong.length ? `, but not ${wrong.join(', ')}` : ''}, ${over.stuck ? `BLOCKED at ${over.stuck.map(Math.round)}` : 'open ground'}`);
+}
 const spots = plan.houses.map((h) => { const r = ring(h[0]); let a = 0, x = 0, z = 0; r.forEach((p, i) => { const q = r[(i + 1) % r.length], k = p[0] * q[1] - q[0] * p[1]; a += k; x += (p[0] + q[0]) * k; z += (p[1] + q[1]) * k; }); return [x / 3 / a, z / 3 / a, Math.abs(a / 2)]; }).sort((a, b) => a[0] - b[0]);
 const twins = spots.filter(([x, z, a], i) => { for (let j = i + 1; j < spots.length && spots[j][0] - x < 1.5; j++) if (Math.abs(spots[j][1] - z) < 1.5 && Math.abs(spots[j][2] - a) < a * 0.03) return true; return false; }); check(!twins.length, `no house is there twice${twins.length ? `, but at ${twins.slice(0, 4).map((t) => t.map(Math.round).join(' ')).join(', ')}` : ''}`);
 check(far === 0 && plan.houses.length > 4000 && plan.roads.length > 1500 && plan.names.length > 200, `the map draws ${plan.houses.length} houses, ${plan.roads.length} roads and ${plan.names.length} street names`);

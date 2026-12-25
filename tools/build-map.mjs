@@ -47,6 +47,8 @@ const covers = [], coverAt = (x, z) => { for (const c of covers) { const i = Mat
 if (layer) for (const f of readdirSync('data/years').filter((n) => n.startsWith(`${YEAR}-cover-`)).sort()) {
   const all = gunzipSync(readFileSync(`data/years/${f}`)), cut = all.indexOf(10); covers.push({ ...JSON.parse(all.subarray(0, cut)), cells: all.subarray(cut + 1) });
 }
+// Ground that somebody has looked at and found to be another kind than the squares say. Grass and trees stay.
+for (const { outer, cover } of layer?.grounds ?? []) for (const c of covers) for (let k = 0; k < c.height; k++) for (let i = 0; i < c.width; i++) if (c.cells[k * c.width + i] === 4 && G.pointInRing([c.x + i + 0.5, c.z + k + 0.5], outer)) c.cells[k * c.width + i] = cover;
 const covered = (t) => covers.some((c) => t.i * TILE >= c.x && t.k * TILE >= c.z && (t.i + 1) * TILE <= c.x + c.width && (t.k + 1) * TILE <= c.z + c.height);
 // What each building was used for and about when it was built, from tools/facades.py.
 const useFile = `data/years/${YEAR}-uses.json`, uses = existsSync(useFile) ? JSON.parse(readFileSync(useFile)).uses : {};

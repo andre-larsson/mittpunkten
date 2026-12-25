@@ -385,6 +385,11 @@ if os.path.exists(plan_path):
     plan = json.load(open(plan_path)); then['replaced'] = then['replaced'] + plan['replaced']
     for i in plan['there']: guess['buildings'][i] = 'there'
 
+# What the closer look (10) found to be newer. It comes after the rest, because somebody has gone through these one by one.
+for i in closer.get('gone', {}):
+    for kind in guess:
+        if i in guess[kind]: guess[kind][i] = 'gone'
+
 # What to ask a person. A thing is asked about once: an answer that keeps it as it is is an answer too.
 to_ask = {**{i: 'two looks at the photo did not agree' for i in agents.get('split', []) if i not in decided},
           **{i: f"you set \"{'not there' if decided[i] == 'gone' else 'there'}\", the photo was read as \"{'not there' if s == 'gone' else 'there'}\""
@@ -410,6 +415,7 @@ layer = {
     'shapes': {**{i: s for i, s in then['shapes'].items() if i not in old.get('dropped', [])}, **{i: s for i, s in old.get('shapes', {}).items() if s.get('from') == 'hand'}},
     'roads': [r for r in then['roads'] if r['id'] not in old.get('dropped', [])] + [r for r in old.get('roads', []) if r.get('from') == 'hand'],
     'dropped': old.get('dropped', []),
+    'grounds': closer.get('grounds', []),
     'check': {i: why for i, why in to_ask.items() if i not in asked or i in old.get('check', {})},
     'asked': sorted(asked | set(to_ask)),
 }
