@@ -451,6 +451,8 @@ function addBuilding(e, poly) {
     return;
   }
   if (e.type && STATION?.replaces.includes(key(e))) { const c = G.centroid(outer); outlines.push({ c, ring: outer, reach: Math.max(...outer.map((p) => G.dist(p, c))) }); plan.houses.push({ id: key(e), kind: e.tags.building, rings: [outer] }); return; }
+  const at = G.centroid(outer), twin = standing.find((h) => Math.abs(h.c[0] - at[0]) < 1.5 && Math.abs(h.c[1] - at[1]) < 1.5 && Math.abs(h.area - area) < area * 0.03);
+  if (twin) { console.warn(`  ${e.seen ?? key(e)} is the same house as ${twin.id}, and is left out`); count.left++; return; }      // the map of today has some house twice
   const byHand = e.type && STATION?.station === key(e);
   if (byHand) { outer = G.signedArea(station98.outline) < 0 ? station98.outline.slice().reverse() : station98.outline; area = G.signedArea(outer); }
   plan.houses.push({ id: e.seen ?? (e.type ? key(e) : `${e.id}`), kind: e.tags.building, rings: [outer, ...holes] });
