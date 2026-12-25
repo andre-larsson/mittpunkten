@@ -8,7 +8,7 @@
 - Preview/dev: `npm run dev`; `npm run preview` serves the build.
 - Tests: `npm test` checks the map pack that `npm run map` or `npm run build` wrote. `npm run shots` takes pictures of the build in headless Chrome.
 - Sources: `src/` is the page, `tools/build-map.mjs` makes the map from `data/raw` and `data/years`. `README.md` says what each file does.
-- Generated files, not to be edited by hand: `public/map/eslov.bin` and `public/map/plan.json` (`npm run map`, not in git), `public/map/photo-*.jpg` and `photos.json` (`npm run photos`, in git, because the photos they come from are not).
+- Generated files, not to be edited by hand: `public/map/eslov.bin`, `public/map/plan.json` and `public/map/confidence.json` (`npm run map`, not in git), `public/map/photo-*.jpg` and `photos.json` (`npm run photos`, in git, because the photos they come from are not).
 - Data: only sources whose licence allows it. See "What not to use" in `README.md`.
 - Git: commit straight to `main` after each change, once lint, build and tests pass. Do not create a branch unless the user asks for one.
 - Deploy: `.github/workflows/pages.yml` lints, builds, tests and deploys `dist/` on push to `main`.

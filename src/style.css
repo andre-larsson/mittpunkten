@@ -16,7 +16,19 @@ body { font: 14px/1.4 ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospa
 #mapbar button:hover, #mapbar button:focus-visible { background: #3a4246; } #mapbar button[aria-pressed="true"] { background: #f2f0e8; color: #1c2022; }
 #years { display: flex; flex-wrap: wrap; gap: 6px; } #mapgo { margin-left: auto !important; background: #1c5fb8 !important; } #mapgo[hidden] + #mapclose { margin-left: auto; }
 #mapunder, #mapnote { position: absolute; left: 12px; bottom: 12px; padding: 4px 9px; background: #1c2022e6; border-radius: 3px; font-size: 13px; pointer-events: none; } #mapnote { bottom: 46px; } #mapunder:empty, #mapnote:empty { display: none; }
-#map[hidden], #mini[hidden], #mapgo[hidden] { display: none; }
+#map[hidden], #mini[hidden], #mapgo[hidden], #mapscore[hidden] { display: none; }
+
+#mapscore { position: absolute; right: 12px; top: 56px; width: 300px; max-height: calc(100% - 130px); box-sizing: border-box; padding: 14px 16px; overflow: auto; touch-action: pan-y; background: #f7f4eaf5; color: #26221c; border: 1px solid #1c2022; border-radius: 3px; font-family: system-ui, 'DejaVu Sans', sans-serif; font-size: 13px; }
+#mapscore h2 { margin: 0; font-size: 17px; } #mapscore h3 { margin: 0; font-size: 15px; flex: 1; } #mapscore p { margin: 4px 0 0; color: #57503f; }
+#mapscore .asks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0; } #mapscore button { padding: 7px 6px; font: inherit; background: none; color: #26221c; border: 1px solid #8f8a78; border-radius: 3px; }
+#mapscore button:hover, #mapscore button:focus-visible { background: #e4dfcd; } #mapscore button[aria-pressed="true"] { background: #1c2022; color: #f2f0e8; border-color: #1c2022; }
+#mapscore .key { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.25; } #mapscore .key i { display: block; height: 10px; margin-bottom: 4px; } #mapscore .key b, #mapscore .key span { display: block; }
+#mapscore .detail { margin-top: 12px; padding-top: 12px; border-top: 1px solid #c9c3ae; } #mapscore .head { display: flex; gap: 12px; align-items: flex-start; } #mapscore .head strong { font-size: 22px; line-height: 1; padding-bottom: 3px; border-bottom: 5px solid; }
+#mapscore dl { margin: 10px 0 0; } #mapscore dt { display: flex; align-items: center; gap: 7px; margin-top: 8px; } #mapscore dt i { width: 11px; height: 11px; flex: none; } #mapscore dt b { margin-left: auto; } #mapscore dd { margin: 1px 0 0 18px; color: #57503f; }
+@media (max-width: 640px) {
+  #mapscore { left: 8px; right: 8px; top: auto; bottom: 56px; width: auto; max-height: 46%; padding: 12px; } #mapscore.picked > p { display: none; } #mapscore .asks { grid-template-columns: repeat(4, 1fr); margin: 8px 0; } #mapscore button { min-height: 44px; padding: 4px 2px; font-size: 12px; line-height: 1.2; }
+  #mapscore:not([hidden]) ~ #mapunder { display: none; }
+}
 
 #map:not([hidden]) ~ #credit { top: auto; bottom: 3px; color: #26221c; text-shadow: none; }
 

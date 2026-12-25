@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "node tools/check.mjs",
+    "confidence": "node tools/confidence.mjs",
     "shots": "node tools/shots.mjs",
     "rollback": "node tools/build-map.mjs && python3 tools/ortho.py && python3 tools/guess.py && node tools/build-map.mjs",
     "review": "node tools/review.mjs",

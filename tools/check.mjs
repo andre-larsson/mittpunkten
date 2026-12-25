@@ -190,6 +190,16 @@ const { things, roofs } = JSON.parse(readFileSync('data/work/things.json', 'utf8
 
 // The drawing of the town, for the map in the game.
 const plan = JSON.parse(readFileSync('public/map/plan.json', 'utf8')), ring = (d) => { let x = 0, z = 0; const o = []; for (let n = 0; n < d.length; n += 2) { x += d[n]; z += d[n + 1]; o.push([x / 10, z / 10]); } return o; };
+// The Confidence Score: one for everything on the map, with a reason for each answer, and no word of what was looked into gets lost.
+if (pack.year) {
+  const s = JSON.parse(readFileSync('public/map/confidence.json')), hand = JSON.parse(readFileSync(`data/years/${pack.year}-confidence.json`)), scoreOf = (name) => s.sets[s.houses[Object.keys(s.names).find((n) => s.names[n] === name)][0]][3];
+  const bad = s.sets.filter((v) => v.slice(0, 3).some((l) => !(l >= 0 && l <= 3)) || !(v[3] >= 0 && v[3] <= 100) || v.slice(4).some((r) => !s.reasons[r])).length, used = [...s.houses, ...s.roads, ...s.things, ...s.yards].filter(([set]) => !s.sets[set]).length;
+  check(s.houses.length === plan.houses.length && s.roads.length === plan.roads.length && s.things.length > 1000 && s.yards.length > 40 && !bad && !used, `the Confidence Score has ${s.houses.length} houses, ${s.roads.length} roads, ${s.yards.length} parts of cemeteries and ${s.things.length} other things, in step with the map`);
+  const said = [...Object.values(hand.buildings), ...Object.values(hand.yards), ...hand.spots, ...hand.near].flatMap((h) => hand.questions.map((q) => h[q.key]?.[1]).filter(Boolean)), lost = said.filter((why) => !s.reasons.includes(why));
+  check(!lost.length, `all ${said.length} answers written by hand are on the map${lost.length ? `, but not: ${lost.join(' | ')}` : ''}`);
+  const phones = s.things.filter(([, k]) => s.kinds[k] === 'Phone box').map(([set]) => s.sets[set][3]).sort((a, b) => b - a), rule = s.houses.filter(([set]) => s.sets[set][2] === 0).length;
+  check(scoreOf('Eslövs kyrka') > scoreOf('Lagerhuset') && scoreOf('Lagerhuset') > scoreOf('Sjöhusgården') && phones[0] > phones[1] && phones[1] === 0 && s.squares.M14[0] > s.town[0] && rule > 6000, `it tells the well known from the guessed: the church ${scoreOf('Eslövs kyrka')}, Sjöhusgården ${scoreOf('Sjöhusgården')}, the phone boxes ${phones.join(', ')}, square M14 ${s.squares.M14[0]}, the whole town ${s.town[0]}`);
+}
 const far = plan.houses.filter((h) => ring(h[0]).some(([x, z]) => Math.abs(x) > 4000 || Math.abs(z) > 4000)).length;
 check(far === 0 && plan.houses.length > 4000 && plan.roads.length > 1500 && plan.names.length > 200, `the map draws ${plan.houses.length} houses, ${plan.roads.length} roads and ${plan.names.length} street names`);
 

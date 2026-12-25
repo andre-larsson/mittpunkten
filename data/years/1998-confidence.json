@@ -1,0 +1,66 @@
+{
+ "about": "The Confidence Score: how good the evidence is for what the game shows of 1998. tools/confidence.mjs works most of it out from the other files. Here is what it cannot know: places that were looked into one by one, and what each kind of thing on the street rests on. What stands here wins over the rule. Each answer is a level and why. When somebody who knows confirms a thing, raise its level here and write who says so. It scores the evidence, and is not the chance that a thing is right.",
+ "levels": ["Made up", "Weak", "Fair", "Well supported"],
+ "questions": [
+  { "key": "there", "name": "Was it there?", "weight": 40 },
+  { "key": "size", "name": "Size and place", "weight": 30 },
+  { "key": "look", "name": "Looks", "weight": 30 }
+ ],
+ "buildings": {
+  "w246974851": { "name": "Eslövs station", "there": [3, "Built in 1914, a listed building, and seen in the aerial photo of 1998."], "size": [3, "Laser scans of 2018 and 2025, checked against the photos of 1973, 1998 and 2004."], "look": [2, "Photos of 2007 and 2009. The signs and the lamps are guesses."] },
+  "w192795719": { "name": "Eslövs kyrka", "there": [3, "The town's church, and seen in the aerial photo of 1998."], "size": [3, "Laser scans of 2018 and 2025. Windows and buttresses are read off photos, good to about half a metre."], "look": [3, "The diocese's report of 2016. It also says that the roof was copper in 1998."] },
+  "r3568091": { "name": "Medborgarhuset", "there": [3, "By Hans Asplund, 1957, and seen in the aerial photo of 1998."], "size": [3, "Laser scans of 2018 and 2025."], "look": [2, "Later photos and the plan of 1984. The windows to the west and the south are guesses."] },
+  "w268302956": { "name": "Gamla vattentornet", "there": [3, "From 1905, and seen in the aerial photo of 1998."], "size": [3, "Laser scans of 2018 and 2025."], "look": [2, "The plan of 1984 says grey concrete and a green roof. The windows are read off a photo of one side."] },
+  "w45703960": { "name": "Nya vattentornet", "there": [3, "In service since 1968, and seen in the aerial photo of 1998."], "size": [2, "Laser scans of 2018 and 2025. The shaft is measured between trees and less sure."], "look": [2, "The owner of this project confirms the white. The door is a guess."] },
+  "w268059366": { "name": "The silo by the railway", "there": [3, "In the photos of 1973 and 1998."], "size": [3, "Laser scans of 2018 and 2025."], "look": [2, "A later photo. Small windows and doors are guesses."] },
+  "added-1012": { "name": "The lost silo", "there": [3, "In the photos of 1973, 1998 and 2004. It is gone today."], "size": [2, "The base is read off the photo of 2004, good to about 2 m. The height comes from its shadow."], "look": [1, "White walls and round cells show from above. Windows and doors are guesses."] },
+  "w268253318": { "name": "Lagerhuset", "there": [3, "Built in 1918, and judged by a person to be there in the photo of 1998."], "size": [3, "Laser scans of 2018 and 2025."], "look": [1, "Two old photos. The faded red of 1998 is a guess."] },
+  "spirits-*": { "name": "Spritfabriken", "there": [3, "From 1904, and in the photos of 1973, 1998 and 2004."], "size": [2, "The laser scan of 2018. A roof that had fallen in by then is whole here."], "look": [2, "Later photos of the brick, the windows and the chimney."] },
+  "w265560596": { "name": "The hotel at Stora torg", "there": [3, "Opened in 1987, and seen in the aerial photo of 1998."], "size": [3, "Laser scans of 2018 and 2025. The great stairs are read off photos, good to about half a metre."], "look": [2, "Photos of 2012 to 2020. That it looked the same in 1998 is a guess."] },
+  "w265560597": { "name": "Bian, the cinema", "there": [3, "In the photo of 1998, and the only cinema of the town."], "size": [3, "Laser scans of 2018 and 2025."], "look": [2, "A photo of 2009. That it looked the same in 1998 is a guess."] },
+  "w265560600": { "look": [1, "Newer than the plan of 1984. Red brick and a brown roof, with windows by rule."] },
+  "w266130537": { "name": "Rådhuset", "there": [3, "In the plan of 1984 and in the photo of 1998."], "size": [3, "Laser scans of 2018 and 2025."], "look": [2, "A later photo of the front. The back and the short sides are guesses."] },
+  "cinema-1910": { "name": "The old cinema", "there": [3, "From 1910 and shut in 1974. The hall shows in the photo of 1998."], "size": [2, "The front is measured by laser. The hall is read off the photo of 1998."], "look": [1, "The front is known from a photo taken after 2000. That it was yellow in 1998 is a guess."] },
+  "w268079028": { "name": "Österkyrkan", "there": [3, "Built in 1896, says the plan of 1984."], "size": [3, "Laser scans of 2018 and 2025."], "look": [2, "A later photo of the front. The back and the short sides are guesses."] },
+  "w266130567": { "name": "EFS-kyrkan", "there": [3, "Built in 1902, says the plan of 1984."], "size": [3, "Laser scans of 2018 and 2025."], "look": [2, "Three later photos. The south side is a guess."] },
+  "lakefarm-1938": { "name": "Sjöhusgården", "there": [3, "It stood here from 1938 until it burned down in 2002."], "size": [1, "The outline is read off the photos of 1957, 1973 and 1998, good to about 1 m. The heights are guesses."], "look": [1, "Postcards from before the fire of 1990. That it looked the same after it is a guess."] },
+  "school-main": { "name": "Folkhögskolan", "there": [3, "In the photo of 1998."], "size": [3, "The laser scan of 2018, less the parts that the photo of 1998 does not show."], "look": [2, "Two later photos. The windows in the gables are a guess."] },
+  "school-west": { "name": "Folkhögskolan", "there": [3, "In the photo of 1998."], "size": [3, "The laser scan of 2018."], "look": [1, "Red brick as in photos of the main house, with windows by rule."] },
+  "w266156198": { "name": "Folkhögskolan", "look": [2, "Red brick and orange tiles in a later photo."] },
+  "added-1145": { "size": [2, "Its outline is drawn from the photo of 1998 and its heights are from the laser scan of 2018."], "look": [2, "Red brick, in a later photo of the old cinema beside it."] }
+ },
+ "yards": {
+  "w266999923": { "there": [2, "The graves of this part show in the photo of 1998."], "size": [2, "Rows, hedges and paths are read off the photo of 1998, good to about 2 m."], "look": [0, "Single stones do not show, so their size, colour and spacing are made up."] },
+  "w192561328": { "there": [2, "The graves of this part show in the photo of 1998."], "size": [2, "Rows, hedges and paths are read off the photo of 1998, good to about 2 m."], "look": [0, "Single stones do not show, so their size, colour and spacing are made up."] },
+  "w192561232": { "there": [2, "The parish says that stones stand freely in the grass inside a wall."], "size": [0, "Trees hide the ground in the photo of 1998, so the rows are made up."], "look": [0, "The stones are made up."] }
+ },
+ "spots": [
+  { "name": "Stenberget", "at": [-476.2, 64.1], "r": 24, "there": [3, "Built in 1887 of field stones."], "size": [3, "Laser scans of 2018 and 2025."], "look": [2, "A later photo."] },
+  { "name": "Snäckfågel", "at": [-85.3, -139.4], "there": [3, "By Eric Grate, on Stora torg from 1966."], "size": [1, "Something stands on this spot in three aerial photos. That it is the sculpture is a guess."], "look": [1, "Follows a photo of 2006 loosely."] },
+  { "name": "Leda och svanen", "at": [-132.5, 90.9], "there": [3, "At Trekanten from 1951, and its pool shows in the photo of 1998."], "size": [2, "The pool is read off the photo of 1998, good to about 2 m."], "look": [1, "Follows a photo loosely."] },
+  { "name": "Vattenlek", "at": [-191.3, -564.8], "there": [2, "By Thure Thörn, on Föreningstorget from 1972."], "size": [2, "A pale round spot in the photos of 1998 and 2004."], "look": [0, "No picture was found, so this is a stand-in."] },
+  { "name": "Äventyret", "at": [-234.5, -137.4], "there": [2, "By Ivar Johnsson, on Albert Sahlins plats from 1945."], "size": [0, "The spot is a guess."], "look": [0, "No picture was found, so this is a stand-in."] },
+  { "name": "Granitblomma", "at": [-373.5, 457.2], "there": [2, "By Christian Berg, on Gröna torg from 1982."], "size": [1, "Something slim throws a shadow here in 1998 and 2004. That it is this sculpture is a guess."], "look": [0, "No picture was found, so this is a stand-in."] },
+  { "name": "The 50 m pool of Karlsrobadet", "at": [-830.6, -553.7], "r": 14, "there": [3, "In the photo of 1998."], "size": [3, "Measured in the photos of 1998 and 2004, good to about half a metre."], "look": [1, "The lanes are counted in the photo of 2004. Ladders and starting blocks are guesses."] },
+  { "name": "The 25 m pool of Karlsrobadet", "at": [-798, -574.5], "r": 9, "there": [3, "In the photo of 1998."], "size": [3, "Measured in the photos of 1998 and 2004, good to about half a metre."], "look": [1, "Ladders and edges are guesses."] },
+  { "name": "The paddling pool of Karlsrobadet", "at": [-825.9, -644.3], "r": 6, "there": [3, "In the photo of 1998."], "size": [3, "Measured in the photos of 1998 and 2004, good to about half a metre."], "look": [1, "The edges are guesses."] }
+ ],
+ "things": {
+  "petrol pump": { "there": [2, "The roof of the petrol station shows in the photo of 1998."], "size": [1, "Set out by rule under that roof."], "look": [0, "Made up."] },
+  "price sign": { "there": [1, "A petrol station had one, but nothing shows it."], "size": [0, "Set out by rule."], "look": [0, "Made up."] },
+  "letter box": { "there": [1, "A letter box stands here on the map of today. No source tells of 1998."], "size": [1, "The spot is that of today."], "look": [2, "Yellow, as in the whole country (Postmuseum). The shape is simplified."] },
+  "phone box": { "there": [0, "There were phone boxes in 1998, but nothing says that one stood here."], "size": [0, "The spot is a guess."], "look": [0, "Made up."] },
+  "bus shelter": { "there": [1, "The stop is on the map of today. A shelter is put at some of them by rule."], "size": [1, "At the stop of today."], "look": [0, "Made up."] },
+  "sign: BUSS": { "there": [1, "The stop is on the map of today."], "size": [1, "At the stop of today."], "look": [0, "Made up."] },
+  "sign: P": { "there": [1, "The car park is on the map. That it had a sign is a guess."], "size": [0, "Set out by rule."], "look": [0, "Made up."] },
+  "sign: *": { "there": [1, "What the house is used for comes from maps of 2013 or later, or from the building register."], "size": [1, "On the house, over the door or the window."], "look": [0, "The word and the look are made up."] },
+  "goal": { "there": [1, "The pitch is on the map of today."], "size": [1, "At the ends of the pitch."], "look": [0, "Made up."] },
+  "tennis net": { "there": [1, "The court is on the map of today."], "size": [1, "In the middle of the court."], "look": [0, "Made up."] },
+  "*": { "there": [0, "Set out by rule. No source says that it stood here."], "size": [0, "The spot is made up."], "look": [0, "Made up."] }
+ },
+ "near": [
+  { "kind": "phone box", "at": [-34, -6.1], "there": [2, "A public phone stands here in a photo of March 2009."], "size": [2, "To the right of the entrance, as in that photo."], "look": [0, "In 2009 it was an open stand with blue posts. The glass box is a guess."] },
+  { "kind": "letter box", "at": [-48.4, 0.2], "there": [0, "A guess: no source says that one stood at the station."], "size": [0, "The spot is a guess."] },
+  { "kind": "letter box", "at": [-114.3, -147.5], "there": [0, "A guess: no source says that one stood at Stora torg."], "size": [0, "The spot is a guess."] }
+ ]
+}

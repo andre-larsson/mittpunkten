@@ -17,6 +17,7 @@ import { buildChurch, buildCinema, buildCivicHall, buildOldTower } from './portr
 import { buildLagerhus, buildNewTower, buildSilo, buildYard } from './towers.mjs';
 import { buildSculpture } from './sculptures.mjs';
 import { gaps, layGraves } from './graves.mjs';
+import { scoreTown } from './confidence.mjs';
 import { buildEastChapel, buildLakeFarm, buildOldCinema, buildPool, buildSchoolGables, buildTownHall, buildWestChapel } from './houses.mjs';
 import { buildThings } from './things.mjs';
 import { placeLamps, LOW, BARE } from './lamps.mjs';
@@ -70,7 +71,7 @@ const thingFile = `data/years/${YEAR}-things.json`, THINGS = layer && existsSync
 // Where there are shops today, from tools/shops.py: the only evidence for where shop windows belong.
 const shopFile = `data/years/${YEAR}-shops.json`, SHOPS = layer && existsSync(shopFile) ? JSON.parse(readFileSync(shopFile)).shops : [];
 // The cemeteries, quarter by quarter.
-const graveFile = `data/years/${YEAR}-graves.json`, YARDS = layer && existsSync(graveFile) ? JSON.parse(readFileSync(graveFile)).yards.map(layGraves) : [];
+const graveFile = `data/years/${YEAR}-graves.json`, GRAVES = layer && existsSync(graveFile) ? JSON.parse(readFileSync(graveFile)).yards : [], YARDS = GRAVES.map(layGraves);
 const plantFile = `data/years/${YEAR}-trees.json`, plants = layer && existsSync(plantFile) ? JSON.parse(readFileSync(plantFile)) : { trees: [], bushes: [] };
 // Things that stood then with another outline or another course than today.
 const shapes = new Map(Object.entries(layer?.shapes ?? {}).filter(([id]) => !gone.has(id)));
@@ -449,10 +450,10 @@ function addBuilding(e, poly) {
     if (then.outer) addBuilding({ id: e.id, tags: e.tags, seen: key(e) }, { outer: G.cleanRing(then.outer), holes: poly.holes.filter((h) => h.every((p) => G.pointInRing(p, then.outer))) });
     return;
   }
-  if (e.type && STATION?.replaces.includes(key(e))) { const c = G.centroid(outer); outlines.push({ c, ring: outer, reach: Math.max(...outer.map((p) => G.dist(p, c))) }); plan.houses.push([outer]); return; }
+  if (e.type && STATION?.replaces.includes(key(e))) { const c = G.centroid(outer); outlines.push({ c, ring: outer, reach: Math.max(...outer.map((p) => G.dist(p, c))) }); plan.houses.push({ id: key(e), kind: e.tags.building, rings: [outer] }); return; }
   const byHand = e.type && STATION?.station === key(e);
   if (byHand) { outer = G.signedArea(station98.outline) < 0 ? station98.outline.slice().reverse() : station98.outline; area = G.signedArea(outer); }
-  plan.houses.push([outer, ...holes]);
+  plan.houses.push({ id: e.seen ?? (e.type ? key(e) : `${e.id}`), kind: e.tags.building, rings: [outer, ...holes] });
   const c = G.centroid(outer), t = tileAt(c), s = S.buildingStyle(e.tags, e.id, area, outer.length, roofs[e.seen ?? (e.type ? key(e) : '')]), H = s.wall, scan = measured[e.seen ?? (e.type ? key(e) : '')], laser = byHand ? { parts: [...station98.house, scan.parts[1]] } : scan, known = uses[e.seen ?? (e.type ? key(e) : '')] ?? (area > 120 && schoolYards.some((r) => G.pointInRing(c, r)) ? ['school', 0] : undefined);
   const known98 = byHand ? poly.outer : outer; outlines.push({ c, ring: known98, reach: Math.max(...known98.map((p) => G.dist(p, c))) });
   const edges = (ring) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]]);
@@ -599,7 +600,7 @@ for (const e of raw.elements) {
     if (!there) continue;
     if (shapes.has(key(e))) count.reshaped++;
     for (const piece of shapes.has(key(e)) ? [shapes.get(key(e)).line] : stretches(key(e), line)) {
-      if (!crossings.hidden.includes(key(e))) { for (const s of strips) addStrip(piece, s); plan.roads.push([strips.at(-1).width, tags.highway, piece]); }
+      if (!crossings.hidden.includes(key(e))) { for (const s of strips) addStrip(piece, s); plan.roads.push([strips.at(-1).width, tags.highway, piece, key(e)]); }
       if (!tags.tunnel) { addStreet(tags.highway, piece); if (!tags.bridge) litRoads.push({ kind: tags.highway, lit: tags.lit, name: tags.name, width: strips.at(-1).width, line: piece }); }
       if (!tags.tunnel) for (const p of piece) roadPoints.push(p);
       if (tags.name) nameStreet(piece, tags.name);
@@ -624,7 +625,7 @@ const shedFile = `data/years/${YEAR}-outbuildings.json`;
 for (const b of layer && existsSync(shedFile) ? JSON.parse(readFileSync(shedFile)).buildings : []) addBuilding({ type: 'b', id: b.id.slice(1), tags: { building: b.area >= 14 ? 'garage' : 'shed' } }, { outer: G.cleanRing(b.outer), holes: [] });
 
 for (const r of layer?.roads ?? []) {                         // roads of that year that are not in the map of today
-  for (const piece of stretches(r.id, r.line)) { addStreet(r.kind, piece); if (r.name) nameStreet(piece, r.name); const strips = S.roadStyle({ highway: r.kind }) ?? []; for (const s of strips) addStrip(piece, s); if (strips.length) { plan.roads.push([strips.at(-1).width, r.kind, piece]); litRoads.push({ kind: r.kind, name: r.name, width: strips.at(-1).width, line: piece }); } }
+  for (const piece of stretches(r.id, r.line)) { addStreet(r.kind, piece); if (r.name) nameStreet(piece, r.name); const strips = S.roadStyle({ highway: r.kind }) ?? []; for (const s of strips) addStrip(piece, s); if (strips.length) { plan.roads.push([strips.at(-1).width, r.kind, piece, r.id]); litRoads.push({ kind: r.kind, name: r.name, width: strips.at(-1).width, line: piece }); } }
   roadPoints.push(...r.line); count.roadsBack++;
 }
 for (const b of layer?.added ?? []) {
@@ -765,7 +766,7 @@ function offRoad(p) {
 }
 // The cemeteries: broad paths, gravel, hedges and walls with an opening for every path, and trees.
 for (const { width, line } of YARDS.flatMap((y) => y.paths)) {
-  addStrip(line, { width, colour: [132, 126, 110], order: 3.4 }); plan.roads.push([width, 'footway', line]);
+  addStrip(line, { width, colour: [132, 126, 110], order: 3.4 }); plan.roads.push([width, 'footway', line, 'graves']);
   const p = G.subdivide(line, 10); for (let i = 0; i < p.length - 1; i++) { const m = cellOf(...G.mid(p[i], p[i + 1])); if (!roadCells.has(m)) roadCells.set(m, []); roadCells.get(m).push([p[i], p[i + 1], width / 2 + 0.5]); }
 }
 for (const y of YARDS) {
@@ -923,9 +924,15 @@ save('public/map/eslov.bin', pack);
 const steps = (line) => { let x = 0, z = 0; return line.flatMap((p) => { const a = Math.round(p[0] * 10), b = Math.round(p[1] * 10), d = [a - x, b - z]; x = a; z = b; return d; }); };
 const streetNames = new Map(); for (const t of tiles.values()) for (const [a, b, n] of t.streets) { const name = t.names[n]; if (!streetNames.has(name)) streetNames.set(name, []); streetNames.get(name).push([a, b]); }
 plan.areas.sort((a, b) => a.order - b.order || b.size - a.size);
-const planText = JSON.stringify({ year: layer ? YEAR : null, bounds, ground: S.GROUND, areas: plan.areas.map((a) => [a.colour, a.rings.map(steps)]), water: plan.water.map(([w, l]) => [w, steps(l)]), roads: plan.roads.map(([w, k, l]) => [w, k, steps(l)]), rails: plan.rails.map(steps), houses: plan.houses.map((h) => h.map(steps)),
+const planText = JSON.stringify({ year: layer ? YEAR : null, bounds, ground: S.GROUND, areas: plan.areas.map((a) => [a.colour, a.rings.map(steps)]), water: plan.water.map(([w, l]) => [w, steps(l)]), roads: plan.roads.map(([w, k, l]) => [w, k, steps(l)]), rails: plan.rails.map(steps), houses: plan.houses.map((h) => h.rings.map(steps)),
   tunnels: STATION ? [[STATION.tunnel.half * 2, steps([station98.spot(0, 0), station98.spot(STATION.tunnel.end, 0)])]] : [], names: [...streetNames].map(([name, parts]) => [name, parts.map((p) => steps(p))]), marks: shown.marks.map(([word, x, z]) => [word, Math.round(x), Math.round(z)]) });
 save('public/map/plan.json', planText);
+// How good the evidence is for each of them, in the same order as in the plan.
+if (layer) {
+  const { page, work } = scoreTown(YEAR, { houses: plan.houses, roads: plan.roads.map(([width, kind, line, id]) => ({ id: `${id}`, kind, width, line })), things: shown.things, yards: GRAVES, use: (id) => uses[id]?.[0] });
+  save('public/map/confidence.json', JSON.stringify({ ...page, yards: page.yards.map((y) => [y.set, y.name, steps(y.ring)]) })); mkdirSync('data/work', { recursive: true }); save('data/work/confidence.json', JSON.stringify(work));
+  console.log(`  Confidence Score ${page.town[0]} of 100: ${page.questions.map((q, n) => `${q} ${page.town[n + 1]}`).join(', ')}`);
+}
 mkdirSync('data/work', { recursive: true });
 save('data/work/features.json', JSON.stringify({ bounds, ...features }));
 save('data/work/things.json', JSON.stringify({ lamps: (shown.lamps ?? []).map((l) => [...l.at.map((v) => Math.round(v * 100) / 100), l.h, l.kind, l.state]), things: shown.things, roofs: standing.filter((h) => h.canopy).map((h) => ({ id: h.id, at: h.c, under: h.canopy.under + h.canopy.lift })) }));

@@ -4,6 +4,7 @@
 // aerial photo, if tools/map-photos.py has made any.
 
 import { GRID, gridRef } from './grid.js';
+import { Scores } from './score.js';
 
 const INK = { land: '#d8d4c0', casing: '#8f8a78', road: '#f7f4ea', path: '#a08a6a', house: '#8c6c5e', wall: '#5e463c', water: '#8fb0c4', rail: '#33302c', grid: '#3a5f8a', text: '#26221c', halo: '#f7f4ea', me: '#d0342c', goal: '#1c5fb8', line: '#ffd84a' };
 const SMALL = new Set(['footway', 'path', 'cycleway', 'steps', 'track', 'bridleway', 'corridor']);
@@ -13,9 +14,9 @@ const line = (d) => { const out = []; for (let n = 0, x = 0, z = 0; n < d.length
 const trace = (path, pts, close) => { pts.forEach(([x, z], n) => (n ? path.lineTo(x, z) : path.moveTo(x, z))); if (close) path.closePath(); return path; };
 
 export class TownMap {
-  // `el` has the page's elements, `where()` tells where the player is, `go(x, z)` puts them somewhere.
-  constructor(plan, photos, places, el, where, go) {
-    Object.assign(this, { photos, places, el, where, go }); this.bounds = plan.bounds; this.view = { x: 0, z: 0, scale: 1.4 }; this.photo = null; this.lines = true; this.goal = null; this.pictures = new Map(); this.sheet = null;
+  // `el` has the page's elements, `where()` tells where the player is, `go(x, z)` puts them somewhere. `load()` fetches the Confidence Scores.
+  constructor(plan, photos, places, el, where, go, load) {
+    Object.assign(this, { plan, photos, places, el, where, go, load }); this.scores = null; this.bounds = plan.bounds; this.view = { x: 0, z: 0, scale: 1.4 }; this.photo = null; this.lines = true; this.goal = null; this.pictures = new Map(); this.sheet = null;
     const soft = (c) => `rgb(${c.map((v, n) => Math.round(v * 0.5 + [236, 232, 216][n] * 0.5)).join(',')})`;
     this.areas = plan.areas.map(([c, rings]) => ({ fill: soft(c), path: rings.reduce((p, r) => trace(p, line(r), true), new Path2D()) }));
     this.houses = plan.houses.reduce((p, h) => h.reduce((q, r) => trace(q, line(r), true), p), new Path2D());
@@ -36,6 +37,13 @@ export class TownMap {
     add('Drawing', () => !this.photo, () => this.setPhoto(null));
     for (const p of this.photos) add(String(p.year), () => this.photo === p, () => this.setPhoto(p));
     if (this.photos.length) add('Lines on photo', () => this.lines, () => { this.lines = !this.lines; this.sheet = null; });
+    if (this.plan.year) add('Confidence Score', () => !!this.scores?.open, () => this.showScores());
+  }
+  // The scores are fetched the first time somebody asks for them.
+  async showScores() {
+    if (this.scores) { this.scores.toggle(); return; } if (this.fetching) return; this.fetching = true; this.note('Loading the Confidence Score…');
+    try { this.scores = new Scores(await this.load(), this.plan, this.el.score, { line, trace, street: (x, z, reach) => this.street(x, z, reach), changed: () => this.draw() }); this.scores.toggle(); this.note(''); } catch { this.note('The Confidence Score did not load.'); }
+    this.fetching = false; for (const q of this.el.years.children) q.setAttribute('aria-pressed', q.on()); this.draw();
   }
   setPhoto(p) { this.photo = p; this.sheet = null; if (p) this.picture(p); }
   // The picture of a year, loaded the first time it is asked for.
@@ -73,11 +81,13 @@ export class TownMap {
   draw() {
     const c = this.el.sheet, k = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight; if (c.width !== Math.round(W * k) || c.height !== Math.round(H * k)) { c.width = Math.round(W * k); c.height = Math.round(H * k); }
     const g = c.getContext('2d'), v = this.view, at = (x, z) => [(x - v.x) * v.scale + W / 2, (z - v.z) * v.scale + H / 2];
-    this.town(g, c.width, c.height, v.x, v.z, v.scale * k); g.setTransform(k, 0, 0, k, 0, 0);
+    const scores = this.scores?.open ? this.scores : null;
+    this.town(g, c.width, c.height, v.x, v.z, v.scale * k); if (scores) scores.paint(g, c.width, c.height, v.x, v.z, v.scale * k, k, !!this.photo); g.setTransform(k, 0, 0, k, 0, 0);
     const text = (s, x, y, size, colour = INK.text, turn = 0) => { g.save(); g.translate(x, y); g.rotate(turn); g.font = `600 ${size}px system-ui, "DejaVu Sans", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3.5; g.lineJoin = 'round'; g.strokeStyle = INK.halo; g.strokeText(s, 0, 0); g.fillStyle = colour; g.fillText(s, 0, 0); g.restore(); };
     // The grid that places are named after, with its letters at the top and its numbers to the left.
     g.strokeStyle = INK.grid; g.globalAlpha = 0.4; g.lineWidth = 1; g.beginPath(); const [x0, z0] = at(GRID.west, GRID.north), cell = GRID.size * v.scale, x1 = x0 + cell * GRID.cols, z1 = z0 + cell * GRID.rows;
     for (let i = 0; i <= GRID.cols; i++) { const x = Math.round(x0 + i * cell) + 0.5; g.moveTo(x, z0); g.lineTo(x, z1); } for (let i = 0; i <= GRID.rows; i++) { const y = Math.round(z0 + i * cell) + 0.5; g.moveTo(x0, y); g.lineTo(x1, y); } g.stroke(); g.globalAlpha = 1;
+    if (scores && cell > 30) for (const [, west, north, s] of scores.squares()) { const [x, y] = at(west, north).map((v, n) => v + Math.min(cell / 2, n ? 18 : 22)); if (x > 28 && y > 80 && x < W && y < H) text(String(s[scores.ask]), x, y, cell > 60 ? 15 : 12); }
     // Street names along their streets, each at most once every 280 pixels.
     if (v.scale > 0.55 && (!this.photo || this.lines)) {
       const taken = [];
@@ -126,7 +136,7 @@ export class TownMap {
       if (other) { const gap = (q) => Math.hypot(q.clientX - other.clientX, q.clientY - other.clientY) || 1; down.set(e.pointerId, e); this.zoom(gap(e) / gap(was), { clientX: (e.clientX + other.clientX) / 2, clientY: (e.clientY + other.clientY) / 2 }); return; }
       this.view.x -= (e.clientX - was.clientX) / this.view.scale; this.view.z -= (e.clientY - was.clientY) / this.view.scale; down.set(e.pointerId, e); this.draw();
     });
-    const up = (e) => { if (!down.delete(e.pointerId) || e.type !== 'pointerup' || moved > 6 || down.size) return; const [x, z] = this.spot(e); this.el.under.textContent = this.name(x, z); this.choose(x, z); };
+    const up = (e) => { if (!down.delete(e.pointerId) || e.type !== 'pointerup' || moved > 6 || down.size) return; const [x, z] = this.spot(e); this.el.under.textContent = this.name(x, z); if (this.scores?.open) this.scores.pick(x, z, this.view.scale); this.choose(x, z); };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('dblclick', () => this.travel());
     this.el.go.addEventListener('click', () => this.travel()); addEventListener('resize', () => { if (this.open) this.draw(); });
   }

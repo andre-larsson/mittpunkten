@@ -292,6 +292,36 @@ are moving things (`src/gates.js`); B lowers and raises them. Norregatan had dro
 barriers in the railway's handbook of 1959; that Smålandsvägen had any, and what
 both looked like in 1998, is a guess.
 
+## The Confidence Score
+
+A town of the past is partly known and partly guessed. The map of the town (M) has a button
+that shows which is which. Every house, road, part of a cemetery and thing on the street gets
+a score from 0 to 100 from three questions: was it there (40 points), are its size and place
+right (30), does it look right (30). Each answer is one of four levels, and the map says why:
+
+| Level | Points | What it takes |
+|---|---|---|
+| Well supported | 100 | Two sources that agree, a measurement, or a person who has judged it |
+| Fair | 67 | One good source: the aerial photo of 1998, the plan of 1984, a later photo |
+| Weak | 33 | Today's map, or a photo that is not clear |
+| Made up | 0 | Set out or drawn by rule |
+
+A square of the grid and the town as a whole are the mean of what lies in them, by the ground
+it covers. A thing on the street counts as 10 square metres.
+
+The score is about the evidence. It is not the chance that a thing is right: nobody has yet
+gone through a sample and counted how often each level is. The weights and the levels are a
+choice. It also says nothing of what is missing from the game, and trees, bushes, lamps, the
+railway and the ground have no score.
+
+- `tools/confidence.mjs` works it out from the files of the 1998 layer, as a part of the map
+  build, and writes `public/map/confidence.json`. `src/score.js` shows it.
+- `data/years/1998-confidence.json` has what was looked into one by one, with a reason for
+  each answer. It wins over the rule. When somebody who remembers the town confirms a thing,
+  raise its level there and write what they said.
+- `npm run confidence` (after a map build) prints what costs the most points, the weakest
+  squares, and the largest public houses whose looks are made up: what to look into next.
+
 ## The 1998 layer
 
 The build makes the town of 1998 from today's map and `data/years/1998.json`,
