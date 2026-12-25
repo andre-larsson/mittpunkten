@@ -1,5 +1,6 @@
 // Houses that everybody in Eslöv knows, made by hand one by one: the church,
-// Medborgarhuset and the old water tower.
+// Medborgarhuset and the old water tower. The tall ones along the railway are in
+// tools/towers.mjs, the sculptures in tools/sculptures.mjs.
 //
 // data/years/1998-landmarks.json says where they stand, how high they are and how
 // anyone knows. Heights here are metres over the ground at the house. Nothing in
@@ -12,13 +13,13 @@ const BRICK = [152, 90, 72], VERDIGRIS = [126, 156, 140], GOLD = [186, 142, 62],
 const both = [-1, 1], lerp = (a, b, u) => a + (b - a) * u;
 
 // What all of them need: walls round an outline, roofs, and what the rest of the town must know about the house.
-function house(D, { shadeOf, base }) {
+export function house(D, { shadeOf, base }) {
   const S = stage(D.at, D.along, shadeOf, base), { out, sheet, box } = S, middle = (ring) => ring.reduce((v, p) => [v[0] + p[0] / ring.length, v[1] + p[1] / ring.length], [0, 0]);
-  // Walls from one outline to another, or to the same one: corners are [s, o]. They look away from the middle.
-  const round = (name, low, y0, high, y1, colour, c = middle(low)) => low.forEach((p, i) => {
-    const k = (i + 1) % low.length, q = low[k], n = [q[1] - p[1], p[0] - q[0]], way = n[0] * ((p[0] + q[0]) / 2 - c[0]) + n[1] * ((p[1] + q[1]) / 2 - c[1]) < 0 ? -1 : 1;
+  // Walls from one outline to another, or to the same one: corners are [s, o]. They look outwards.
+  const round = (name, low, y0, high, y1, colour) => { const way = G.signedArea(low) < 0 ? -1 : 1; low.forEach((p, i) => {
+    const k = (i + 1) % low.length, q = low[k], n = [q[1] - p[1], p[0] - q[0]];
     sheet(name, [[p[0], y0, p[1]], [q[0], y0, q[1]], [high[k][0], y1, high[k][1]], [high[i][0], y1, high[i][1]]], colour, [n[0] * way, 1e-3, n[1] * way]);
-  });
+  }); };
   const walls = (name, ring, y0, y1, colour) => round(name, ring, y0, ring, y1, colour);
   const point = (name, ring, y, [s, top, o], colour) => { const c = middle(ring); ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; sheet(name, [[p[0], y, p[1]], [q[0], y, q[1]], [s, top, o]], colour, [(p[0] + q[0]) / 2 - c[0], 0.01, (p[1] + q[1]) / 2 - c[1]]); }); };
   const lid = (name, ring, y, colour, holes = [], way = 1) => sheet(name, ring.map(([s, o]) => [s, y, o]), colour, [0, way, 0], holes.map((h) => h.map(([s, o]) => [s, y, o])));

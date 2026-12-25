@@ -14,6 +14,8 @@ import { heightIn } from '../src/ground.js';
 import { buildStation } from './station.mjs';
 import { buildStenberget, buildHotel } from './landmarks.mjs';
 import { buildChurch, buildCivicHall, buildOldTower } from './portraits.mjs';
+import { buildLagerhus, buildNewTower, buildSilo, buildYard } from './towers.mjs';
+import { buildSculpture } from './sculptures.mjs';
 import { buildThings } from './things.mjs';
 import { placeLamps, LOW, BARE } from './lamps.mjs';
 
@@ -57,8 +59,9 @@ const crossFile = `data/years/${YEAR}-crossings.json`, crossings = layer && exis
 const stationFile = `data/years/${YEAR}-station.json`, STATION = layer && existsSync(stationFile) ? JSON.parse(readFileSync(stationFile)) : null;
 // Stenberget and the hotel with its stairs are made by hand too, by tools/landmarks.mjs.
 const markFile = `data/years/${YEAR}-landmarks.json`, LANDMARKS = layer && existsSync(markFile) ? JSON.parse(readFileSync(markFile)) : null;
-// So are the houses that everybody knows, by tools/portraits.mjs: map id -> what it is called in the file, and who makes it.
-const PORTRAITS = new Map(LANDMARKS ? [['church', buildChurch], ['civicHall', buildCivicHall], ['oldTower', buildOldTower]].map(([name, make]) => [LANDMARKS[name].building, [LANDMARKS[name], make]]) : []);
+// So are the houses that everybody knows, by tools/portraits.mjs and tools/towers.mjs: map id -> what it is called in the file, and who makes it.
+const PORTRAITS = new Map(LANDMARKS ? [['church', buildChurch], ['civicHall', buildCivicHall], ['oldTower', buildOldTower], ['newTower', buildNewTower], ['silo', buildSilo], ['lostSilo', buildSilo], ['lagerhus', buildLagerhus]].map(([name, make]) => [LANDMARKS[name].building, [LANDMARKS[name], make]]) : []);
+const SPIRITS = LANDMARKS?.spirits; for (const id of SPIRITS?.replaces ?? []) gone.add(id);
 // What shows the use of places: pumps, signs, swings. Set out by tools/things.mjs.
 const thingFile = `data/years/${YEAR}-things.json`, THINGS = layer && existsSync(thingFile) ? JSON.parse(readFileSync(thingFile)) : null;
 // Where there are shops today, from tools/shops.py: the only evidence for where shop windows belong.
@@ -599,11 +602,23 @@ for (const r of layer?.roads ?? []) {                         // roads of that y
   roadPoints.push(...r.line); count.roadsBack++;
 }
 for (const b of layer?.added ?? []) {
+  if (gone.has(`added-${b.id}`)) continue;
   addBuilding({ id: 9e11 + Number(b.id), tags: { building: b.kind || 'yes' }, seen: `added-${b.id}` }, { outer: G.cleanRing(b.outer), holes: [] });
   count.added++;
 }
+// The spirits factory has its houses from the data of the landmarks. They are built like all others, from what is said about them there.
+for (const [n, h] of (SPIRITS?.houses ?? []).entries()) {
+  const [ux, uz] = SPIRITS.along, spot = (s, o) => [SPIRITS.at[0] + ux * s - uz * o, SPIRITS.at[1] + uz * s + ux * o], [a, b] = h.from, [c, d] = h.out, seen = `spirits-${n}`, long = b - a > d - c ? 's' : 'o';
+  measured[seen] = { parts: [{ wall: h.wall, rise: h.rise, ...(h.ridge === 'up' ? { roof: 'shed', up: [-uz, ux] } : { roof: h.ridge === long ? 'gable' : 'across' }) }] }; uses[seen] = ['industry', 1];
+  PLAN84[seen] = [{ built: 1904, wall: ['brick', h.brick], roof: 'tile', window: 'arch', bays: 3.1, storeys: Math.round(h.wall / 3.8) }];
+  addBuilding({ id: 91e10 + n, tags: { building: 'industrial' }, seen }, { outer: [spot(a, c), spot(b, c), spot(b, d), spot(a, d)], holes: [] }); count.added++;
+}
 families(standing);
 for (const f of raise) f();
+// Its yard, and the sculptures: made by hand, and no houses.
+for (const [D, make] of LANDMARKS ? [[SPIRITS, buildYard], ...LANDMARKS.sculptures.map((d) => [d, buildSculpture])] : []) {
+  const made = make(D, { shadeOf, base: groundAt(D.ground ?? D.at) }); byHand98.push(made); made.solid.forEach((p, i) => collide(p, made.solid[(i + 1) % made.solid.length]));
+}
 lift = 0;
 for (const made of [station98, ...byHand98]) if (made) placeMade(made);
 

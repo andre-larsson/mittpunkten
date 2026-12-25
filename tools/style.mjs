@@ -83,7 +83,6 @@ const pick = (list, id, salt) => list[Math.floor(hash01(id, salt) * list.length)
 // The few buildings that the town is recognised by. These heights are GUESSES
 // and should be replaced by measured ones.
 const LANDMARKS = {
-  'Nya Vattentornet': { wall: 34, roof: 'flat', wallCol: WALLS.concrete },
   'Eslövs stationshus': { wall: 8, roof: 'hip', pitch: 30, wallCol: WALLS.redBrick, roofCol: ROOFS.tile },
   'Sten Stensson Sten': { roofCol: ROOFS.copper },
 };
@@ -173,12 +172,11 @@ export function facade(tags, id, area, H, known, family, told) {
 }
 
 // The landmarks. The station is red brick on granite with arched windows: so the county describes it. The rest here is a
-// GUESS and should be checked against pictures of our own. The church and others are made by hand, by tools/portraits.mjs.
+// GUESS and should be checked against pictures of our own. The church and others are made by hand, by tools/portraits.mjs and tools/towers.mjs.
 const WALLS_OF = {
   'Eslövs stationshus': { use: 'station', stuff: 'brick', colour: 'redBrick' },
   'Eslövs Stadshus': { use: 'public', stuff: 'brick', colour: 'redBrick', upper: 'ribbon', ground: 'ribbon', shop: false },
   'Sten Stensson Sten': { use: 'public', stuff: 'concrete', colour: 'concrete', upper: 'ribbon', ground: 'ribbon', storey: 3.8, balcony: false },      // the older part, for the white one see landmarks.mjs
-  'Nya Vattentornet': { stuff: 'concrete', colour: 'concrete', upper: 'none', ground: 'none', door: 'none', balcony: false },
 };
 
 // How one wall is divided. `role` is 'street' (faces a street), 'front' (the wall with the door), 'back', 'side' or 'blind'.

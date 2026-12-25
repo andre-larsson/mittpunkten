@@ -195,8 +195,8 @@ walk up both, but not into the hotel.
 
 ### The houses that everybody knows
 
-`tools/portraits.mjs` makes these by hand from the ground up, from the same data file, which also says how
-anyone knows. Their walls, roofs and spires are measured from the laser scans, and their looks come from
+`tools/portraits.mjs` and `tools/towers.mjs` make these by hand from the ground up, from the same data file, which
+also says how anyone knows. Their walls, roofs and spires are measured from the laser scans, and their looks come from
 descriptions and photos that were looked at and not copied.
 
 - **Eslövs kyrka** (K16) with its 60 m spire, four corner points, the turret on the ridge and the dials. The roof is
@@ -205,8 +205,22 @@ descriptions and photos that were looked at and not copied.
   oval yard, and the white block with four storeys of offices.
 - **Gamla vattentornet** (O16): six concrete pillars that spread towards the ground, thin walls between them, and a
   round tank on top. It is grey here, as in the plan of 1984; it was done up after 1999.
+- **Nya vattentornet** (J18): a white drum, 20 m wide, on a narrower shaft in the wood.
+- **The silo at the railway** (N12): bare concrete, five round cells to the west and a tower of 33 m.
+- **The white silo** (O11) is gone today, so nothing of it is measured by laser. Its base is read off the photo of 2004,
+  good to about 2 m, and its height from its shadow, about 29 m.
+- **Lagerhuset** (N18), the timber grain store of 1918, as it was before it was made into flats in 2007: no balconies,
+  small square windows. That the walls are a faded red in 1998 is a guess.
+- **Spritfabriken** (N17): twelve houses of red and yellow brick, with the chimney, the wall and the gate. The houses are
+  built like all others, from outlines and heights in the data file, because the map of today lacks some of them. The
+  scan of 2018 has them; the one of 2025 shows new houses there.
 
 The sizes of windows, doors and buttresses are read off photos, good to about half a metre. One cannot go inside.
+
+`tools/sculptures.mjs` makes five sculptures and fountains that stood on the squares: Snäckfågel, Leda och svanen,
+Vattenlek, Äventyret and Granitblomma. The first two follow a photo loosely. The other three are stand-ins, because
+only their names, makers and squares are known. Their spots are read off the aerial photos, and those of Snäckfågel
+and Äventyret are guesses.
 
 ### What places are for
 

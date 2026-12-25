@@ -119,7 +119,8 @@ if (pack.year) {
 // The houses that are made by hand: as high as they were measured, closed all round, and nothing grows in them.
 if (pack.year) {
   const L = JSON.parse(readFileSync(`data/years/${pack.year}-landmarks.json`)), T = pack.tileSize;
-  const tall = { church: ['the church', 30, L.church.top], civicHall: ['Medborgarhuset', 32, L.civicHall.block.wall[0] + 0.55], oldTower: ['the old water tower', 6, L.oldTower.roof.top + 0.5] };
+  const tall = { church: ['the church', 30, L.church.top], civicHall: ['Medborgarhuset', 32, L.civicHall.block.wall[0] + 0.55], oldTower: ['the old water tower', 6, L.oldTower.roof.top + 0.5],
+    newTower: ['the new water tower', 13, L.newTower.roof.top + 0.25], silo: ['the silo at the railway', 26, L.silo.tower.hut[4]], lostSilo: ['the white silo', 42, L.lostSilo.tower.wall + 0.45], lagerhus: ['Lagerhuset', 27, L.lagerhus.head.top] };
   for (const [key, [name, reach, high]] of Object.entries(tall)) {
     const [x, z] = L[key].at; let top = -Infinity, grown = 0, faces = 0;
     for (let i = Math.floor((x - reach) / T); i <= Math.floor((x + reach) / T); i++) for (let k = Math.floor((z - reach) / T); k <= Math.floor((z + reach) / T); k++) {
@@ -128,6 +129,14 @@ if (pack.year) {
     }
     world.update(x, z, 300); const held = [...Array(16)].map((_, n) => { const a = n * Math.PI / 8; return walk([[x + Math.sin(a) * (reach + 12), z + Math.cos(a) * (reach + 12)], [x, z]], null, Math.ceil((reach + 14) * 13)).stuck; }), over = top - high, ground = world.ground(x, z);
     check(Math.abs(over - ground) < 1.2 && !grown && held.every(Boolean), `${name}: ${Math.round(faces)} faces, ${(top - ground).toFixed(1)} m high, ${held.filter(Boolean).length} of 16 walks end outside${grown ? `, ${grown} trees or bushes in it` : ''}`);
+  }
+  // The wall and the gate of the spirits factory hold, and one can walk round every sculpture but not through it.
+  const F = L.spirits, W = (s, o) => [F.at[0] + F.along[0] * s - F.along[1] * o, F.at[1] + F.along[1] * s + F.along[0] * o]; world.update(...W(74, 16), 200);
+  const shut = [57, 62, 68, 73, 75.9, 79, 85, 91].map((s) => walk([W(s, F.street + 4), W(s, F.street - 11)], null, 260).stuck), yard = walk([W(97, 3), W(80, 3), W(76, 6)], null, 500);
+  check(shut.every(Boolean) && !yard.stuck, `the spirits factory: ${shut.filter(Boolean).length} of ${shut.length} walks from the street end at the wall, and the yard ${yard.stuck ? 'can NOT be reached' : 'is open'} from the south`);
+  for (const { name, at: [x, z] } of L.sculptures) {
+    world.update(x, z, 60); const on = (r, n) => [x + Math.cos(n * Math.PI / 6) * r, z + Math.sin(n * Math.PI / 6) * r], ring = walk([...Array(13)].map((_, n) => on(4.2, n)), null, 700), through = [0, 3, 6, 9].map((n) => walk([on(4.2, n), [x, z]], null, 120).stuck);
+    check(!ring.stuck && through.every(Boolean), `${name}: ${ring.stuck ? `NO way round it, stuck at ${ring.stuck.map((v) => v.toFixed(1))}` : 'one can walk round it'}, and ${through.filter(Boolean).length} of 4 walks end at it`);
   }
 }
 

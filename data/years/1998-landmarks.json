@@ -1,5 +1,5 @@
 {
- "about": "Places that are made by hand. Stenberget, and the hotel at Stora torg with the great stairs in front of it, by tools/landmarks.mjs: their heights are metres over the zero of the map, which is about the height of the rails (66.0 m over the sea). The church, Medborgarhuset and the old water tower, by tools/portraits.mjs: their heights are metres over the ground at the house.",
+ "about": "Places that are made by hand. Stenberget, and the hotel at Stora torg with the great stairs in front of it, by tools/landmarks.mjs: their heights are metres over the zero of the map, which is about the height of the rails (66.0 m over the sea). The church, Medborgarhuset and the old water tower, by tools/portraits.mjs, the silos, Lagerhuset, the new water tower and the spirits factory, by tools/towers.mjs, and the sculptures, by tools/sculptures.mjs: their heights are metres over the ground at the house.",
  "sources": {
   "stenberget": "Laser scans of 2018 and 2025 and the 1 m ground heights © Lantmäteriet, CC BY 4.0: the course and the height of the path, the edge of the lawn, the steps. Looks: Wikimedia Commons, 'Stenberget-2.jpg' (public domain). Built in 1887 of field stones.",
   "hotel": "Laser scans of 2018 and 2025 for the walls, the gable and the roofs. Looks: Wikimedia Commons, '20200517 Hotell vid Stora Torg i Eslov 002' (News Øresund, CC BY 2.0). Opened in 1987.",
@@ -7,6 +7,12 @@
   "church": "Laser scans of 2018 and 2025 for the outline, the eaves, the ridges, the spire (60.4 m to the top of the cross), its four corner points and the turret. Looks: 'Eslövs kyrka, Kulturhistorisk karaktäristik och bedömning' (Lunds stift, 2016), text and photos, looked at and not copied. The roof was copper from 1956 until 2012, when it got slate again: so it is green here and dark today. The dials have been lit from behind since the 1950s. Width and height of windows, buttresses and the side turrets are read off the photos, good to about half a metre.",
   "civicHall": "Laser scans of 2018 and 2025 for the hall, which is both lower and narrower to the south, the low part, the oval yard and the office block. Looks: Wikimedia Commons, 'Medborgarhuset i Eslöv-1.jpg' (public domain) and 'Eslövs kulturhus från luften.jpg' (CC BY-SA 4.0), and the county's and the municipality's pages. By Hans Asplund, 1957. The plan of 1984 calls the plaster and the metal grey; the outside was restored in 2006 and 2007. The windows of the block to the west and the south, the doors to the east and where the light bands on the roof run are guesses.",
   "oldTower": "Laser scans of 2018 and 2025 for the six pillars, the walls between them, the tank and the roof. 38 m high, reinforced concrete, 1905 (historia.eslov.se). The plan of 1984 says grey concrete and a green metal roof. The outside was done up after 1999, when it was sold for one krona, so in 1998 it was grey and worn. The windows are read off a photo of one side, and repeated on every other side.",
+  "newTower": "Laser scans of 2018 and 2025 for the drum (20 m wide), the bowl of the roof and the hut on it. The shaft is measured between trees and less sure. In service in 1968. That the drum is white and the edge of the roof dark is seen on a photo from far away, 'Vy över Eslöv.JPG' (Wikimedia Commons, 2010); nobody says what it was in 1998. The door is a guess.",
+  "silo": "Laser scans of 2018 and 2025. Looks: Wikimedia Commons, 'Silo i Eslöv-2.jpg' (public domain): bare concrete, five round cells to the west. Not there in the aerial photo of 1957, there in 1973. The masts on the roof are left out, because nobody knows how old they are. Small windows and doors are guesses.",
+  "lostSilo": "Gone today, so there is no laser scan. It stands in the aerial photos of 1973, 1998 and 2004. The base is read off the photo of 2004, good to about 2 m. The height comes from its shadow, measured against the shadow of the other silo: 26 to 27 m, and 29 to 30 m for the south end. White walls, seven or eight round cells to the west and a dark roof show in the photo. Probably the silo that the county's report of 2013 on silos in Skåne tells of: from the late 1950s, with a tower of 29 m, and torn down not long before the report. Windows, doors and the use of the low house beside it are guesses.",
+  "lagerhus": "Laser scans of 2018 and 2025 for the outline, the wide roof, the long attic and the tower with the lift. Built of timber in 1918, by Carl Forssell and Gunnar Asplund. It was made into flats in 2007 and 2008, so balconies, big windows and the dark red paint of today are left out. Small square windows and smooth walls after two old photos at historia.eslov.se, looked at and not copied. The colour of the walls in 1998 is a guess: a faded red. The roof is red in the aerial photo of 2004.",
+  "spirits": "The spirits factory of 1904, called Tegelslottet. Laser scan of 2018, in a frame along the street, for walls, ridges and outlines, because the map of today lacks some of the houses: the scan and the aerial photos of 1973, 1998 and 2004 have them. The scan of 2025 shows new houses there. The roof of the east wing had fallen in by 2018 and is whole here. Red and yellow brick, arched windows, the chimney and the wall with its gate after photos at historia.eslov.se and in a student report from Chalmers, looked at and not copied. The height of the chimney and the gate are read off a photo, good to about a metre.",
+  "sculptures": "Names, makers, years and squares: Wikipedia, 'Eslöv'. Their places are read off the aerial photos of 1973, 1998 and 2004 and good to about 2 m. Leda och svanen (Trekanten, 1951): the square pool shows in 1998, and the figure in a photo on Wikimedia Commons. Snäckfågel (Eric Grate, Stora torg, 1966) is seen in a photo of 2006; the spot is where something stands in all three aerial photos, and a guess. It stands somewhere else today. Granitblomma (Christian Berg, Gröna torg, 1982): something slim and about 4.5 m high throws a shadow there in 1998 and 2004; that this is the flower, and what the flower looks like, is a guess. Vattenlek (Thure Thörn, Föreningstorget, 1972): a pale round spot in 1998 and 2004. Äventyret (Ivar Johnsson, Albert Sahlins plats, 1945): the strip of green along Malmgatan, the spot is a guess. The looks of these two are stand-ins, not likenesses.",
   "guesses": "The number of steps (three flights of seven, and four more where the ground is lower), the height of the terrace, the planting, the lamps, the walls to the side streets, and that the front of 1998 looked as it did in 2012. The name of the hotel, its figure and its flags are left out."
  },
  "stenberget": {
@@ -60,5 +66,71 @@
   "shaft": { "wall": 3.15, "top": 27.3 },
   "tank": { "half": 4.1, "from": 27.3, "to": 35.1 },
   "roof": { "half": 5.0, "eave": 35.1, "top": 37.4 }
- }
+ },
+ "newTower": {
+  "building": "w45703960",
+  "at": [-789.8, 645.24], "along": [1, 0], "door": 40,
+  "shaft": 7.4,
+  "drum": { "half": 9.8, "from": 25.8, "to": 37.4 },
+  "roof": { "half": 10.0, "rim": 38, "sunk": 37.3, "room": 3.5, "top": 41 }
+ },
+ "silo": {
+  "building": "w268059366", "name": "Silo",
+  "atSays": "s runs to the south and o to the west, towards the railway.",
+  "at": [198.32, -519.2], "along": [-0.2899, 0.957], "colour": [164, 160, 148],
+  "cells": { "from": [-19.2, 4.9], "out": [-2, 8], "count": 5, "bulge": 1.15, "wall": 23.4 },
+  "passage": { "from": [-19.3, 5], "out": [-0.4, 6.4], "wall": 27.8 },
+  "tower": { "from": [4.9, 18], "out": [-4.4, 10.3], "wall": 32.3, "hut": [8.8, 12, -3.3, 0.4, 36] },
+  "sheds": [{ "from": [0.8, 13.2], "out": [-14.9, -4.4], "wall": 5.6, "ridge": 6.9 }, { "from": [-9.9, 17.9], "out": [7.5, 15.5], "wall": 4.2 }],
+  "solid": [[-20.4, -3.2], [0.8, -3.2], [0.8, -14.9], [13.2, -14.9], [13.2, -4.4], [18, -4.4], [18, 15.5], [-9.9, 15.5], [-9.9, 9.2], [-20.4, 9.2]]
+ },
+ "lostSilo": {
+  "building": "added-1012", "name": "Silo",
+  "atSays": "s runs to the south and o to the west.",
+  "at": [324.25, -784.15], "along": [0.1797, 0.9837], "colour": [196, 195, 188],
+  "cells": { "from": [-21.2, 10.25], "out": [-6.4, 6.4], "count": 7, "bulge": 1, "wall": 26.2 },
+  "passage": { "from": [-20.5, 10.3], "out": [-2.2, 2.2], "wall": 27.6 },
+  "tower": { "from": [10.25, 22.25], "out": [-7.4, 7.4], "wall": 29.2 },
+  "sheds": [{ "from": [22.25, 38.7], "out": [-9, 8.5], "wall": 6 }],
+  "solid": [[-22.3, -7.4], [22.25, -7.4], [22.25, -9], [38.7, -9], [38.7, 8.5], [22.25, 8.5], [22.25, 7.4], [-22.3, 7.4]]
+ },
+ "lagerhus": {
+  "building": "w268253318",
+  "atSays": "s runs to the south and o to the west. The tower with the lift is at the north end, and the corner beside it is cut out.",
+  "at": [108.76, 604.91], "along": [0.4059, 0.9139], "colour": [140, 92, 78],
+  "from": [-14.3, 12], "wing": -19.8, "middle": 1.4, "half": 8.9, "eaves": 25.5, "slope": 0.53,
+  "attic": { "half": 3.65, "wall": 31.8, "ridge": 33.3 },
+  "head": { "half": 3.85, "deep": 6.8, "wall": 33.6, "top": 34.9 }
+ },
+ "spirits": {
+  "atSays": "s runs to the south along the street and o to the west, out over it.",
+  "at": [50, 530], "along": [-0.15498, 0.98792], "ground": [22.7, 600.6],
+  "replaces": ["w1434460795", "w1434460796", "w1434460797", "w1434460798", "w1434460799", "w1434460800", "w1434460801", "w1434460802", "w1434460803", "w1434460804", "b1650004312", "b1134918696", "b2200350537", "added-1092", "added-1186", "added-1195"],
+  "housesSays": "Each house: from and to along s and o, the height of the wall, how much the roof rises, which way the ridge runs (s or o), and the brick.",
+  "houses": [
+   { "what": "north store", "from": [-38, -19], "out": [0.2, 15.6], "wall": 6.4, "rise": 2.1, "ridge": "s", "brick": "redBrick" },
+   { "what": "the high store along the street", "from": [-18.5, 9], "out": [3.5, 15.9], "wall": 11.8, "rise": 2, "ridge": "s", "brick": "redBrick" },
+   { "what": "a low strip behind it", "from": [-18.5, 9], "out": [-1.2, 3.5], "wall": 4.3, "rise": 0.9, "ridge": "up", "brick": "redBrick" },
+   { "what": "the long store", "from": [9, 45.5], "out": [-0.7, 15.9], "wall": 5.9, "rise": 2, "ridge": "s", "brick": "redBrick" },
+   { "what": "the cross wing, with its gable to the street", "from": [45.5, 56], "out": [-5.9, 15.9], "wall": 11.4, "rise": 1.7, "ridge": "o", "brick": "yellowBrick" },
+   { "what": "the still house, the highest of them", "from": [56, 68], "out": [-8, 3.5], "wall": 15.6, "rise": 2.6, "ridge": "s", "brick": "redBrick" },
+   { "what": "a house with a red roof in the yard", "from": [68, 74.5], "out": [-7.8, 2.8], "wall": 4.3, "rise": 2.4, "ridge": "s", "brick": "redBrick" },
+   { "what": "the boiler house", "from": [48, 57], "out": [-23.7, -8], "wall": 7.6, "rise": 1.7, "ridge": "o", "brick": "redBrick" },
+   { "what": "a low house behind it", "from": [57, 66], "out": [-23.3, -8], "wall": 4.8, "rise": 0.9, "ridge": "o", "brick": "redBrick" },
+   { "what": "between the wings", "from": [40.5, 48], "out": [-23.7, -5.9], "wall": 9.8, "rise": 1.6, "ridge": "o", "brick": "redBrick" },
+   { "what": "the east wing", "from": [21.4, 40.5], "out": [-17.2, -5.6], "wall": 11.3, "rise": 1.3, "ridge": "s", "brick": "redBrick" },
+   { "what": "the shed at the platform", "from": [-4.5, 21.4], "out": [-12.2, -5.2], "wall": 5.6, "rise": 1.2, "ridge": "s", "brick": "redBrick" }
+  ],
+  "street": 15.9,
+  "walls": [[56, 74.2, 3.4], [77.6, 92, 3.4]], "gate": [74.2, 77.6], "south": [92, 8.5],
+  "leans": [[57, 73.9, 7], [77.9, 91.6, 7]],
+  "chimney": [56, 14.6, 17]
+ },
+ "sculptures": [
+  { "name": "Snäckfågel", "kind": "shellbird", "at": [-85.3, -139.4], "turn": 14 },
+  { "name": "Leda och svanen", "kind": "leda", "at": [-132.5, 90.9], "turn": 8 },
+  { "name": "Vattenlek", "kind": "fountain", "at": [-191.3, -564.8], "turn": 0 },
+  { "name": "Äventyret", "kind": "figure", "at": [-234.5, -137.4], "turn": 10 },
+  { "name": "Granitblomma", "kind": "flower", "at": [-373.5, 457.2], "turn": 0 }
+ ]
 }

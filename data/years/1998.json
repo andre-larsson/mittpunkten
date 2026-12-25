@@ -2950,25 +2950,41 @@
    "kind": "yes",
    "outer": [
     [
-     316,
+     313.0,
+     -804.8
+    ],
+    [
+     327.5,
      -807.4
     ],
     [
-     337.8,
-     -810.6
+     335.5,
+     -763.6
     ],
     [
-     345,
-     -769.6
+     337.1,
+     -763.9
     ],
     [
-     323,
-     -765.8
+     340.1,
+     -747.7
+    ],
+    [
+     322.8,
+     -744.6
+    ],
+    [
+     319.9,
+     -760.7
+    ],
+    [
+     321.0,
+     -760.9
     ]
    ],
-   "what": "tall building, long shadow",
+   "what": "white grain silo, with a low house to the south",
    "today": false,
-   "from": "photo check"
+   "from": "photo check, measured again on the photo of 2004"
   },
   {
    "id": 1013,
