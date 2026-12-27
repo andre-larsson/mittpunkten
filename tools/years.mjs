@@ -3,7 +3,7 @@
 //
 // 1998 is the year that has been looked into, so most is told once, for 1998, and holds for every year:
 //   data/years/1998.json, 1998-*.json   the town of 1998, and what each house looks like
-//   data/years/lives.json               when houses, streets, woods and the like came and went, and the ones that were gone before 1998
+//   data/years/lives.json               when houses, streets, woods and the like came and went, and the ones that are on no map of today
 //   data/years/1998-ages.json           the same for what stands outside the centre, as tools/ages.py found it. lives.json wins over it
 //   data/years/<year>-*.json            what was measured or read for another year. It wins over the file of 1998 with the same name
 //   data/years/index.json               the years one can go to

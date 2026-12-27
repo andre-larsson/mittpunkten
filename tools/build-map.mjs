@@ -605,6 +605,7 @@ for (const e of raw.elements) {
   } else if (tags.railway === 'platform' || tags.public_transport === 'platform') {
     if (there) addStrip(line, { width: 3, colour: [140, 138, 132], order: 7 });
   } else if (S.WATERWAY[tags.waterway] && !tags.tunnel) {
+    if (!there) continue;
     addStrip(line, S.WATERWAY[tags.waterway]); plan.water.push([S.WATERWAY[tags.waterway].width, line]);
   } else if (S.BARRIERS[tags.barrier]) {
     features.ways.push({ id: key(e), kind: tags.barrier, width: S.BARRIERS[tags.barrier].width, line: r2(line) });
@@ -615,7 +616,7 @@ for (const e of raw.elements) {
 // Garages and sheds that only the building register has, from tools/outbuildings.py. Their ids begin with b.
 for (const b of sheds) addBuilding({ type: 'b', id: b.id.slice(1), tags: { building: b.area >= 14 ? 'garage' : 'shed' } }, { outer: G.cleanRing(b.outer), holes: [] });
 
-for (const { id, kind, outer } of layer.areas) { const style = S.areaStyle({ natural: kind }); addArea({ outer: G.cleanRing(outer), holes: [] }, style.colour, style.order, kind); grounds.push([id, kind, outer]); }      // woods and ponds that are gone today
+for (const { id, kind, outer } of layer.areas) { const style = S.areaStyle({ natural: kind, landuse: kind }); addArea({ outer: G.cleanRing(outer), holes: [] }, style.colour, style.order, kind); grounds.push([id, kind, outer]); }      // woods, ponds and fields that are gone today
 for (const r of layer.roads) {                               // roads of that year that are not in the map of today
   for (const piece of stretches(r.id, r.line)) { addStreet(r.kind, piece); if (r.name) nameStreet(piece, r.name); const strips = S.roadStyle({ highway: r.kind }) ?? []; for (const s of strips) addStrip(piece, s); if (strips.length) { plan.roads.push([strips.at(-1).width, r.kind, piece, r.id]); litRoads.push({ kind: r.kind, name: r.name, width: strips.at(-1).width, line: piece }); } }
   roadPoints.push(...r.line); count.roadsBack++;

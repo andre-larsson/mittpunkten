@@ -1108,8 +1108,19 @@
   "w1240529042": "you set \"there\", but the photos of 1998, 2004, 2006 and 2010 all show open garden here",
   "w1240529051": "you set \"there\", but there is no hut in 2004: it first shows in 2006"
  },
- "goneSays": "The building site at Kvarngränd, N14 and N15: the photo of 1998 shows bare ground, rubble and two huts in front of a new building. The photo of 2004 has the car park.",
- "gone": {"w143084124": "the car park", "w268253326": "a lane of it", "w268253328": "a lane of it", "w268253332": "a lane of it", "w268253333": "a lane of it", "w268253337": "a lane of it", "w347969632": "a lane of it", "b2308849462": "the entrance of today"},
+ "goneSays": "The building site at Kvarngränd, N14 and N15: the photo of 1998 shows bare ground, rubble and two huts in front of a new building. The photo of 2004 has the car park. The ponds, ditches, lawns, paths and building land outside the centre: the photo of 1998 shows a field or rough grass there.",
+ "gone": {"w143084124": "the car park", "w268253326": "a lane of it", "w268253328": "a lane of it", "w268253332": "a lane of it", "w268253333": "a lane of it", "w268253337": "a lane of it", "w347969632": "a lane of it", "b2308849462": "the entrance of today",
+  "r3579275": "a pond of today, a field or a lawn then", "w265901615": "a pond of today, a field or a lawn then", "w265901609": "a pond of today, a field or a lawn then",
+  "w265901608": "a pond of today, a field or a lawn then", "w265901611": "a pond of today, a field or a lawn then", "w267056606": "a pond of today, a field or a lawn then",
+  "w265901613": "a pond of today, a field or a lawn then", "w267776787": "a pond of today, a field or a lawn then", "w1377612323": "a pond of today, a field or a lawn then",
+  "w267172597": "a pond of today, a field or a lawn then", "w268546967": "a pond of today, a field or a lawn then", "w267172589": "a bus stop in what was a field",
+  "w267172590": "a bus stop in what was a field", "w267776755": "a bus stop in what was a field", "w382668810": "part of a new housing estate, ploughed land then",
+  "w384683009": "part of a new housing estate, ploughed land then", "w384683790": "part of a new housing estate, ploughed land then", "w384942356": "part of a new housing estate, ploughed land then",
+  "w384532765": "part of a new housing estate, ploughed land then", "w384942357": "part of a new housing estate, ploughed land then", "w384683791": "part of a new housing estate, ploughed land then",
+  "w517846535": "a lawn or path of a later housing estate, a field then", "w1547897991": "a lawn or path of a later housing estate, a field then", "w350021900": "a lawn or path of a later housing estate, a field then",
+  "w349273077": "a lawn or path of a later housing estate, a field then", "w268024635": "a lawn or path of a later housing estate, a field then", "w268024631": "a lawn or path of a later housing estate, a field then",
+  "w870571417": "the land of the warehouse, a field then", "w720340982": "the land of the car dealer, rough grass then",
+  "w267173607": "a ditch of today, corn grew there then", "w267173608": "a ditch of today, corn grew there then"},
  "grounds": [
   {"cover": 6, "what": "bare ground of the building site", "outer": [[92, 46], [122, 40], [128, 65], [139, 114], [154, 178], [112, 184], [99, 166], [98, 140], [90, 138], [89, 68], [51, 68], [52, 52]]}
  ]

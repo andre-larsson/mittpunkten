@@ -387,8 +387,7 @@ if os.path.exists(plan_path):
 
 # What the closer look (10) found to be newer. It comes after the rest, because somebody has gone through these one by one.
 for i in closer.get('gone', {}):
-    for kind in guess:
-        if i in guess[kind]: guess[kind][i] = 'gone'
+    guess[next((kind for kind in guess if i in guess[kind]), 'ways')][i] = 'gone'                                   # ditches are in none of the lists
 
 # What to ask a person. A thing is asked about once: an answer that keeps it as it is is an answer too.
 to_ask = {**{i: 'two looks at the photo did not agree' for i in agents.get('split', []) if i not in decided},

@@ -92,6 +92,9 @@ they land in `data/raw/old/` (not in git). A file that is finished is not fetche
 - `tools/outer-trees.py` finds the trees of 1998 and 2026 outside the centre, where there is no laser scan. It learns in
   the centre what a tree looks like in both photos, and from the farmland what is none. A tree that stands in both years
   keeps its place and has grown. Out: `data/years/1998-trees-outside.json` and `2026-trees-outside.json`.
+- `tools/outer-ground.py` says what the ground was in 1998 and 2026 outside the centre. It learns in the centre what grass
+  and paving look like in both photos. Fields, water, railways and streets come from the map. Out: `data/years/1998-cover-town.gz`
+  and `2026-cover-town.gz`, where the centre is left empty: the file of the centre comes first and says it better.
 - `tools/facades.py` says what every building is, from the building register, and about
   when it was built, from the photos of 1957 and 1973. Out: `data/years/1998-uses.json`.
   99 larger houses that it could not settle were dated by eye, in `1998-ages-looked.json`.
@@ -372,7 +375,7 @@ are made from it, so most things are written down once:
 |---|---|
 | `index.json` | which years there are, and where the game begins |
 | `1998.json`, `1998-*.json` | the town of 1998. It holds for every year, unless one of the files below says something else |
-| `lives.json` | when things came and went. `first`: the first photo that shows a thing which stood in 1998. `houses`, `roads`, `tracks`, `areas` (woods and ponds): what was gone before 1998, drawn from the photos |
+| `lives.json` | when things came and went. `first`: the first photo that shows a thing which stood in 1998. `houses`, `roads`, `tracks`, `areas` (woods, ponds and fields): what is on no map of today, drawn from the photos |
 | `1998-ages.json` | the same as `first` for what stands outside the centre, as `tools/ages.py` found it. `lives.json` wins over it |
 | `<year>-*.json`, `<year>-*.gz` | what was measured or read for that year alone. It wins over the file of 1998 with the same name |
 
@@ -388,6 +391,9 @@ in an old year is nearly always put right there: add the id (`node tools/where.m
 or a house to `houses`. Outside the centre, `tools/ages.py` first guessed how old everything is, and what it got wrong is corrected in
 `lives.json`. A fence or a hedge got the age of the house beside it.
 
+What stands on today's map and was not there in 1998 is left out in `1998.json`. For the ponds, lawns and ditches outside the centre
+that list comes from `gone` in `1998-closer.json`: add an id there with a word on why, and run `python3 tools/guess.py`.
+
 To make the files of a year again:
 
     npm run old                             # 1957 and 1973 only: the photos of the whole town
@@ -396,6 +402,7 @@ To make the files of a year again:
     python3 tools/cover-year.py 1957        # the ground and the trees, from the photo. `1957 test` says how good it is
     python3 tools/terrain.py 1957           # the heights of the ground. 1973 has the same, 2026 has its own
     python3 tools/outer-trees.py            # 1998 and 2026 together: the trees outside the centre. `test` says how good it is
+    python3 tools/outer-ground.py           # 1998 and 2026 together, after the trees: the ground outside the centre. It has a `test` too
     python3 tools/newer.py                  # 2026 only: heights, roofs and use of the houses built after 1998
     python3 tools/shops.py 2026             # 2026 only: the shops of today
     node tools/build-map.mjs                # once more, with the new ground
@@ -601,7 +608,7 @@ to four bytes:
 | `roomPos`, `roomCol`, `roomUv`, `roomLook` | as below | what is made by hand: corners in cm, colour with the light in it, place in the picture in cm, and which picture (`src/roomlooks.js`) |
 | `floors` | Int16 × 10 each | triangles to stand on: x, z, height three times, and 1 if it is indoors |
 | `holes` | Int16 × 6 each | triangles where the ground is left out: x, z three times |
-| `cover` | 200 × 200 bytes | what each square metre of ground is, row by row from the north-west. The colours are `cover` in the head of the pack. Only where it is mapped, and then there is no `area` |
+| `cover` | 200 × 200 bytes | what each square metre of ground is, row by row from the north-west. The colours are `cover` in the head of the pack. The tiles beyond the edge of the town have none, and there the areas of the map are painted, `area` |
 
 ## What is real and what is not
 
@@ -619,7 +626,7 @@ to four bytes:
   the form of every roof. The map gives the number of storeys for about one building in
   six. Landmark heights in `tools/style.mjs` are guesses, used where nothing is measured.
 - 1998, after both passes and a review by hand: 1,030 buildings, 507 roads, paths
-  and hedges and 67 areas are left out, 33 lines are cut, 364 buildings and 85
+  and hedges and 99 areas are left out, 33 lines are cut, 364 buildings and 85
   roads are drawn in, and 127 things have their 1998 shape. With the allotments:
   375 buildings drawn in and 164 shapes. In a random sample judged by eye, none of 40 kept
   buildings was clearly newer than 1998, and 3 were doubtful.
@@ -642,6 +649,9 @@ to four bytes:
 - Disused and abandoned tracks are left out.
 - Outside the centre, the trees of 1998 and 2026 are read from the photos by a program. Woods, parks, rows and hedgerows
   are mostly right, a single tree in a garden is often missed or made up, and heights are guesses. There are no bushes there.
+- The ground there is read by a program too. In a test in the centre it was right for nine of ten square metres of grass and of paving.
+  Gravel and asphalt are told apart by the colours of 2026, so in 1998 that is a guess where something has been built since.
+- In the centre, the sand pitches count as grass: `tools/cover.py` took it for granted that a pitch is a lawn.
 - The station is the only place one can go into.
 - In 1957 and 1973 only the lines on the ground, the houses, the trees and the kind of ground are from the photos. Walls,
   windows, signs and the heights of houses are guesses, and so are the fences and hedges outside the centre.

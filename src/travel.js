@@ -4,7 +4,7 @@
 
 import { loadPack } from './pack.js';
 
-const KEEP = 2;                                              // towns to keep at hand, so that one can go back and forth. One takes 30 to 45 MB
+const KEEP = 2;                                              // towns to keep at hand, so that one can go back and forth. One takes 40 to 60 MB
 
 export class Travel {
   // `years` are the lines of index.json, the oldest first.
