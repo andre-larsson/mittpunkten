@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 
-// Built as one classic script: some places that host single pages refuse ES
-// modules. Paths are relative, so the same build works under any address.
+// Built as one classic script, a leftover from when the game was also a Claude
+// artifact. GitHub Pages does not need it. Paths are relative, so the same build works under any address.
 const classic = {
   name: 'classic-script',
   enforce: 'post',
