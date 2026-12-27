@@ -2,6 +2,8 @@
 // At yaw 0 the player looks north, which is -z.
 
 const EYE = 1.65, RADIUS = 0.32, WALK = 2.4, RUN = 5.5, FAST = 40, TURN = 1.9, LOOK = 0.0022, STEEP = 1.1;
+// Only Chrome under Linux loses the pointer, see mouse(). Firefox must be left alone: it puts up a notice each time the mouse is taken.
+const LOSES = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) && /Chrome\//.test(navigator.userAgent);
 
 export class Player {
   constructor(canvas, world, bounds) {
@@ -9,7 +11,7 @@ export class Player {
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.pitch = 0; this.height = EYE;
     this.fast = false; this.ghost = false; this.speed = 0; this.stride = 0;
     this.keys = new Set(); this.stick = { x: 0, y: 0 }; this.touches = new Map();
-    this.flow = { x: 0, y: 0, at: -1e9, far: 0, nothing: 0, since: -1e9 }; this.grabbing = false; this.grabbed = -1e9; this.stuck = 0;
+    this.flow = { x: 0, y: 0, at: -1e9, far: 0, nothing: 0 }; this.grabbing = false; this.grabbed = -1e9; this.stuck = 0;
     this.listen();
   }
 
@@ -49,15 +51,19 @@ export class Player {
 
   // On a scaled display under Linux, Chrome puts the hidden pointer back in the lower right corner of the
   // window and not in the middle. There it is stuck: one can look left but not right. A stuck pointer
-  // sends moves of nothing. Then the view keeps turning as it did, and the mouse is taken anew, which
-  // brings the pointer back to where it was clicked. Once that has happened it is also done in quiet moments.
+  // sends moves of nothing, many in a row and in the middle of a swing. Then the view keeps turning as it did,
+  // and the mouse is taken anew, which brings the pointer back to where it was clicked. Once that has happened
+  // it is also done in quiet moments. A slow hand on a scaled display sends moves of nothing too, as half a
+  // pixel is rounded down, but one or two at a time: those mean nothing.
   mouse(dx, dy) {
     const now = performance.now(), f = this.flow;
     if (now - this.grabbed < 250 && Math.abs(dx) + Math.abs(dy) > innerWidth * 0.2) return;      // the pointer on its way back
-    if ((dx || dy) && !this.grabbing) { const k = now - f.at > 120 ? 1 : 0.4; f.x += (dx - f.x) * k; f.y += (dy - f.y) * k; f.at = now; f.far += Math.abs(dx) + Math.abs(dy); this.look(dx, dy); return; }
-    if (!this.grabbing) { f.nothing = now - f.since > 300 ? 1 : f.nothing + 1; f.since = now; }
-    if (now - f.at < 400 && (this.stuck || f.nothing > 1)) this.look(f.x, f.y);        // a single one now and then means nothing
-    if (!this.grabbing && f.nothing >= 2) { this.stuck++; this.regrab(); }
+    if ((dx || dy) && !this.grabbing) { const k = now - f.at > 120 ? 1 : 0.4; f.x += (dx - f.x) * k; f.y += (dy - f.y) * k; f.at = now; f.far += Math.abs(dx) + Math.abs(dy); f.nothing = 0; this.look(dx, dy); return; }
+    if (!LOSES) return;
+    if (!this.grabbing) f.nothing++;
+    const swing = Math.hypot(f.x, f.y) > 3 && now - f.at < 400;
+    if (swing && (this.grabbing || f.nothing > 2)) this.look(f.x, f.y);
+    if (!this.grabbing && f.far > 100 && f.nothing >= (swing ? 3 : 25)) { this.stuck++; this.regrab(); }
   }
   regrab() {
     if (this.grabbing || !this.wanted()) return;

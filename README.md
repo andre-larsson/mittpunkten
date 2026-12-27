@@ -132,8 +132,9 @@ On a phone, drag the left half of the screen to walk and the right half to look.
 
 Chrome under Linux with a scaled display puts the hidden pointer back in the lower
 right corner of the window instead of the middle, and then one cannot look right.
-`mouse()` in `src/player.js` notices that and takes the mouse anew. Firefox does not
-have the fault.
+`mouse()` in `src/player.js` notices that and takes the mouse anew, in that browser
+only. Firefox must not get this: it does not have the fault, and it shows "has control
+of your pointer" each time a page takes the mouse.
 
 A link can carry a spot: `#x=120&z=-40&yaw=90` is 120 m east and 40 m north of
 the station, facing east.
