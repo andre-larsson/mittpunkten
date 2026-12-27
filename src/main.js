@@ -12,6 +12,7 @@ import { clockTime, sunWords } from './sun.js';
 import { Weather } from './weather.js';
 import { windWords } from './forecast.js';
 import { Year } from './year.js';
+import { Shadows } from './shadows.js';
 import { dateWords } from './season.js';
 
 // Colours in the pack are the bytes meant for the screen. Nothing converts them.
@@ -53,7 +54,7 @@ function clearFog() {
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const weather = new Weather(scene);
-let world, player, pack, year = null, night = null, map = null, laid = null, credit = $('credit').textContent, frames = 0, fps = 0, since = 0;
+let world, player, pack, year = null, night = null, shadows = null, map = null, laid = null, credit = $('credit').textContent, frames = 0, fps = 0, since = 0;
 
 function readout() {
   $('street').textContent = world.street(player.x, player.z);
@@ -85,7 +86,7 @@ function frame(now) {
   night.update(dt, now, scene.fog.far);
   weather.show(dt, { eye: camera.position, sky, night: LIGHT.night.value, dim: night.dim, indoors: player.indoors, lines: renderer.domElement.height });
   const dim = world.materials.room.userData.inside; dim.value += ((player.indoors ? 1 : 0) - dim.value) * Math.min(1, dt * 4);
-  renderer.render(scene, camera);
+  shadows.update(camera.position, scene.fog.far); renderer.render(scene, camera);
   if (map && !map.open) map.mini(player.indoors && player.y < -1);
   frames++; since += dt;
   if (since >= 0.5) { fps = Math.round(frames / since); frames = 0; since = 0; if (settings.hud) readout(); }
@@ -180,7 +181,7 @@ async function start(saved = {}) {
   player.place(q.has('x') ? { x: Number(q.get('x')), z: Number(q.get('z')), yaw: -Number(q.get('yaw') || 0) * Math.PI / 180 } : pack.spawn);
   if (location.hash && !q.has('x')) goTo(decodeURIComponent(location.hash.slice(1)));
   if (Number.isFinite(saved.x) && Number.isFinite(saved.z)) player.place(saved);
-  year = new Year(world.shapes); weather.cold = () => year.season === 'winter';
+  shadows = new Shadows(renderer, scene, world); year = new Year(world.shapes); weather.cold = () => year.season === 'winter';
   night = new Night({ scene, renderer, world, player, pack, sky, weather, year });
   setFog(FOG_STEPS.includes(saved.fog) ? saved.fog : settings.fog);
   hot?.snapshot?.(() => ({ x: player.x, z: player.z, yaw: player.yaw, fog: settings.fog }));
@@ -194,7 +195,7 @@ async function start(saved = {}) {
     map = new TownMap(plan, photos, pack.places, { map: $('map'), sheet: $('sheet'), mini: $('mini'), years: $('years'), go: $('mapgo'), under: $('mapunder'), note: $('mapnote'), score: $('mapscore'), card: $('mapplace') }, () => player, (x, z) => { world.update(x, z, 250); const [a, b] = world.openSpot(x, z); player.place({ x: a, z: b, yaw: player.yaw }); }, get);
   } catch (err) { console.warn('no map:', err.message); }
   for (const [id, light] of [['go', 0], ['gonight', 1], ['gonow', 'real']]) { $(id).disabled = false; $(id).addEventListener('click', (e) => { if (light === 'real') { year.follow(true); night.follow(true); followWeather(true); } else night.want = light; night.wake(); $('start').hidden = true; $('hud').hidden = !settings.hud; $('mini').hidden = !map; if (e.pointerType !== 'touch') player.capture(); }); }
-  window.kp = { pack, world, player, settings, setFog, resize, renderer, camera, goTo, night, weather, year, get map() { return map; }, nextPhoto };
+  window.kp = { pack, light: LIGHT, world, player, settings, setFog, resize, renderer, camera, goTo, night, weather, year, shadows, get map() { return map; }, nextPhoto };
   requestAnimationFrame(frame);
 }
 const hot = window.claude?.hot;

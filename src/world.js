@@ -132,6 +132,7 @@ export class World {
         m.computeBoundingSphere(); this.scene.add(m); t.meshes.push(m);
       }
     }
+    for (const m of t.meshes) if (m !== t.ground) m.layers.enable(1);      // it casts a shadow, see src/shadows.js
     const place = (list, per) => { const out = []; for (let n = 0; n < (list?.length ?? 0); n += per) { const [a, b, c, d, ...rest] = list.subarray(n, n + per); out.push([a / 100 + cx, b / 100 + cz, c / 100 + cx, d / 100 + cz, ...rest.map((v) => v / 100)]); } return out; };
     t.decks = place(data.decks, 7); t.under = place(data.under, 6);
     const corners = (list, per, wide) => { const out = []; for (let n = 0; n < (list?.length ?? 0); n += per) out.push([...list.subarray(n, n + per)].map((v, j) => (j === 9 ? v : v / 100 + (j % wide === 0 ? cx : j % wide === 1 ? cz : 0)))); return out; };

@@ -37,7 +37,7 @@ export class Gate {
       group.position.set(px, world.ground(px, pz) - 0.03, pz); group.rotation.y = Math.atan2(-tx, -tz);
       group.add(new THREE.Mesh(post(), paint)); const b = new THREE.Mesh(boom(length), paint); b.position.y = 0.98; group.add(b); this.booms.push(b);
       for (const [mat, lx, ly] of [[this.lamps.left, 0.2, 2.26], [this.lamps.right, 0.5, 2.26], [this.lamps.white, 0.35, 1.98]]) { const m = new THREE.Mesh(dot, mat); m.position.set(lx, ly, 0.12); group.add(m); }
-      scene.add(group); this.parts.push(group); this.segments.push(px, pz, px + tz * length, pz - tx * length); this.half = length;
+      group.traverse((m) => m.layers.enable(1)); scene.add(group); this.parts.push(group); this.segments.push(px, pz, px + tz * length, pz - tx * length); this.half = length;
     }
   }
 

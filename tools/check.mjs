@@ -10,6 +10,7 @@ import { Player } from '../src/player.js';
 import { sunHeight, sunPlace, afternoon, darkness, clockTime } from '../src/sun.js';
 import { SEASONS, ORDER as TURNS, lookOf, seasonOf, onDate, dateOf } from '../src/season.js';
 import { treeShape } from '../src/green.js';
+import { lookFromSun } from '../src/shadows.js';
 import { KINDS, ORDER, SYMBOLS, readForecast, windWords, blows } from '../src/forecast.js';
 import { Gate } from '../src/gates.js';
 import { walkAll, nearestIn, R } from './check-walks.mjs';
@@ -206,6 +207,15 @@ const { things, roofs } = JSON.parse(readFileSync('data/work/things.json', 'utf8
   check(noon.every((p) => p.way > 195 && p.way < 225) && noon[0].height > 40 && noon[2].height < 12 && east > 50 && east < 75 && Math.abs(south - 180) < 1 && july === Date.parse('2026-07-01T12:04:05Z') && clockTime(july) === clockTime(now) && dateOf(july).join() === '7,1' && onDate(now, [12, 27]) === now, `the sun in the afternoon: ${TURNS.map((s, n) => `${noon[n].height.toFixed(0)}° in ${s}`).join(', ')}, and the clock is the same on another day`);
   const tree = treeShape(), p = tree.attributes.position, leaf = tree.attributes.leaf; let out = 0; for (let n = 0; n < p.count; n++) if (Math.hypot(p.getX(n), p.getZ(n)) > 1.25 || p.getY(n) < 0 || p.getY(n) > 1.05 || (leaf.getX(n) === 2) !== (n >= tree.userData.full)) out++;
   check(!out && tree.userData.full % 3 === 0 && p.count % 3 === 0, `a tree has ${tree.userData.full / 3} triangles in summer and ${(p.count - tree.userData.full) / 3} more for its bare branches, none far outside its crown`);
+}
+
+// The eye of the sun: the player is in the middle of its picture, what is on the way to the sun lies in front of them, and what is beside them beside them.
+{
+  const camera = new THREE.OrthographicCamera(); let off = 0, order = 0; for (let n = 0; n < 200; n++) {
+    const high = 2 + n % 55, way = n * 37, h = high * Math.PI / 180, w = way * Math.PI / 180, sun = new THREE.Vector3(Math.sin(w) * Math.cos(h), Math.sin(h), -Math.cos(w) * Math.cos(h)), eye = new THREE.Vector3(n * 13.7 - 900, 1.65, 700 - n * 9.1), at = lookFromSun(camera, eye, sun, 70), spot = (v) => v.clone().applyMatrix4(at);
+    const me = spot(eye), roof = spot(eye.clone().addScaledVector(sun, 20)), side = spot(eye.clone().add(new THREE.Vector3(sun.z, 0, -sun.x).normalize().multiplyScalar(35))); off = Math.max(off, Math.abs(me.x - 0.5), Math.abs(me.y - 0.5), Math.abs(roof.x - me.x), Math.abs(roof.y - me.y), Math.abs(Math.abs(side.x - me.x) - 0.25)); if (!(roof.z < me.z && Math.abs(me.z - 0.5) < 1e-3)) order++;
+  }
+  check(off < 1 / 2048 && !order, `the eye of the sun looks at the player from 200 sides, off by ${(off * 2048).toFixed(2)} of a pixel at most`);
 }
 
 // The weather: every symbol of SMHI is a kind that the game knows, and the forecast is read for the right hour.

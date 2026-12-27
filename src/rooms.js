@@ -157,6 +157,6 @@ export function roomMaterial() {
 `)
       .replace('#include <fog_fragment>', 'float gone = smoothstep(fogNear, fogFar, vFogDepth); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(fogColor, vec3(0.07, 0.065, 0.05), inside), gone);');
   };
-  m.userData.inside = uniforms.inside;
+  m.userData.inside = uniforms.inside; m.userData.stuff = uniforms.roomStuff;
   return nightly(m, 'room', 'vOwn');
 }

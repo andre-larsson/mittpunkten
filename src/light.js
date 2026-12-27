@@ -20,6 +20,7 @@ export const LIGHT = {
   tunnelAt: { value: new THREE.Vector4(0, 0, 1, 0) }, tunnelEnd: { value: 0 }, tubes: { value: Array.from({ length: 8 }, () => new THREE.Vector3(-999, 0, 0)) }, dim: { value: 1 },      // tubes: where, how bright, how bright they were built
   air: { value: new THREE.Vector3(1, 1, 1) }, wet: { value: 0 }, white: { value: 0 }, flash: { value: 0 }, skyLight: { value: new THREE.Color() },      // the weather: what daylight does to a colour, wet ground, snow that lies, lightning, the colour of the sky
   sunWay: { value: new THREE.Vector3(-0.45, 0.8, 0.4) }, sunTint: { value: new THREE.Vector3(1, 1, 1) }, sunLit: { value: 0 }, sunShows: { value: 0 },      // where the sun stands, its colour, how much it lights the town, and how much of it one sees in the sky
+  casts: { value: 0 }, closeSun: { value: null }, wideSun: { value: null }, closeAt: { value: new THREE.Matrix4() }, wideAt: { value: new THREE.Matrix4() }, wideGap: { value: 0.5 },      // its shadows, see src/shadows.js
   leaves: { value: 1 }, litter: { value: 0 }, blossom: { value: 0 }, asPhoto: { value: 0 }, ...Object.fromEntries(['leafA', 'leafB', 'grassTone', 'hedgeTone'].map((k) => [k, { value: new THREE.Vector3(1, 1, 1) }])), crops: { value: Array.from({ length: 3 }, () => new THREE.Vector3(1, 1, 1)) },      // the year, see src/season.js. asPhoto: an aerial photo lies on the ground, and keeps its colours
 };
 // Soft spots without a picture, from 0 to 1.
@@ -33,8 +34,8 @@ export const WARM = [1, 0.6, 0.24], COOL = [0.74, 0.94, 0.84], FAINT = [0.155, 0
 const vec = (c) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`;
 
 // What grows, for the materials that have it: `at` is for the corners, `on` changes the colour `seen` of a pixel.
-const LUCK = 'fract(sin(dot(vec3(cell), vec3(12.9898, 78.233, 37.719))) * 43758.5453)';
-const GROWS = {
+export const LUCK = 'fract(sin(dot(vec3(cell), vec3(12.9898, 78.233, 37.719))) * 43758.5453)';
+export const GROWS = {
   // A tree has its own luck, from where it stands: when it sheds, its colour, and if it stays green. One in six of those under 10 m does, and every other bush, as many are hedge plants.
   // vLeaf: what it is (src/green.js), its luck, its height, and how many of its leaves are left (2 if it stays green).
   plant: {
@@ -88,8 +89,22 @@ export function nightly(material, name, own = '0.0') {
       ${NOISE}
       ${HALO}
       vec3 haze(vec3 fog) { vec3 d = vWorld - cameraPosition; return sunShows > 0.0 ? halo(fog, normalize(vec3(d.x, max(0.0, d.y), d.z))) : fog; }
-      ${pars}
       vec3 ownLight = vec3(0.0), facing = vec3(0.0, 1.0, 0.0);
+      ${pars}
+      uniform float casts; uniform sampler2DShadow closeSun; uniform sampler2DShadow wideSun; uniform mat4 closeAt; uniform mat4 wideAt; uniform float wideGap;
+      // How much of the sun reaches a pixel. It asks for a spot a little off the surface, or that would lie in its own shadow.
+      float sunlight() {
+        if (casts < 0.5) return 1.0;
+        vec3 a = (closeAt * vec4(vWorld + facing * 0.12, 1.0)).xyz, b = (wideAt * vec4(vWorld + facing * wideGap, 1.0)).xyz; vec2 p = abs(a.xy - 0.5), q = abs(b.xy - 0.5);
+        float far = smoothstep(0.42, 0.49, max(p.x, p.y)), none = smoothstep(0.44, 0.495, max(q.x, q.y)), lit = 0.0;
+        if (far < 1.0) {                                       // five looks close together make a soft edge
+          const vec2 STEP = vec2(1.3, 0.5) / 2048.0; float sum = textureLod(closeSun, a, 0.0);
+          sum += textureLod(closeSun, a + vec3(STEP, 0.0), 0.0) + textureLod(closeSun, a - vec3(STEP, 0.0), 0.0) + textureLod(closeSun, a + vec3(-STEP.y, STEP.x, 0.0), 0.0) + textureLod(closeSun, a + vec3(STEP.y, -STEP.x, 0.0), 0.0);
+          lit += sum * 0.2 * (1.0 - far);
+        }
+        if (far > 0.0) lit += mix(none < 1.0 ? textureLod(wideSun, b, 0.0) : 1.0, 1.0, none) * far;
+        return lit;
+      }
       vec3 streetLight() {
         vec3 n = facing; vec2 uv = (vWorld.xz - lampAt.xy) * lampAt.z; vec3 sum = ${vec(FAINT)} * (0.8 + 0.35 * n.y);
         if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
@@ -100,7 +115,7 @@ export function nightly(material, name, own = '0.0') {
         return sum;
       }`).replace('#include <map_fragment>', `{ vec3 c = cross(dFdx(vWorld), dFdy(vWorld)); float l = length(c); if (l > 0.0) facing = c / l; }      // before any pixel is thrown away: next to a hole this cannot be known
       #include <map_fragment>`).replace('#include <opaque_fragment>', `#include <opaque_fragment>
-      { vec3 seen = gl_FragColor.rgb, lamps = streetLight(); float self = ${own}, gloss = 0.0, sunny = sunLit * (1.0 - self), was = 0.68 + 0.32 * max(0.0, dot(facing, vec3(-0.449, 0.799, 0.4))); vec3 beam = vec3(0.69, 0.7, 0.73) + sunTint * 0.46 * max(0.0, dot(facing, sunWay));
+      { vec3 seen = gl_FragColor.rgb, lamps = streetLight(); float self = ${own}, gloss = 0.0, sunny = sunLit * (1.0 - self), was = 0.68 + 0.32 * max(0.0, dot(facing, vec3(-0.449, 0.799, 0.4))); float faces = sunny > 0.0 ? max(0.0, dot(facing, sunWay)) : 0.0; vec3 beam = vec3(0.6, 0.615, 0.655) + sunTint * 0.58 * (faces > 0.0 ? faces * sunlight() : 0.0);
         ${on}
         seen *= mix(vec3(1.0), beam / was, sunny);      // the light that is built in comes from the south-west (LIGHT in tools/build-map.mjs): it makes way for the sun
         if (wet + white > 0.0 && self < 0.5) {

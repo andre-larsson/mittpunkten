@@ -486,7 +486,9 @@ autumn, winter and spring, T takes the day of today.
 - **The ground:** grass and hedges change their tone, and leaves lie on the grass in autumn. The fields get winter wheat, rape or what is sown in spring, in plots of some 250 m. Which
   field has what, and where one ends, is drawn by lot too. All of this is done in `src/light.js`, by the colours that things have in the map. An aerial photo on the ground keeps its own.
 - **Sunlight:** the sun stands as high as on that day, and by day without T it is early in the afternoon. A low sun is redder and gives less light, in all weathers. When it is clear or
-  the clouds are broken, one sees the sun, also as it rises and sets, and it lights the walls that face it. Houses cast no shadows.
+  the clouds are broken, one sees the sun, also as it rises and sets, and it lights the walls that face it.
+- **Shadows:** houses, trees, lamp posts and everything else cast shadows then, long ones when the sun is low. `src/shadows.js` draws the town as the sun sees it, once for what is within 70 m
+  and once, coarser, for the rest, and only when something has changed. The ground itself casts none. Beyond 700 m, which one only sees from the air, there are no shadows.
 
 ## Weather
 
@@ -504,7 +506,7 @@ takes the weather of this moment in Eslöv.
   only white if it has snowed while one played. Snow that has fallen stays while it freezes, or with weather one has chosen, as long as it is winter, until it rains.
 
 - **Lamps:** `tools/lamps.mjs` sets out about 2,900. The map has none, only a tag on some roads that says they are lit, so every position is a guess: along all streets with houses and along the paths tagged as lit. Main streets have tall orange lamps, the others low pale ones. About 4 in 100 are dead and 6 in 100 flicker.
-- **Light:** `src/lamps.js` draws the lamps around the player from above into a small picture, and every surface looks up its own spot in it (`src/light.js`). Walls do not cast shadows.
+- **Light:** `src/lamps.js` draws the lamps around the player from above into a small picture, and every surface looks up its own spot in it (`src/light.js`). Walls do not stop the light of the lamps.
 - **Windows:** which ones are lit is drawn by lot, with the shares in `EVENING` in `src/looks.js`.
 - **Light that is built in:** the station's rooms and the lamps under petrol station roofs have their light in their colours. Those faces have 128 added to their look in the pack.
 
