@@ -204,9 +204,9 @@ export function buildCinema(D, has) {
     const [p, q] = [edge[i], edge[i + 1]], n = [q[1] - p[1], 0.01, p[0] - q[0]], shine = TIN.map((v) => v * (0.97 + ((i * 7) % 5) * 0.015)), put = ([s, o], y) => [s, y, o], [u, v] = [rim(i / N, 0.09), rim((i + 1) / N, 0.09)], up = (t) => [lerp(r0 + 0.05, corner - 0.05, t), C.top, w - 0.02];
     sheet('plain', [put(p, b0), put(q, b0), put(q, b1), put(p, b1)], shine, n); sheet('plain', [put(u, b1 - 0.03), put(v, b1 - 0.03), put(v, b1 + 0.14), put(u, b1 + 0.14)], TIN.map((c) => c * 1.12), n); sheet('plain', [put(p, b1 - 0.03), put(q, b1 - 0.03), put(v, b1 - 0.03), put(u, b1 - 0.03)], shine, [0, -1, 0]);
     sheet('plain', [put(u, b1 + 0.14), put(v, b1 + 0.14), up((i + 1) / N), up(i / N)], shine.map((c) => c * 1.06), [n[0], 2, n[2]]);
-    if (i >= n0 && i < n1) {                                 // the neon follows the bend. Whoever reads it has the south to the left
-      const l = Math.hypot(n[0], n[2]), off = ([s, o], y) => [s + n[0] / l * 0.07, y, o + n[2] / l * 0.07], a = 1 - (i - n0) / (n1 - n0), b = 1 - (i + 1 - n0) / (n1 - n0), [y0, y1] = [b0 + 0.12, b1 - 0.1], c = [128, 128, 128], way = [n[0] / l, 0, n[2] / l];
-      tri(neon, [off(q, y0), off(p, y0), off(p, y1)], [[b, 0], [a, 0], [a, 1]], c, way, 60); tri(neon, [off(q, y0), off(p, y1), off(q, y1)], [[b, 0], [a, 1], [b, 1]], c, way, 60);
+    if (i >= n0 && i < n1) {                                 // the neon follows the bend. Whoever reads it has the south to the left: BIO is the upper half of its picture, GRAFEN the lower
+      const l = Math.hypot(n[0], n[2]), off = ([s, o], y) => [s + n[0] / l * 0.07, y, o + n[2] / l * 0.07], [from, to, v0, v1] = i < 6 ? [n0, 6, 0, 0.5] : [6, n1, 0.5, 1], a = 1 - (i - from) / (to - from), b = 1 - (i + 1 - from) / (to - from), [y0, y1] = [b0 + 0.12, b1 - 0.1], c = [128, 128, 128], way = [n[0] / l, 0, n[2] / l];
+      tri(neon, [off(q, y0), off(p, y0), off(p, y1)], [[b, v0], [a, v0], [a, v1]], c, way, 60); tri(neon, [off(q, y0), off(p, y1), off(q, y1)], [[b, v0], [a, v1], [b, v1]], c, way, 60);
     }
   }
   // The low front to the left, with cases for posters, and its roof of tiles that rises to the wing behind it.
@@ -222,5 +222,5 @@ export function buildCinema(D, has) {
   const l = Math.hypot(e0 - corner, e1 - w), d = [(e0 - corner) / l, (e1 - w) / l], n = [d[1], 0, -d[0]], on = (u, y, off = 0) => [corner + d[0] * u + n[0] * off, y, w + d[1] * u + n[2] * off];
   for (const u of [1.1, 2.6, 4.1]) picture('sash', on(u, 5.75), 0.85, 1.85, n, [104, 108, 104]); for (const way of [1, -1]) sheet('plain', [on(0.4, 7.85, 0.05), on(4.8, 7.85, 0.05), on(4.8, 7.45, 0.75), on(0.4, 7.45, 0.75)], [62, 76, 98], [n[0], way, n[2]]);
   const rail = [[r0 + 0.1, TOP, w + 0.1], [corner, TOP, w + 0.1], on(l, TOP, -0.1)]; for (let i = 0; i < 2; i++) { const [a, b] = [rail[i], rail[i + 1]], m = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.9)); for (const h of [0.35, 0.65, 0.95]) beam('plain', [a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], 0.04, 0.04, DARK); for (let k = 0; k <= m; k++) { const s = lerp(a[0], b[0], k / m), o = lerp(a[2], b[2], k / m); beam('plain', [s, TOP, o], [s, TOP + 0.97, o], 0.05, 0.05, DARK); } }
-  globe(corner, TOP + 1.25, w + 0.15, 0.17); close(front, 'Bikupan'); out.lights = [[out.spot(2, 1), b0 - 0.1, D.along]]; return out;
+  globe(corner, TOP + 1.25, w + 0.15, 0.17); close(front, 'Bio Grafen'); out.lights = [[out.spot(2, 1), b0 - 0.1, D.along]]; return out;
 }

@@ -141,9 +141,10 @@ export function buildHotel(D, outer, { groundAt, shadeOf }) {
   const round = (r, off, colour) => sheet('plain', [...Array(16)].map((_, i) => [Math.cos(i * Math.PI / 8) * r, 15.75 + Math.sin(i * Math.PI / 8) * r, off]), colour, FRONT); round(0.72, 0.03, OCHRE); round(0.6, 0.05, GLASS);
   // The word on the gable, letter by letter: the strokes as [from, to, from, to] in shares of a letter.
   const STROKES = { H: [[0, 0.2, 0, 1], [0.8, 1, 0, 1], [0.2, 0.8, 0.42, 0.58]], O: [[0, 0.2, 0, 1], [0.8, 1, 0, 1], [0.2, 0.8, 0, 0.17], [0.2, 0.8, 0.83, 1]], T: [[0.4, 0.6, 0, 0.83], [0, 1, 0.83, 1]], E: [[0, 0.2, 0, 1], [0.2, 0.95, 0, 0.17], [0.2, 0.8, 0.42, 0.58], [0.2, 0.95, 0.83, 1]], L: [[0, 0.2, 0, 1], [0.2, 0.95, 0, 0.17]],
-    G: [[0, 0.2, 0, 1], [0.2, 0.95, 0.83, 1], [0.2, 1, 0, 0.17], [0.8, 1, 0.17, 0.55], [0.5, 0.8, 0.4, 0.55]], R: [[0, 0.2, 0, 1], [0.2, 0.8, 0.83, 1], [0.8, 1, 0.42, 1], [0.2, 0.8, 0.42, 0.58], [0.5, 0.72, 0.2, 0.42], [0.72, 0.96, 0, 0.24]], U: [[0, 0.2, 0, 1], [0.8, 1, 0, 1], [0.2, 0.8, 0, 0.17]], S: [[0.05, 1, 0.83, 1], [0, 0.2, 0.46, 0.94], [0.1, 0.9, 0.42, 0.58], [0.8, 1, 0.06, 0.54], [0, 0.95, 0, 0.17]] };
-  const word = 'HOTELL GRUS', next = 0.55, first = -((word.length - 1) * next + 0.44) / 2;      // an invented name: grus is gravel, and the real one is about stones
-  [...word].forEach((c, i) => { for (const [a0, a1, y0, y1] of STROKES[c] ?? []) { const s = first + i * next; box('plain', s + a0 * 0.44, s + a1 * 0.44, 14.05 + y0 * 0.68, 14.05 + y1 * 0.68, 0.04, 0.12, BLACK); } });
+    R: [[0, 0.2, 0, 1], [0.2, 0.8, 0.83, 1], [0.8, 1, 0.42, 1], [0.2, 0.8, 0.42, 0.58], [0.5, 0.72, 0.2, 0.42], [0.72, 0.96, 0, 0.24]], A: [[0, 0.2, 0, 0.92], [0.8, 1, 0, 0.92], [0.12, 0.88, 0.83, 1], [0.2, 0.8, 0.36, 0.52]], N: [[0, 0.2, 0, 1], [0.8, 1, 0, 1], [0.2, 0.42, 0.58, 0.86], [0.4, 0.6, 0.36, 0.64], [0.58, 0.8, 0.14, 0.42]], V: [[0, 0.2, 0.42, 1], [0.8, 1, 0.42, 1], [0.12, 0.34, 0.18, 0.46], [0.66, 0.88, 0.18, 0.46], [0.3, 0.7, 0, 0.22]] };
+  STROKES.Ö = [...STROKES.O, [0.14, 0.38, 1.1, 1.3], [0.62, 0.86, 1.1, 1.3]];
+  // The name is invented: övernatta is to stay the night.
+  for (const [word, foot] of [['HOTELL', 14.42], ['ÖVERNATTEN', 13.62]]) { const next = 0.54, first = -((word.length - 1) * next + 0.43) / 2; [...word].forEach((c, i) => { for (const [a0, a1, y0, y1] of STROKES[c]) { const s = first + i * next; box('plain', s + a0 * 0.43, s + a1 * 0.43, foot + y0 * 0.52, foot + y1 * 0.52, 0.04, 0.12, BLACK); } }); }
 
   // The stairs: `run` is the height of every tread from the wall of the hotel outwards, `slope` what the feet follow.
   const run = [], slope = [[0, T], [S.from, T]]; let o = S.from, y = T;
@@ -194,6 +195,6 @@ export function buildHotel(D, outer, { groundAt, shadeOf }) {
   out.parts = (lift) => [{ wall: D.behind.wall - lift, rise: 0, roof: 'flat', rings: [south] }, { wall: H.wall - lift, rise: H.rise, roof: 'gable', rings: [[spot(-H.s, B - 0.05), spot(H.s, B - 0.05), spot(H.s, H.to), spot(-H.s, H.to)]] }];
   const under = (p) => { const [s, u] = out.local(p); return Math.abs(s) < W + 0.6 && u > -1 && u < END + 0.5; };
   out.tree = (p) => (under(p) ? null : p); out.bush = (p) => !under(p); out.keep = []; for (let s = -W + 1; s <= W; s += 3) for (let u = 1; u < END + 1; u += 3) out.keep.push([...spot(s, u), 2.3]);
-  out.mark = ['Hotell Grus', ...spot(0, B / 2)]; out.front = spot(0, 1.2); out.foot = spot(0, END + 1.5);
+  out.mark = ['Hotell Övernatten', ...spot(0, B / 2)]; out.front = spot(0, 1.2); out.foot = spot(0, END + 1.5);
   return out;
 }

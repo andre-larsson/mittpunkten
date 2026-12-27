@@ -88,10 +88,14 @@ const LINES = {
   timetable: (g) => { box(g, '#e6e3d6', 0, 0, P, P); box(g, '#1f4a86', 0, 0, P, 20); for (let y = 28; y < 122; y += 7) for (let x = 8; x < 116; x += 14) if (rnd(x, y, 40) < 0.8) box(g, '#55565a', x, y, 9, 3); },
   posters: (g) => { box(g, '#8d8a80', 0, 0, P, P); for (const [n, [c, d]] of [['#a63a32', '#f0e6c8'], ['#d9cfae', '#2c3a4e'], ['#2f4f6e', '#e8d27a'], ['#c9b45a', '#4a2a24']].entries()) { const x = 4 + (n & 1) * 62, y = 4 + (n >> 1) * 62; box(g, c, x, y, 57, 57); box(g, d, x + 7, y + 8, 43, 9); box(g, d, x + 14, y + 22, 28, 18); for (const k of [45, 50]) box(g, d, x + 9, y + k, 39, 2); } g.clearRect(0, 0, 0, 0); },
   hoop: (g) => { box(g, '#d9d7cc', 0, 0, P, P); g.strokeStyle = '#a8412c'; g.lineWidth = 6; g.strokeRect(5, 5, P - 10, P - 10); g.strokeRect(42, 58, 44, 44); },
-  // The cinema: its invented name, Bikupan, in neon tubes on nothing, four glass doors with a row of letters over them, and a case with a poster of no film in particular.
+  // The cinema: its invented name, Bio Grafen, in neon tubes on nothing, four glass doors with a row of letters over them, and a case with a poster of no film in particular.
   neon: (g) => {
-    g.clearRect(0, 0, P, P); g.scale(P / 398, 1); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#ff4436'; g.lineWidth = 9; g.translate(26, 0);
-    for (const [tube, wide] of [['M2 24V104M2 24H18C42 24 42 62 18 62H2M18 62C48 62 48 104 18 104H2', 62], ['M2 24V104', 26], ['M2 24V104M38 24L2 70M14 56L40 104', 60], ['M2 24V78C2 113 38 113 38 78V24', 62], ['M2 24V104M2 24H18C48 24 48 70 18 70H2', 54], ['M0 104L21 24L42 104M9 78H33', 62], ['M2 104V24L38 104V24', 0]]) { g.stroke(new Path2D(tube)); g.translate(wide, 0); }
+    g.clearRect(0, 0, P, P);
+    const TUBES = { B: 'M2 24V104M2 24H14C32 24 32 62 14 62H2M14 62C36 62 36 104 14 104H2', I: 'M2 24V104', O: 'M17 24C-4 24 -4 104 17 104C38 104 38 24 17 24', G: 'M30 38C24 18 2 18 2 64C2 110 30 110 30 84V70H18', R: 'M2 24V104M2 24H14C34 24 34 64 14 64H2M14 64L30 104', A: 'M0 104L15 24L30 104M6 78H24', F: 'M28 24H2V104M2 62H22', E: 'M28 24H2V104H28M2 62H22', N: 'M2 104V24L28 104V24' };
+    for (const [word, top, wide, first] of [['BIO', 0, 146, 26], ['GRAFEN', P / 2, 253, 12]]) {
+      g.save(); g.translate(0, top); g.scale(P / wide, 0.5); g.translate(first, 0); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#ff4436'; g.lineWidth = 9;
+      for (const c of word) { g.stroke(new Path2D(TUBES[c])); g.translate(c === 'I' ? 16 : 40, 0); } g.restore();
+    }
   },
   cinemadoors: (g) => {
     box(g, '#1d2a26', 0, 0, P, P); for (const [n, t] of ['B', 'I', 'O'].entries()) { box(g, '#e6e2d8', 3 + n * 31, 4, 28, 30); text(g, t, 17 + n * 31, 20, 27, '#a8261f', 1.05); } box(g, '#e6e2d8', 96, 4, 28, 30); g.fillStyle = '#a8261f'; g.beginPath(); g.arc(110, 19, 11, 0, 7); g.fill(); g.fillStyle = '#e6e2d8'; for (let a = 0; a < 5; a++) { g.beginPath(); g.arc(110 + Math.cos(a * 1.257) * 6, 19 + Math.sin(a * 1.257) * 6, 2.3, 0, 7); g.fill(); }

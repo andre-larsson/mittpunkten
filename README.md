@@ -193,7 +193,7 @@ says how anyone knows.
   flights after photos of 2012 to 2017. The number of steps and the height of the terrace are guesses,
   good to about half a metre.
 
-The sign says HOTELL GRUS, an invented name: *grus* is gravel, and the real name is about stones. The figure
+The sign says HOTELL ÖVERNATTEN, an invented name: *övernatta* is to stay the night. The figure
 and the flags of the real one are left out. One can
 walk up both, but not into the hotel.
 
@@ -220,7 +220,7 @@ descriptions and photos that were looked at and not copied.
   scan of 2018 has them; the one of 2025 shows new houses there.
 - **The cinema** (M14), the only one in town: the corner at Köpmansgatan with the four glass doors, the canopy of sheet
   metal that swells out over the pavement, the red neon, the low front with film posters and the terrace over it. Only
-  the front is made by hand. The neon says "Bikupan", the beehive, an invented name that plays on the real one. The front follows a photo
+  the front is made by hand. The neon says "Bio Grafen", an invented name: *biografen* is the cinema, and *grafen* is the count. The front follows a photo
   of 2009; that it looked the same in 1998 is a guess.
 - **Rådhuset** (L16): red plaster, a hipped roof of red tiles with six copper dormers on each side, the bay window of
   dark wood and the door with a balcony, to the east.
