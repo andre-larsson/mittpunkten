@@ -9,7 +9,7 @@ const FIRST = ['plain', 'tile', 'brick', 'plaster', 'concrete', 'asphalt', 'ston
   'greensash', 'roundglass', 'gothic', 'thatch'];           // the houses of tools/houses.mjs
 // Outdoors. A mesh and a bicycle have holes in them.
 const THINGS = ['mesh', 'bike', 'pump', 'prices', 'stripes', 'phonebox', 'timetable', 'posters', 'hoop', 'plate'];
-// Signs: what is written, the paint and the ground. Plain words for what a place is, never the name of a company.
+// Signs: what is written, the paint and the ground. Plain words for what a place is. The hotel and the cinema have invented names, made by tools/landmarks.mjs and `neon` in src/rooms.js.
 const BLUE = '#1f4a86', RED = '#9c2b26', GREEN = '#28573c', PALE = '#e9e4d2', DARK = '#26221f', OCHRE = '#c79a3a', WHITE = '#f4f2ea';
 export const WORDS = {
   bageri: ['BAGERI', PALE, '#6d3f28'], konditori: ['KONDITORI', DARK, '#e3cfa6'], skor: ['SKOR', WHITE, RED], tobak: ['TOBAK', '#f2d36a', '#23303f'], frisor: ['FRISÖR', DARK, PALE], blommor: ['BLOMMOR', WHITE, GREEN], foto: ['FOTO', '#f0c93c', '#2b2b2f'],

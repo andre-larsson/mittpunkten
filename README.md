@@ -193,7 +193,8 @@ says how anyone knows.
   flights after photos of 2012 to 2017. The number of steps and the height of the terrace are guesses,
   good to about half a metre.
 
-The sign says HOTELL: the name of the hotel, its figure and its flags are left out. One can
+The sign says HOTELL GRUS, an invented name: *grus* is gravel, and the real name is about stones. The figure
+and the flags of the real one are left out. One can
 walk up both, but not into the hotel.
 
 ### The houses that everybody knows
@@ -219,7 +220,7 @@ descriptions and photos that were looked at and not copied.
   scan of 2018 has them; the one of 2025 shows new houses there.
 - **The cinema** (M14), the only one in town: the corner at Köpmansgatan with the four glass doors, the canopy of sheet
   metal that swells out over the pavement, the red neon, the low front with film posters and the terrace over it. Only
-  the front is made by hand. The neon says "Bio" and not the name of the place, like all signs here. It follows a photo
+  the front is made by hand. The neon says "Bikupan", the beehive, an invented name that plays on the real one. The front follows a photo
   of 2009; that it looked the same in 1998 is a guess.
 - **Rådhuset** (L16): red plaster, a hipped roof of red tiles with six copper dormers on each side, the bay window of
   dark wood and the door with a balcony, to the east.
@@ -253,8 +254,9 @@ guess, set out by rule, and every thing looks for a free spot of its own.
 `data/years/1998-things.json` has what is named one by one: the petrol stations, the
 signs on public buildings (`signs`, by the id that the review page shows), single things
 on the street and rows of parked cars. Change it and run `npm run map`. The words and the
-colours of the signs are in `src/roomlooks.js`. They say what a place is, and never the
-name of a company. No source says where phone boxes and letter boxes stood in 1998:
+colours of the signs are in `src/roomlooks.js`. They say in plain words what a place is, which is
+a default that an agent chose. The hotel and the cinema have names of their own (André, 2026-12-27: "no real
+names on hotel/cinema, instead use invented parody names or names inspired by real location"). No source says where phone boxes and letter boxes stood in 1998:
 `streetSays` in the same file tells what each spot rests on.
 
 ### The cemeteries
@@ -440,7 +442,7 @@ outlines, and by address. The result is `data/years/1998-plan84.json`.
 
 - 208 buildings use it, and it wins over what is drawn by lot. Shops, flats, public buildings and
   industry get everything, villas and terraced homes only their material and year: private homes are
-  types, not portraits.
+  types, not portraits (André, 2026-12-27: "let private homes stay generic").
 - It is fourteen years older than the game. A house can have been painted or lost its shop since.
 - Where another house stands on the plot now, the entry is kept in `register` but not used.
 - `there` holds ten houses that the 1998 layer had left out by mistake. Four were found through the

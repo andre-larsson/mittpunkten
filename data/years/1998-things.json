@@ -1,5 +1,5 @@
 {
- "note": "What shows the use of places, for tools/things.mjs. Where a petrol station, a school or a shop is comes from the map of today and the building register, checked against the photo of 1998. What stands there, and every sign, is a guess. Signs carry plain words and never the name of a company.",
+ "note": "What shows the use of places, for tools/things.mjs. Where a petrol station, a school or a shop is comes from the map of today and the building register, checked against the photo of 1998. What stands there, and every sign, is a guess. Signs carry plain words for what a place is; the hotel and the cinema have invented names.",
  "fuel": [
   { "canopy": "w268330947", "stripe": [150, 48, 42], "pumps": 2, "why": "the roof stands in 1998, 2004 and 2026" },
   { "canopy": "w268302967", "stripe": [52, 92, 70], "pumps": 2, "why": "the roof stands in 1998, 2004 and 2026" },

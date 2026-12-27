@@ -198,7 +198,7 @@ export function buildCinema(D, has) {
   alongO('brick', r0 + 0.03, 0, deep, LOW, TOP, BRICK, 1); alongO('stone', r0 + 0.05, 0, deep, LOW, 0.7, STONE, 1); picture('cinemadoors', [(r0 + r1) / 2, 0, deep], r1 - r0, 3.25, STREET, undefined, 0.06);
   alongS('brick', w, r0, corner, b0 - 0.05, TOP, BRICK, -1); lid('asphalt', [[r0, w], [corner, w], [corner, deep], [r0, deep]], TOP, [86, 86, 88]);
   // The canopy: a band of sheet metal that swells out over the pavement, and a roof of flat pieces from it up to the wall.
-  const N = 9, rim = (t, more = 0) => [lerp(C.from[0], C.to[0], t), lerp(C.from[1], C.to[1], t) - (C.out + more) * Math.sin(Math.PI * t) ** 0.8], edge = [...Array(N + 1)].map((_, i) => rim(i / N)), neon = look('neon'), [n0, n1] = [2, 7];
+  const N = 9, rim = (t, more = 0) => [lerp(C.from[0], C.to[0], t), lerp(C.from[1], C.to[1], t) - (C.out + more) * Math.sin(Math.PI * t) ** 0.8], edge = [...Array(N + 1)].map((_, i) => rim(i / N)), neon = look('neon'), [n0, n1] = [1, 8];
   lid('panel', [...edge, [corner, w], [r1, deep], [r0, deep]], b0, [70, 66, 62], [], -1);
   for (let i = 0; i < N; i++) {
     const [p, q] = [edge[i], edge[i + 1]], n = [q[1] - p[1], 0.01, p[0] - q[0]], shine = TIN.map((v) => v * (0.97 + ((i * 7) % 5) * 0.015)), put = ([s, o], y) => [s, y, o], [u, v] = [rim(i / N, 0.09), rim((i + 1) / N, 0.09)], up = (t) => [lerp(r0 + 0.05, corner - 0.05, t), C.top, w - 0.02];
@@ -222,5 +222,5 @@ export function buildCinema(D, has) {
   const l = Math.hypot(e0 - corner, e1 - w), d = [(e0 - corner) / l, (e1 - w) / l], n = [d[1], 0, -d[0]], on = (u, y, off = 0) => [corner + d[0] * u + n[0] * off, y, w + d[1] * u + n[2] * off];
   for (const u of [1.1, 2.6, 4.1]) picture('sash', on(u, 5.75), 0.85, 1.85, n, [104, 108, 104]); for (const way of [1, -1]) sheet('plain', [on(0.4, 7.85, 0.05), on(4.8, 7.85, 0.05), on(4.8, 7.45, 0.75), on(0.4, 7.45, 0.75)], [62, 76, 98], [n[0], way, n[2]]);
   const rail = [[r0 + 0.1, TOP, w + 0.1], [corner, TOP, w + 0.1], on(l, TOP, -0.1)]; for (let i = 0; i < 2; i++) { const [a, b] = [rail[i], rail[i + 1]], m = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[2] - a[2]) / 0.9)); for (const h of [0.35, 0.65, 0.95]) beam('plain', [a[0], a[1] + h, a[2]], [b[0], b[1] + h, b[2]], 0.04, 0.04, DARK); for (let k = 0; k <= m; k++) { const s = lerp(a[0], b[0], k / m), o = lerp(a[2], b[2], k / m); beam('plain', [s, TOP, o], [s, TOP + 0.97, o], 0.05, 0.05, DARK); } }
-  globe(corner, TOP + 1.25, w + 0.15, 0.17); close(front, 'Bio'); out.lights = [[out.spot(2, 1), b0 - 0.1, D.along]]; return out;
+  globe(corner, TOP + 1.25, w + 0.15, 0.17); close(front, 'Bikupan'); out.lights = [[out.spot(2, 1), b0 - 0.1, D.along]]; return out;
 }
