@@ -39,7 +39,7 @@ export function loadYear(year) {
   return {
     about, layer, gone, parts, uses, came, past: year < BASE,
     roofs: both('roofs', 'roofs'), plan84: both('plan84', 'houses'), measured: both('heights', 'buildings'),
-    covers: covers(year), relief: relief(year), plants: own('trees', { trees: [], bushes: [] }),
+    covers: covers(year), relief: relief(year), plants: plants(own),
     crossings: standing(base('crossings'), there), station: standing(base('station'), there), landmarks: standing(base('landmarks'), there), things: things(base('things'), there),
     shops: own('shops', { shops: [] }).shops.length ? own('shops').shops : base('shops').shops.map(([, ...where]) => [null, ...where]),      // where there were shops later is the best guess for where the windows were, but not for what they sold
     graves: standing(base('graves').yards, there), sheds: base('outbuildings').buildings,
@@ -51,6 +51,11 @@ function standing(o, there) {
   if (!o || typeof o !== 'object') return o;
   if (Array.isArray(o)) return o.filter((v) => !v?.stood || there(v)).map((v) => standing(v, there));
   return Object.fromEntries(Object.entries(o).filter(([, v]) => !v?.stood || there(v)).map(([k, v]) => [k, standing(v, there)]));
+}
+
+// The trees and bushes of a year. The file that ends in -outside has what stands beyond the centre, where there is no laser scan.
+function plants(own) {
+  const { trees = [], bushes = [] } = own('trees'); return { trees: [...trees, ...own('trees-outside', { trees: [] }).trees], bushes };
 }
 
 // What stands on the street: [kind, x, z, stood]. A sign is a word, or { word, stood }.

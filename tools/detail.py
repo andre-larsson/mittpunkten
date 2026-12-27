@@ -103,6 +103,21 @@ class Area:
         return slice(r0, r1), slice(c0, c1), np.array(im, bool)
 
 
+    def paint(self, shapes):
+        """The cells inside any of the shapes. A shape is a list of rings: the outline first, then the holes."""
+        out = np.zeros((self.h, self.w), bool)
+        for rings in shapes:
+            k = self.mask([np.array(r, float) for r in rings])
+            if k: out[k[0], k[1]] |= k[2]
+        return out
+
+    def lines(self, ways):
+        """The cells under streets, paths or tracks: { line, width }."""
+        im = Image.new('L', (self.w, self.h)); d = ImageDraw.Draw(im)
+        for w in ways: d.line([((x - self.x0) / self.step, (z - self.z0) / self.step) for x, z in w['line']], fill=1, width=max(1, round(w['width'] * 0.8 / self.step)))
+        return np.array(im) > 0
+
+
 def polygons(blob):
     """The rings of a GeoPackage polygon or multipolygon."""
     flags = blob[3]; at = 8 + {0: 0, 1: 32, 2: 48, 3: 48, 4: 64}[(flags >> 1) & 7]; out = []
@@ -128,3 +143,17 @@ class Town(Area):
         kept = f'data/work/town-{year}-{self.step}.npy'
         if not os.path.exists(kept): np.save(kept, self.lay(sorted(glob.glob(f'{self.photos}{year}-*.json')), lambda p, m: np.asarray(Image.open(p[:-5] + '.pgm'))))
         return np.load(kept)
+
+
+class Ortho(Area):
+    """The whole town in the photos of 1998 and 2026, as tools/ortho.py laid them out. One metre to a cell."""
+    def __init__(self):
+        m = json.load(open('data/work/ortho-1998.json')); self.name, self.step, self.x0, self.z0, self.w, self.h = 'town', 1.0, m['west'], m['north'], m['width'], m['height']
+
+    def photo(self, year):
+        """1998 in grey, one value to a cell. 2026 in colour, two by two."""
+        if year == 1998: return np.fromfile('data/work/ortho-1998.gray', np.uint8).reshape(self.h, self.w)
+        out = np.zeros((self.h * 2, self.w * 2, 3), np.uint8); size = json.load(open(f'data/work/ortho-{year}.json'))['tile']
+        for p in glob.glob(f'data/work/ortho-{year}/[0-9]*_[0-9]*.jpg'):
+            i, j = (int(n) * size for n in os.path.basename(p)[:-4].split('_')); room = out[j:j + size, i:i + size]; t = np.asarray(Image.open(p).convert('RGB')); room[:t.shape[0], :t.shape[1]] = t[:room.shape[0], :room.shape[1]]
+        return out

@@ -89,6 +89,9 @@ they land in `data/raw/old/` (not in git). A file that is finished is not fetche
   The later photos and the 1998 one each give points; shadows are worked out from the
   heights and left out. Out: `data/years/1998-cover-<area>.gz`, `1998-trees.json`.
   `python3 tools/cover.py test` learns on the west half and checks on the east half.
+- `tools/outer-trees.py` finds the trees of 1998 and 2026 outside the centre, where there is no laser scan. It learns in
+  the centre what a tree looks like in both photos, and from the farmland what is none. A tree that stands in both years
+  keeps its place and has grown. Out: `data/years/1998-trees-outside.json` and `2026-trees-outside.json`.
 - `tools/facades.py` says what every building is, from the building register, and about
   when it was built, from the photos of 1957 and 1973. Out: `data/years/1998-uses.json`.
   99 larger houses that it could not settle were dated by eye, in `1998-ages-looked.json`.
@@ -392,6 +395,7 @@ To make the files of a year again:
     node tools/build-map.mjs                # where the houses and streets were
     python3 tools/cover-year.py 1957        # the ground and the trees, from the photo. `1957 test` says how good it is
     python3 tools/terrain.py 1957           # the heights of the ground. 1973 has the same, 2026 has its own
+    python3 tools/outer-trees.py            # 1998 and 2026 together: the trees outside the centre. `test` says how good it is
     python3 tools/newer.py                  # 2026 only: heights, roofs and use of the houses built after 1998
     python3 tools/shops.py 2026             # 2026 only: the shops of today
     node tools/build-map.mjs                # once more, with the new ground
@@ -636,7 +640,9 @@ to four bytes:
 - The little streams are only as high as the measured ground.
 - Hedges, walls and fences block the way. Gates are not open. Use N if stuck.
 - Disused and abandoned tracks are left out.
-- In 1998 and 2026 there are trees only in the centre. The station is the only place one can go into.
+- Outside the centre, the trees of 1998 and 2026 are read from the photos by a program. Woods, parks, rows and hedgerows
+  are mostly right, a single tree in a garden is often missed or made up, and heights are guesses. There are no bushes there.
+- The station is the only place one can go into.
 - In 1957 and 1973 only the lines on the ground, the houses, the trees and the kind of ground are from the photos. Walls,
   windows, signs and the heights of houses are guesses, and so are the fences and hedges outside the centre.
 - Names of streets and houses are those of 1998 in every year. Nobody has checked if they were the same in 1957.

@@ -16,7 +16,7 @@ For 2026 the laser of 2025 knows the trees. For the old years a tree was lower t
 """
 import glob, gzip, json, sys
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 import ortho as O
 from cover import BALLAST, FIELD, GRASS, GRAVEL, HARD, HOUSE, NAMES, SHRUB, WATER, WOOD, Learner, blur, crowns, grow, pairs, peaks, rough, shrink
 from detail import Area, Town
@@ -44,18 +44,8 @@ class Year:
     def inside(self, x, z): return self.A.x0 < x < self.A.x0 + self.A.w and self.A.z0 < z < self.A.z0 + self.A.h
     def blank(self): return np.zeros(self.shape, bool)
 
-    def paint(self, shapes):
-        m = self.blank()
-        for rings in shapes:
-            k = self.A.mask([np.array(r, float) for r in rings])
-            if k: m[k[0], k[1]] |= k[2]
-        return m
-
-    def lines(self, ways):
-        im = Image.new('L', self.shape[::-1]); d = ImageDraw.Draw(im)
-        for w in ways: d.line([(x - self.A.x0, z - self.A.z0) for x, z in w['line']], fill=1, width=max(1, round(w['width'] * 0.8)))
-        return np.array(im) > 0
-
+    def paint(self, shapes): return self.A.paint(shapes)
+    def lines(self, ways): return self.A.lines(ways)
     def kind(self, *names): return self.paint([[o] for _, kind, o in self.town['areas'] if kind in names])
 
     def learn(self, x, yes, no, where=None):
