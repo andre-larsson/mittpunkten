@@ -1,6 +1,7 @@
 // Screenshots of the built page at each named place, for a quick look at a build.
 //   npm run build && npm run shots          -> shots/*.png
 //   node tools/shots.mjs 600                -> the same with the fog at 600 m
+//   node tools/shots.mjs years              -> the same few spots in every year, shots/years/<spot>-<year>.png
 
 import { mkdirSync } from 'node:fs';
 import { open } from './browser.mjs';
@@ -11,6 +12,18 @@ const page = await open();
 await page.until('window.kp && !document.getElementById("go").disabled');
 await page.shot('shots/00-start.png');
 await page.eval('document.getElementById("start").hidden = true; document.getElementById("hud").hidden = false; kp.settings.coarse = false; kp.resize(); 1');
+if (process.argv[2] === 'years') {                         // [name, x, z, yaw, metres up, pitch]; 0 metres up is on foot
+  const SPOTS = [['station', -45, -14, -1.8, 0, 0], ['square', -66, -92, 0.35, 0, 0], ['yard', 40, 330, 0, 60, -0.35], ['north', -30, -520, 0, 45, -0.35], ['east', 560, 60, -1.2, 60, -0.35], ['southwest', -420, 430, 2.6, 60, -0.3], ['above', 0, 60, 0, 620, -1.45]];
+  mkdirSync('shots/years', { recursive: true });
+  for (const year of await page.eval('kp.travel.years.map((y) => y.year)')) {
+    await page.eval(`kp.travelTo(kp.travel.find(${year})); 1`); await page.until(`kp.travel.now.year === ${year}`); await page.eval('document.getElementById("mini").hidden = true; document.getElementById("when").hidden = false; 1');
+    for (const [name, x, z, yaw, up, pitch] of SPOTS) {
+      await page.eval(`kp.setFog(${up > 100 ? 1200 : 600}); kp.player.flying = false; kp.player.place({ x: ${x}, z: ${z}, yaw: ${yaw} }); kp.player.flying = ${up > 0}; kp.player.y += ${up}; kp.player.pitch = ${pitch}; 1`);
+      await page.sleep(900); await page.shot(`shots/years/${name}-${year}.png`);
+    }
+  }
+  if (page.log.length) console.log(page.log.join('\n')); await page.close(); process.exit(0);
+}
 if (fog) await page.eval(`kp.setFog(${fog}); 1`);
 const places = await page.eval('kp.pack.places.map((p) => p.name)');
 for (const [n, name] of places.entries()) {

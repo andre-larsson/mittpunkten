@@ -100,7 +100,8 @@ export function buildStenberget(D, { shadeOf }) {
 // ---------------------------------------------------------------- the hotel and its stairs
 
 export function buildHotel(D, outer, { groundAt, shadeOf }) {
-  const { out, sheet, alongS, alongO, level, box, beam, picture, bush, globe, floor, bar } = stage(D.at, D.along, shadeOf), { spot } = out, W = D.half, B = -D.deep, S = D.stairs, T = S.top, groundOf = (s, o) => groundAt(spot(s, o));
+  const { out, sheet, alongS, alongO, level, box, beam, picture, bush, globe, floor, bar } = stage(D.at, D.along, shadeOf), { spot } = out, W = D.half, B = -D.deep, S = D.stairs, groundOf = (s, o) => groundAt(spot(s, o));
+  const T = S ? S.top : Math.max(...[-6, 0, 6].map((s) => groundOf(s, 0.5))) + 0.12;      // the floor inside the doors. Without the stairs they are taken to open on the pavement
   const both = [-1, 1], pair = (f) => both.forEach(f), box2 = (k, a, b) => (k < 0 ? [-b, -a] : [a, b]);
   let low = Infinity; for (let s = -W; s <= W; s += 2) for (const o of [0, B / 2, B]) low = Math.min(low, groundOf(s, o)); low -= 0.4;
 
@@ -146,46 +147,50 @@ export function buildHotel(D, outer, { groundAt, shadeOf }) {
   // The name is invented: övernatta is to stay the night.
   for (const [word, foot] of [['HOTELL', 14.42], ['ÖVERNATTEN', 13.62]]) { const next = 0.54, first = -((word.length - 1) * next + 0.43) / 2; [...word].forEach((c, i) => { for (const [a0, a1, y0, y1] of STROKES[c]) { const s = first + i * next; box('plain', s + a0 * 0.43, s + a1 * 0.43, foot + y0 * 0.52, foot + y1 * 0.52, 0.04, 0.12, BLACK); } }); }
 
-  // The stairs: `run` is the height of every tread from the wall of the hotel outwards, `slope` what the feet follow.
-  const run = [], slope = [[0, T], [S.from, T]]; let o = S.from, y = T;
-  const flight = (count, rest) => { const o0 = o, y0 = y; for (let i = 0; i < count; i++) { y -= S.rise; const l = S.tread + (i === count - 1 ? rest : 0); run.push({ y, from: o, to: o + l, flight: flights.length }); o += l; } slope.push([o0 - S.tread / 2, y0], [o0 + (count - 0.5) * S.tread, y], [o, y]); flights.push({ from: o0, to: o0 + count * S.tread, end: o, high: y0, low: y }); };
-  const flights = []; for (let i = 0; i < S.flights; i++) flight(S.steps, i === S.flights - 1 ? S.foot : S.landing); flight(S.more, 0.1);
-  const path = slope.slice().sort((p, q) => p[0] - q[0]).filter((p, i, l) => i === 0 || p[0] - l[i - 1][0] > 1e-6), END = o, edge = flights[0].end;
-  const step = (at) => { for (let i = 1; i < path.length; i++) if (at <= path[i][0]) { const [p, q] = [path[i - 1], path[i]]; return p[1] + (q[1] - p[1]) * (at - p[0]) / (q[0] - p[0]); } return path.at(-1)[1]; };
-  const wide = (q) => (q.flight === 0 ? S.inner : W);
-  level('stone', T, -S.inner, S.inner, 0, S.from, TREAD);
-  for (const q of run) { alongS('concrete', q.from, -wide(q), wide(q), q.y, q.y + S.rise, GRANITE, 1); level(q.to - q.from > 0.6 ? 'stone' : 'concrete', q.y, -wide(q), wide(q), q.from, q.to, TREAD); }
-  alongS('concrete', END, -W, W, low, y, GRANITE, 1);
-  for (let i = 1; i < path.length; i++) { const [p, q] = [path[i - 1], path[i]], cut = p[0] < edge && q[0] > edge ? [[p, [edge, step(edge)]], [[edge, step(edge)], q]] : [[p, q]]; for (const [u, v] of cut) { const w = v[0] <= edge + 1e-6 ? S.inner : W; floor([[-w, u[1], u[0]], [w, u[1], u[0]], [w, v[1], v[0]], [-w, v[1], v[0]]]); } }
+  let END = 0;                                               // how far out they reach
+  if (S) stairs();
+  function stairs() {
+    // The stairs: `run` is the height of every tread from the wall of the hotel outwards, `slope` what the feet follow.
+    const run = [], slope = [[0, T], [S.from, T]]; let o = S.from, y = T;
+    const flight = (count, rest) => { const o0 = o, y0 = y; for (let i = 0; i < count; i++) { y -= S.rise; const l = S.tread + (i === count - 1 ? rest : 0); run.push({ y, from: o, to: o + l, flight: flights.length }); o += l; } slope.push([o0 - S.tread / 2, y0], [o0 + (count - 0.5) * S.tread, y], [o, y]); flights.push({ from: o0, to: o0 + count * S.tread, end: o, high: y0, low: y }); };
+    const flights = []; for (let i = 0; i < S.flights; i++) flight(S.steps, i === S.flights - 1 ? S.foot : S.landing); flight(S.more, 0.1);
+    const path = slope.slice().sort((p, q) => p[0] - q[0]).filter((p, i, l) => i === 0 || p[0] - l[i - 1][0] > 1e-6), edge = flights[0].end; END = o;
+    const step = (at) => { for (let i = 1; i < path.length; i++) if (at <= path[i][0]) { const [p, q] = [path[i - 1], path[i]]; return p[1] + (q[1] - p[1]) * (at - p[0]) / (q[0] - p[0]); } return path.at(-1)[1]; };
+    const wide = (q) => (q.flight === 0 ? S.inner : W);
+    level('stone', T, -S.inner, S.inner, 0, S.from, TREAD);
+    for (const q of run) { alongS('concrete', q.from, -wide(q), wide(q), q.y, q.y + S.rise, GRANITE, 1); level(q.to - q.from > 0.6 ? 'stone' : 'concrete', q.y, -wide(q), wide(q), q.from, q.to, TREAD); }
+    alongS('concrete', END, -W, W, low, y, GRANITE, 1);
+    for (let i = 1; i < path.length; i++) { const [p, q] = [path[i - 1], path[i]], cut = p[0] < edge && q[0] > edge ? [[p, [edge, step(edge)]], [[edge, step(edge)], q]] : [[p, q]]; for (const [u, v] of cut) { const w = v[0] <= edge + 1e-6 ? S.inner : W; floor([[-w, u[1], u[0]], [w, u[1], u[0]], [w, v[1], v[0]], [-w, v[1], v[0]]]); } }
 
-  pair((k) => {
-    // A white block at each end of the terrace, with lamps on it, and a bed with bushes beside it.
-    const [s0, s1] = box2(k, S.inner, S.block), top = T + 1.25; box('plaster', s0, s1, low, top, 0, edge, WHITE); box('plain', s0 - 0.05, s1 + 0.05, top, top + 0.07, 0, edge + 0.05, STEEL);
-    const [b0, b1] = box2(k, S.block, W), bed = flights[0].low + 0.3; alongO('brick', k * W, 0.02, edge, low, bed, BRICK, k); alongS('brick', edge, b0, b1, flights[0].low - 0.1, bed, BRICK, 1); level('turf', bed - 0.08, b0, b1, 0, edge, [70, 78, 52]); alongO('brick', k * (W - 0.25), 0.02, edge, bed - 0.1, bed, BRICK, -k); level('concrete', bed, ...box2(k, W - 0.25, W), 0.02, edge, [168, 140, 126]);
-    for (let i = 0; i < 6; i++) bush(k * (S.block + 0.75), bed - 0.1, 1.2 + i * 1.75, 0.7 + (i % 3) * 0.12, 1.1 + ((i * 5) % 4) * 0.22);
-    bar(k * S.inner, 0, k * S.inner, edge, -90, 90); bar(k * S.inner, edge, k * W, edge, -90, 90); bar(k * W, 0, k * W, edge, -90, 90);
-    for (const q of [3.6, 8.6]) {
-      const c = k * (S.inner + S.block) / 2, up = top + 0.07; box('plain', c - 0.06, c + 0.06, up, up + 2.7, q - 0.06, q + 0.06, OCHRE);
-      for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { beam('plain', [c, up + 2.2, q], [c + i * 0.62, up + 2.35, q + j * 0.62], 0.06, 0.06, OCHRE); globe(c + i * 0.62, up + 2.58, q + j * 0.62, 0.21); }
-      (out.lights ??= []).push([spot(c, q), up + 2.6 - groundOf(c, q), D.along]);
+    pair((k) => {
+      // A white block at each end of the terrace, with lamps on it, and a bed with bushes beside it.
+      const [s0, s1] = box2(k, S.inner, S.block), top = T + 1.25; box('plaster', s0, s1, low, top, 0, edge, WHITE); box('plain', s0 - 0.05, s1 + 0.05, top, top + 0.07, 0, edge + 0.05, STEEL);
+      const [b0, b1] = box2(k, S.block, W), bed = flights[0].low + 0.3; alongO('brick', k * W, 0.02, edge, low, bed, BRICK, k); alongS('brick', edge, b0, b1, flights[0].low - 0.1, bed, BRICK, 1); level('turf', bed - 0.08, b0, b1, 0, edge, [70, 78, 52]); alongO('brick', k * (W - 0.25), 0.02, edge, bed - 0.1, bed, BRICK, -k); level('concrete', bed, ...box2(k, W - 0.25, W), 0.02, edge, [168, 140, 126]);
+      for (let i = 0; i < 6; i++) bush(k * (S.block + 0.75), bed - 0.1, 1.2 + i * 1.75, 0.7 + (i % 3) * 0.12, 1.1 + ((i * 5) % 4) * 0.22);
+      bar(k * S.inner, 0, k * S.inner, edge, -90, 90); bar(k * S.inner, edge, k * W, edge, -90, 90); bar(k * W, 0, k * W, edge, -90, 90);
+      for (const q of [3.6, 8.6]) {
+        const c = k * (S.inner + S.block) / 2, up = top + 0.07; box('plain', c - 0.06, c + 0.06, up, up + 2.7, q - 0.06, q + 0.06, OCHRE);
+        for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { beam('plain', [c, up + 2.2, q], [c + i * 0.62, up + 2.35, q + j * 0.62], 0.06, 0.06, OCHRE); globe(c + i * 0.62, up + 2.58, q + j * 0.62, 0.21); }
+        (out.lights ??= []).push([spot(c, q), up + 2.6 - groundOf(c, q), D.along]);
+      }
+      // The side of the stairs below the bed, as far as it stands over the ground.
+      let last = edge; while (last < END && step(last) + 0.4 > groundOf(k * W, last) + 0.15) last += 0.25;
+      if (last > edge + 0.5) {
+        const us = [edge, ...path.map((p) => p[0]).filter((v) => v > edge && v < last), last], rail = us.map((v) => [k * W, step(v) + 0.4, v]); for (const [way, s] of [[k, k * W], [-k, k * (W - 0.28)]]) sheet('brick', [[s, low, edge], [s, low, last], ...rail.slice().reverse().map((p) => [s, p[1], p[2]])], BRICK, [way, 0, 0]);
+        rail.slice(1).forEach((p, i) => { const q = rail[i]; sheet('concrete', [[k * W, q[1], q[2]], [k * W, p[1], p[2]], [k * (W - 0.28), p[1], p[2]], [k * (W - 0.28), q[1], q[2]]], [168, 140, 126], [0, 1, 0]); }); alongS('brick', last, ...box2(k, W - 0.28, W), low, rail.at(-1)[1], BRICK, 1);
+        bar(k * (W - 0.14), edge, k * (W - 0.14), last, -90, 90);
+      }
+    });
+    // Four rows of planters go down with the steps, and a handrail beside the two in the middle.
+    for (const f of flights.slice(0, S.flights)) for (const c of S.planters) {
+      const [o0, o1, h0, h1] = [f.from + 0.3, f.to + 0.05, f.high + 0.32, f.low + 0.85], s0 = c - S.wide / 2, s1 = c + S.wide / 2, e = 0.17, at = (u) => h0 + (h1 - h0) * (u - o0) / (o1 - o0);
+      for (const [s, way] of [[s0, -1], [s1, 1]]) sheet('stone', [[s, f.high - 0.4, o0], [s, f.low - 0.05, o1], [s, h1, o1], [s, h0, o0]], GRANITE, [way, 0, 0]);
+      alongS('stone', o1, s0, s1, f.low - 0.05, h1, GRANITE, 1); alongS('stone', o0, s0, s1, f.high - 0.4, h0, GRANITE, -1);
+      sheet('concrete', [[s0, h0, o0], [s1, h0, o0], [s1, h1, o1], [s0, h1, o1]], TREAD, [0, 1, 0]); sheet('turf', [[s0 + e, at(o0 + e) + 0.02, o0 + e], [s1 - e, at(o0 + e) + 0.02, o0 + e], [s1 - e, at(o1 - e) + 0.02, o1 - e], [s0 + e, at(o1 - e) + 0.02, o1 - e]], [70, 78, 52], [0, 1, 0]);
+      for (let i = 0; i < 3; i++) { const u = o0 + 0.5 + i * (o1 - o0 - 1) / 2; bush(c + (i - 1) * 0.08, at(u), u, 0.38 + ((i * 3 + f.from) % 2) * 0.05, 0.42 + ((i * 5 + Math.abs(c)) % 3) * 0.12); }
+      bar(s0, o0, s1, o0, -90, 90); bar(s1, o0, s1, o1, -90, 90); bar(s1, o1, s0, o1, -90, 90); bar(s0, o1, s0, o0, -90, 90);
+      if (Math.abs(c) < 5) { const s = c - Math.sign(c) * (S.wide / 2 + 0.12); beam('plain', [s, f.high + 0.85, f.from], [s, f.low + 0.85, f.to], 0.05, 0.05, STEEL); for (const [u, h] of [[f.from, f.high], [f.to, f.low]]) box('plain', s - 0.025, s + 0.025, h - 0.2, h + 0.85, u - 0.025, u + 0.025, STEEL); }
     }
-    // The side of the stairs below the bed, as far as it stands over the ground.
-    let last = edge; while (last < END && step(last) + 0.4 > groundOf(k * W, last) + 0.15) last += 0.25;
-    if (last > edge + 0.5) {
-      const us = [edge, ...path.map((p) => p[0]).filter((v) => v > edge && v < last), last], rail = us.map((v) => [k * W, step(v) + 0.4, v]); for (const [way, s] of [[k, k * W], [-k, k * (W - 0.28)]]) sheet('brick', [[s, low, edge], [s, low, last], ...rail.slice().reverse().map((p) => [s, p[1], p[2]])], BRICK, [way, 0, 0]);
-      rail.slice(1).forEach((p, i) => { const q = rail[i]; sheet('concrete', [[k * W, q[1], q[2]], [k * W, p[1], p[2]], [k * (W - 0.28), p[1], p[2]], [k * (W - 0.28), q[1], q[2]]], [168, 140, 126], [0, 1, 0]); }); alongS('brick', last, ...box2(k, W - 0.28, W), low, rail.at(-1)[1], BRICK, 1);
-      bar(k * (W - 0.14), edge, k * (W - 0.14), last, -90, 90);
-    }
-  });
-  // Four rows of planters go down with the steps, and a handrail beside the two in the middle.
-  for (const f of flights.slice(0, S.flights)) for (const c of S.planters) {
-    const [o0, o1, h0, h1] = [f.from + 0.3, f.to + 0.05, f.high + 0.32, f.low + 0.85], s0 = c - S.wide / 2, s1 = c + S.wide / 2, e = 0.17, at = (u) => h0 + (h1 - h0) * (u - o0) / (o1 - o0);
-    for (const [s, way] of [[s0, -1], [s1, 1]]) sheet('stone', [[s, f.high - 0.4, o0], [s, f.low - 0.05, o1], [s, h1, o1], [s, h0, o0]], GRANITE, [way, 0, 0]);
-    alongS('stone', o1, s0, s1, f.low - 0.05, h1, GRANITE, 1); alongS('stone', o0, s0, s1, f.high - 0.4, h0, GRANITE, -1);
-    sheet('concrete', [[s0, h0, o0], [s1, h0, o0], [s1, h1, o1], [s0, h1, o1]], TREAD, [0, 1, 0]); sheet('turf', [[s0 + e, at(o0 + e) + 0.02, o0 + e], [s1 - e, at(o0 + e) + 0.02, o0 + e], [s1 - e, at(o1 - e) + 0.02, o1 - e], [s0 + e, at(o1 - e) + 0.02, o1 - e]], [70, 78, 52], [0, 1, 0]);
-    for (let i = 0; i < 3; i++) { const u = o0 + 0.5 + i * (o1 - o0 - 1) / 2; bush(c + (i - 1) * 0.08, at(u), u, 0.38 + ((i * 3 + f.from) % 2) * 0.05, 0.42 + ((i * 5 + Math.abs(c)) % 3) * 0.12); }
-    bar(s0, o0, s1, o0, -90, 90); bar(s1, o0, s1, o1, -90, 90); bar(s1, o1, s0, o1, -90, 90); bar(s0, o1, s0, o0, -90, 90);
-    if (Math.abs(c) < 5) { const s = c - Math.sign(c) * (S.wide / 2 + 0.12); beam('plain', [s, f.high + 0.85, f.from], [s, f.low + 0.85, f.to], 0.05, 0.05, STEEL); for (const [u, h] of [[f.from, f.high], [f.to, f.low]]) box('plain', s - 0.025, s + 0.025, h - 0.2, h + 0.85, u - 0.025, u + 0.025, STEEL); }
   }
 
   // The rest of the house is older: concrete and rows of windows, and a hall with a ridge in the middle. Ordinary walls and roofs do for that.

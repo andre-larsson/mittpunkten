@@ -11,9 +11,13 @@ const BLINK = (t) => (Math.abs(Math.sin(Math.floor(t * 21) * 91.3) * 4753.5) % 1
 
 export class Night {
   constructor({ scene, renderer, world, player, pack, sky, weather, year }) {
-    Object.assign(this, { scene, world, player, pack, sky, weather, year }); weather.thunder = (wait, loud) => this.sound?.thunder(wait, loud, player.indoors); this.want = 0; this.real = false; this.sun = 0; this.way = 0; this.at = null; this.dim = [1, 1, 1]; this.lamps = new Lamps(renderer, scene); this.sound = null; this.mute = false; this.stride = 0;
-    const t = this.t = pack.tunnel; if (!t) return;
-    LIGHT.tunnelAt.value.set(...t.at, ...t.along); LIGHT.tunnelEnd.value = t.end; t.tubes.forEach(([s, works], n) => LIGHT.tubes.value[n].set(s, works, works));
+    Object.assign(this, { scene, world, player, sky, weather, year }); weather.thunder = (wait, loud) => this.sound?.thunder(wait, loud, player.indoors); this.want = 0; this.real = false; this.sun = 0; this.way = 0; this.at = null; this.dim = [1, 1, 1]; this.lamps = new Lamps(renderer, scene); this.sound = null; this.mute = false; this.stride = 0;
+    this.enter(pack);
+  }
+  // The tunnel was not as long in every year.
+  enter(pack) {
+    const t = this.t = pack.tunnel; LIGHT.tunnelAt.value.set(...t.at, ...t.along); LIGHT.tunnelEnd.value = t.end;
+    LIGHT.tubes.value.forEach((tube, n) => { const [s, works] = t.tubes[n] ?? [-999, 0]; tube.set(s, works, works); });
     this.event = new Blackout(t);
   }
   get dark() { return this.want === 1; }

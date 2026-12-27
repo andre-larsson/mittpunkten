@@ -1,6 +1,6 @@
 // The Confidence Score on the map of the town: how good the evidence is for what the
 // game shows of 1998. tools/confidence.mjs works the scores out, and the map build
-// writes them to public/map/confidence.json, in the same order as the houses and the
+// writes them to public/map/1998/confidence.json, in the same order as the houses and the
 // roads of plan.json. src/map.js owns the sheet and calls `paint` after the town.
 
 import { GRID, gridRef } from './grid.js';

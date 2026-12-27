@@ -6,6 +6,9 @@ body { font: 14px/1.4 ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospa
 #hud { position: fixed; left: 12px; bottom: 10px; text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 6px #000a; pointer-events: none; }
 #street { font-size: 20px; min-height: 28px; }
 #stats { margin: 4px 0 0; font: inherit; font-size: 12px; opacity: 0.85; white-space: pre-wrap; max-width: calc(100vw - 48px - clamp(130px, 22vmin, 210px)); }
+#when, #whenever { display: flex; gap: 6px; } #when { position: fixed; left: 12px; top: 28px; } #when[hidden] { display: none; } #whenever { margin: 0 0 10px; } #whenever button { flex: 1; }
+#when button, #whenever button { font-size: 13px; padding: 5px 10px; background: #1c2022b0; color: #f2f0e8; border: 1px solid #f2f0e860; border-radius: 3px; }
+#when button[aria-pressed="true"], #whenever button[aria-pressed="true"] { background: #f2f0e8; color: #1c2022; }
 #credit { position: fixed; right: 10px; top: 8px; font-size: 11px; opacity: 0.75; text-shadow: 0 1px 2px #000; pointer-events: none; }
 
 #mini { position: fixed; right: 12px; bottom: 12px; width: clamp(130px, 22vmin, 210px); aspect-ratio: 1; border-radius: 50%; border: 2px solid #f2f0e8; box-shadow: 0 1px 8px #0009; pointer-events: none; }
@@ -51,5 +54,6 @@ td { padding: 2px 14px 2px 0; vertical-align: top; }
 td:first-child { opacity: 0.75; white-space: nowrap; }
 .small { font-size: 12px; opacity: 0.7; margin: 6px 0 0; }
 #flash { position: fixed; left: 0; right: 0; top: 34px; text-align: center; text-shadow: 0 1px 2px #000, 0 0 6px #0008; pointer-events: none; }
+@media (max-width: 700px) { #credit { left: 12px; } #when { top: 56px; } #flash { top: 96px; } }      /* the credit takes three lines there */
 #black { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 #say { position: fixed; left: 50%; bottom: 24%; transform: translateX(-50%); width: min(620px, calc(100vw - 48px)); text-align: center; font-size: 17px; text-shadow: 0 1px 3px #000, 0 0 10px #000; pointer-events: none; }

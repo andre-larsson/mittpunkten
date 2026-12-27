@@ -1,11 +1,15 @@
-// Turns the frozen map extract into the pack that the game loads.
-//   node tools/build-map.mjs
-// In:  data/raw/eslov.osm.json.gz   (OpenStreetMap, ODbL)
-// Out: public/map/eslov.bin         (index + one blob per 200 m tile)
+// Turns the frozen map extract into the packs that the game loads, one for each year.
+//   node tools/build-map.mjs          every year in data/years/index.json
+//   node tools/build-map.mjs 1973     only that one (after 1998, which settles how the houses look)
+// In:  data/raw/eslov.osm.json.gz     (OpenStreetMap, ODbL)
+//      data/years                     (what differed in that year, read by tools/years.mjs)
+// Out: public/map/<year>/eslov.bin    (index + one blob per 200 m tile)
+//      public/map/years.json          (the years there are)
 // The same input always gives the same output. The layout of the pack is
 // described in README.md.
 
-import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
+import { spawn as launch } from 'node:child_process';
+import { readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import earcut from 'earcut';
 import * as G from './geo.mjs';
@@ -22,6 +26,18 @@ import { tellPlaces } from './places.mjs';
 import { buildEastChapel, buildLakeFarm, buildOldCinema, buildPool, buildSchoolGables, buildTownHall, buildWestChapel } from './houses.mjs';
 import { buildThings } from './things.mjs';
 import { placeLamps, LOW, BARE } from './lamps.mjs';
+import { INDEX, YEARS, loadYear } from './years.mjs';
+
+// Every year in a run of its own, because a build keeps what it knows in this file.
+if (!process.argv[2]) {
+  save('public/map/years.json', JSON.stringify({ start: INDEX.start, years: INDEX.years }));
+  const run = (year) => new Promise((done) => { let said = ''; const made = launch(process.execPath, [process.argv[1], `${year}`]); for (const out of [made.stdout, made.stderr]) out.on('data', (d) => { said += d; }); made.on('close', (code) => { console.log(said.trimEnd()); done(code); }); });
+  const first = INDEX.years.find((y) => y.researched).year, codes = [await run(first)];      // the others need the looks of its houses
+  if (!codes[0]) codes.push(...await Promise.all(YEARS.filter((year) => year !== first).map(run)));
+  process.exit(codes.some((code) => code !== 0) ? 1 : 0);
+}
+const YEAR = Number(process.argv[2]), OUT = `public/map/${YEAR}`, FIRST = INDEX.years.find((y) => y.researched).year;
+const LOOKS = YEAR === FIRST ? null : JSON.parse(readFileSync('data/work/looks.json'));      // see `families`
 
 const TILE = 200;                                           // metres
 const ORIGIN = { lat: 55.8377321, lon: 13.3051287 };        // the station, as the map has it
@@ -31,68 +47,38 @@ const LIGHT = unit([-0.45, 0.8, 0.4]);                      // from the south-we
 const raw = JSON.parse(gunzipSync(readFileSync('data/raw/eslov.osm.json.gz')));
 const project = G.projector(ORIGIN.lat, ORIGIN.lon);
 const pts = (geometry) => geometry.filter(Boolean).map((g) => project(g.lat, g.lon));
-// The year layer: what to leave out of today's map, and what to put back, to
-// get the town of that year. `--today` builds the map as it is now.
-const YEAR = 1998, yearFile = `data/years/${YEAR}.json`;
-const layer = !process.argv.includes('--today') && existsSync(yearFile) ? JSON.parse(readFileSync(yearFile)) : null;
-const gone = new Set(layer ? [...layer.gone.buildings, ...layer.gone.ways, ...layer.gone.areas] : []);
-const parts = new Map(Object.entries(layer?.parts ?? {}).filter(([id]) => !layer.decided[id]));
-// How the roofs looked, read off the aerial photos.
-const roofFile = `data/years/${YEAR}-roofs.json`, roofs = layer && existsSync(roofFile) ? JSON.parse(readFileSync(roofFile)).roofs : {};
-// What the conservation plan of 1984 says about the older houses, one by one.
-const planFile = `data/years/${YEAR}-plan84.json`, PLAN84 = layer && existsSync(planFile) ? JSON.parse(readFileSync(planFile)).houses : {};
-// Walls and roofs measured from laser scans, for the areas that tools/heights.py has done.
-const heightFile = `data/years/${YEAR}-heights.json`, measured = layer && existsSync(heightFile) ? JSON.parse(readFileSync(heightFile)).buildings : {};
-// The ground square metre by square metre, and trees, for the areas that tools/cover.py has done.
-const covers = [], coverAt = (x, z) => { for (const c of covers) { const i = Math.floor(x - c.x), k = Math.floor(z - c.z); if (i >= 0 && k >= 0 && i < c.width && k < c.height) return c.cells[k * c.width + i]; } return 0; };
-if (layer) for (const f of readdirSync('data/years').filter((n) => n.startsWith(`${YEAR}-cover-`)).sort()) {
-  const all = gunzipSync(readFileSync(`data/years/${f}`)), cut = all.indexOf(10); covers.push({ ...JSON.parse(all.subarray(0, cut)), cells: all.subarray(cut + 1) });
-}
+// What is known about the year: what to leave out of today's map, what to put back, and how it looked. See tools/years.mjs.
+const { about: ABOUT, came, layer, gone, parts, roofs, plan84: PLAN84, measured, covers, uses, relief, plants, crossings, station: STATION, landmarks: LANDMARKS, things: THINGS, shops: SHOPS, graves, sheds } = loadYear(YEAR);
+const coverAt = (x, z) => { for (const c of covers) { const i = Math.floor(x - c.x), k = Math.floor(z - c.z); if (i >= 0 && k >= 0 && i < c.width && k < c.height) return c.cells[k * c.width + i]; } return 0; };
 // Ground that somebody has looked at and found to be another kind than the squares say. Grass and trees stay.
-for (const { outer, cover } of layer?.grounds ?? []) for (const c of covers) for (let k = 0; k < c.height; k++) for (let i = 0; i < c.width; i++) if (c.cells[k * c.width + i] === 4 && G.pointInRing([c.x + i + 0.5, c.z + k + 0.5], outer)) c.cells[k * c.width + i] = cover;
+for (const { outer, cover } of layer.grounds) for (const c of covers) for (let k = 0; k < c.height; k++) for (let i = 0; i < c.width; i++) if (c.cells[k * c.width + i] === 4 && G.pointInRing([c.x + i + 0.5, c.z + k + 0.5], outer)) c.cells[k * c.width + i] = cover;
 const covered = (t) => covers.some((c) => t.i * TILE >= c.x && t.k * TILE >= c.z && (t.i + 1) * TILE <= c.x + c.width && (t.k + 1) * TILE <= c.z + c.height);
-// What each building was used for and about when it was built, from tools/facades.py.
-const useFile = `data/years/${YEAR}-uses.json`, uses = existsSync(useFile) ? JSON.parse(readFileSync(useFile)).uses : {};
-// The ground, from tools/terrain.py: heights over the station in cm, every 2 m in the middle of town and every 20 m around it.
-const groundFile = `data/years/${YEAR}-ground.gz`, relief = existsSync(groundFile) ? readRelief(gunzipSync(readFileSync(groundFile))) : null;
-function readRelief(all) {
-  const cut = all.indexOf(10), head = JSON.parse(all.subarray(0, cut)); let o = cut + 1;
-  const grid = (reach, step) => { const n = 2 * reach / step + 1, cm = new Int16Array(n * n); for (let k = 0; k < n; k++) for (let i = 0, h = 0; i < n; i++, o += 2) cm[k * n + i] = h += all.readInt16LE(o); return { reach, step, n, cm }; };
-  return { near: grid(head.reach, head.step), far: grid(head.far, head.wide) };
-}
-const crossFile = `data/years/${YEAR}-crossings.json`, crossings = layer && existsSync(crossFile) ? JSON.parse(readFileSync(crossFile)) : { hidden: [], barriers: [] };
-// The station is made by hand, by tools/station.mjs.
-const stationFile = `data/years/${YEAR}-station.json`, STATION = layer && existsSync(stationFile) ? JSON.parse(readFileSync(stationFile)) : null;
-// Stenberget and the hotel with its stairs are made by hand too, by tools/landmarks.mjs.
-const markFile = `data/years/${YEAR}-landmarks.json`, LANDMARKS = layer && existsSync(markFile) ? JSON.parse(readFileSync(markFile)) : null;
-// So are the houses that everybody knows, by tools/portraits.mjs, tools/towers.mjs and tools/houses.mjs: map id -> what it is called in the file, and who makes it.
-const PORTRAITS = new Map(LANDMARKS ? [['church', buildChurch], ['civicHall', buildCivicHall], ['oldTower', buildOldTower], ['newTower', buildNewTower], ['silo', buildSilo], ['lostSilo', buildSilo], ['lagerhus', buildLagerhus],
-  ['townHall', buildTownHall], ['oldCinema', buildOldCinema], ['eastChapel', buildEastChapel], ['westChapel', buildWestChapel], ['lakeFarm', buildLakeFarm]].map(([name, make]) => [LANDMARKS[name].building, [LANDMARKS[name], make]]) : []);
-const SPIRITS = LANDMARKS?.spirits; for (const id of SPIRITS?.replaces ?? []) gone.add(id);
-// What shows the use of places: pumps, signs, swings. Set out by tools/things.mjs.
-const thingFile = `data/years/${YEAR}-things.json`, THINGS = layer && existsSync(thingFile) ? JSON.parse(readFileSync(thingFile)) : null;
-// Where there are shops today, from tools/shops.py: the only evidence for where shop windows belong.
-const shopFile = `data/years/${YEAR}-shops.json`, SHOPS = layer && existsSync(shopFile) ? JSON.parse(readFileSync(shopFile)).shops : [];
+// Of the older years only the middle of town is known. Around it there are fields, the main roads and the railway.
+const inBox = ([x, z]) => !ABOUT.box || (x >= ABOUT.box[0] && z >= ABOUT.box[1] && x <= ABOUT.box[2] && z <= ABOUT.box[3]), COUNTRY = /^(motorway|trunk|primary|secondary|tertiary|rail|farmland|farmyard|forest|wood|water|meadow|grassland|wetland)/;
+const inTown = (kind, line) => { if (!ABOUT.box || COUNTRY.test(kind) || line.every(inBox)) return [line]; const out = [[]]; for (const p of G.subdivide(line, 5)) if (inBox(p)) out.at(-1).push(p); else if (out.at(-1).length) out.push([]); return out.filter((l) => l.length > 1); };
+// Houses that everybody knows are made by hand, by tools/portraits.mjs, tools/towers.mjs and tools/houses.mjs: map id -> what it is called in the file, and who makes it.
+const PORTRAITS = new Map([['church', buildChurch], ['civicHall', buildCivicHall], ['oldTower', buildOldTower], ['newTower', buildNewTower], ['silo', buildSilo], ['lostSilo', buildSilo], ['lagerhus', buildLagerhus],
+  ['townHall', buildTownHall], ['oldCinema', buildOldCinema], ['eastChapel', buildEastChapel], ['westChapel', buildWestChapel], ['lakeFarm', buildLakeFarm]].filter(([name]) => LANDMARKS[name]).map(([name, make]) => [LANDMARKS[name].building, [LANDMARKS[name], make]]));
+const SPIRITS = LANDMARKS.spirits; for (const id of SPIRITS?.replaces ?? []) gone.add(id);
 const OLDEST = 2013;      // the year of the oldest map with shops. One that is first known later gets a window, but no word on its sign.
 // The cemeteries, quarter by quarter.
-const graveFile = `data/years/${YEAR}-graves.json`, GRAVES = layer && existsSync(graveFile) ? JSON.parse(readFileSync(graveFile)).yards : [], YARDS = GRAVES.map(layGraves);
-const plantFile = `data/years/${YEAR}-trees.json`, plants = layer && existsSync(plantFile) ? JSON.parse(readFileSync(plantFile)) : { trees: [], bushes: [] };
+const GRAVES = graves.filter((y) => inBox(Object.values(y.frames)[0].at)), YARDS = GRAVES.map(layGraves);
 // Things that stood then with another outline or another course than today.
-const shapes = new Map(Object.entries(layer?.shapes ?? {}).filter(([id]) => !gone.has(id)));
+const shapes = new Map(Object.entries(layer.shapes).filter(([id]) => !gone.has(id)));
 // The cinema has an outline with a corner to go into. It is newer than the plan of 1984, which tells of the houses that stood there before.
-const CINEMA = LANDMARKS?.cinema;
+const CINEMA = LANDMARKS.cinema;
 if (CINEMA) {
   const [ux, uz] = CINEMA.along, there = ([s, o]) => [CINEMA.at[0] + ux * s - uz * o, CINEMA.at[1] + uz * s + ux * o];
   shapes.set(CINEMA.building, { outer: CINEMA.outline.map(there) }); measured[CINEMA.building] = { parts: CINEMA.parts.map(({ ring, ...part }) => ({ ...part, rings: [ring.map(there)] })) };
   for (const id of CINEMA.newer) PLAN84[id] = [{ built: 1987, wall: ['brick', 'redBrick'], roof: 'brown' }];
 }
 // Two of them are on no map of today, and some houses beside them are built like all others but known better than the map tells.
-const placed = (D) => ([s, o]) => [D.at[0] + D.along[0] * s - D.along[1] * o, D.at[1] + D.along[1] * s + D.along[0] * o], BACK = LANDMARKS ? [LANDMARKS.oldCinema, LANDMARKS.lakeFarm] : [], ORDINARY = LANDMARKS?.ordinary ?? { houses: [], know: {} };
+const placed = (D) => ([s, o]) => [D.at[0] + D.along[0] * s - D.along[1] * o, D.at[1] + D.along[1] * s + D.along[0] * o], BACK = [LANDMARKS.oldCinema, LANDMARKS.lakeFarm].filter(Boolean), ORDINARY = LANDMARKS.ordinary;
 for (const D of [...BACK, ...ORDINARY.houses]) for (const id of D.replaces ?? []) gone.add(id);
 for (const h of ORDINARY.houses) { measured[h.id] = { parts: h.parts.map(({ ring, ...part }) => ({ ...part, rings: [ring.map(placed(h))] })) }; uses[h.id] = h.use; PLAN84[h.id] = h.plan; }
 for (const [id, k] of Object.entries(ORDINARY.know)) { if (k.plan) PLAN84[id] = k.plan; if (k.wall) measured[id] = { parts: [{ wall: k.wall, rise: k.rise, roof: k.roof }] }; }
 // Written beside the old file and then put in its place, so that nobody reads half a file.
-function save(file, data) { writeFileSync(`${file}.new`, data); renameSync(`${file}.new`, file); }
+function save(file, data) { mkdirSync(file.slice(0, file.lastIndexOf('/')), { recursive: true }); writeFileSync(`${file}.new`, data); renameSync(`${file}.new`, file); }
 const count = { left: 0, cut: 0, reshaped: 0, roadsBack: 0, added: 0, buildings: 0, walls: 0, doors: 0, gabled: 0, hipped: 0, flat: 0, measured: 0, roads: 0, rails: 0, areas: 0, barriers: 0 };
 
 const shadeOf = (v) => { const n = unit(v); return 0.68 + 0.32 * Math.max(0, n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]); };
@@ -109,11 +95,11 @@ function tileAt(p) {
 }
 
 // Stenberget comes first, because it changes the ground.
-const stenberget = LANDMARKS && buildStenberget(LANDMARKS.stenberget, { shadeOf }), byHand98 = stenberget ? [stenberget] : [];
-if (stenberget && relief) { const { reach, step, n, cm } = relief.near; for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const y = stenberget.ground([i * step - reach, k * step - reach]); if (y !== null) cm[k * n + i] = Math.round(y * 100); } }
+const stenberget = buildStenberget(LANDMARKS.stenberget, { shadeOf }), handmade = [stenberget];
+{ const { reach, step, n, cm } = relief.near; for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const y = stenberget.ground([i * step - reach, k * step - reach]); if (y !== null) cm[k * n + i] = Math.round(y * 100); } }
 
 // Round a pool the ground is level. The laser scans are newer than the pools of 1998, and what they saw there is something else.
-for (const { at, along: [ux, uz], half: [a, b] } of relief && LANDMARKS ? LANDMARKS.pools : []) {
+for (const { at, along: [ux, uz], half: [a, b] } of LANDMARKS.pools) {
   const { reach, step, n, cm } = relief.near, near = [], rim = [], far = a + b + 12, first = (v) => Math.max(0, Math.floor((v - far + reach) / step)), last = (v) => Math.min(n - 1, Math.ceil((v + far + reach) / step));
   for (let k = first(at[1]); k <= last(at[1]); k++) for (let i = first(at[0]); i <= last(at[0]); i++) { const x = i * step - reach - at[0], z = k * step - reach - at[1], d = Math.hypot(Math.max(0, Math.abs(x * ux + z * uz) - a), Math.max(0, Math.abs(z * ux - x * uz) - b)); if (d < 8) near.push([k * n + i, d]); if (d > 0 && d < 3) rim.push(cm[k * n + i]); }
   const level = rim.sort((p, q) => p - q)[rim.length >> 1]; for (const [c, d] of near) { const u = Math.max(0, Math.min(1, (d - 3.5) / 4.5)); cm[c] = Math.round(level + (cm[c] - level) * u * u * (3 - 2 * u)); }
@@ -129,14 +115,14 @@ function gridOf(i, k) {
     return { n: m, cm: out };
   };
   let g = { n: 2, cm: new Int16Array(4) };
-  if (relief && x0 >= -relief.near.reach && x0 + TILE <= relief.near.reach && z0 >= -relief.near.reach && z0 + TILE <= relief.near.reach) {
-    const fine = take(relief.near, 2), exact = STATION && i >= -1 && i <= 0 && k >= -1 && k <= 0;      // the tunnel runs close under the ground there
+  if (x0 >= -relief.near.reach && x0 + TILE <= relief.near.reach && z0 >= -relief.near.reach && z0 + TILE <= relief.near.reach) {
+    const fine = take(relief.near, 2), exact = i >= -1 && i <= 0 && k >= -1 && k <= 0;      // the tunnel runs close under the ground there
     for (const by of exact ? [2] : [20, 10, 4, 2]) {
       g = by === 2 ? fine : take(relief.near, by); if (by === 2) break;
       const off = []; for (let b = 0; b < fine.n; b++) for (let a = 0; a < fine.n; a++) off.push(Math.abs(heightIn(g.cm, g.n, a / (fine.n - 1), b / (fine.n - 1)) - fine.cm[b * fine.n + a]));
       off.sort((p, q) => p - q); if (off[Math.floor(off.length * 0.99)] <= 20 && off.at(-1) <= 70) break;
     }
-  } else if (relief) g = take(relief.far, 20);
+  } else g = take(relief.far, 20);
   grids.set(id, g); return g;
 }
 function groundAt([x, z]) { const i = Math.floor(x / TILE), k = Math.floor(z / TILE), g = gridOf(i, k); return heightIn(g.cm, g.n, x / TILE - i, z / TILE - k) / 100; }
@@ -191,7 +177,7 @@ function triangles({ outer, holes }) {
 
 // ---------------------------------------------------------------- the station, which is made by hand
 
-const station98 = STATION && buildStation(STATION, raw.elements.filter((e) => e.type === 'way' && e.tags?.railway === 'rail').map((e) => ({ id: `w${e.id}`, line: pts(e.geometry) })), shadeOf);
+const railway = buildStation(STATION, raw.elements.filter((e) => e.type === 'way' && e.tags?.railway === 'rail').map((e) => ({ id: `w${e.id}`, line: pts(e.geometry) })), shadeOf);
 function placeFaces(faces) {
   const mean = (p, j) => p.reduce((v, q) => v + q[j], 0) / p.length;
   for (const f of faces) { const t = tileAt([mean(f.pos, 0), mean(f.pos, 2)]).room; for (let j = 0; j < 3; j++) { t.pos.push(...f.pos[j]); t.col.push(...f.col[j]); t.uv.push(...f.uv[j]); t.look.push(f.look + (f.own ? 128 : 0)); } }
@@ -206,15 +192,15 @@ function placeMade(made) {
   for (const [a, b, low, high] of made.bars) { const p = G.subdivide([a, b], 25); for (let i = 0; i < p.length - 1; i++) tileAt(G.mid(p[i], p[i + 1])).under.push([p[i], p[i + 1], low, high]); }
 }
 
-// The town as a drawing, for the map in the game: public/map/plan.json.
-const plan = { areas: [], water: [], roads: [], rails: [], houses: [] };
+// The town as a drawing, for the map in the game: plan.json.
+const plan = { areas: [], water: [], roads: [], rails: [], houses: [] }, grounds = [];      // `grounds` is what the areas are: [id, kind, outline]
 
 // ---------------------------------------------------------------- flat ground
 
 // Areas are cut at the tile edges, so a field is there under your feet even
 // when most of it is far away.
-function addArea(poly, colour, order) {
-  plan.areas.push({ colour, order, size: Math.abs(G.signedArea(poly.outer)), rings: [poly.outer, ...poly.holes] });
+function addArea(poly, colour, order, kind) {
+  if (!ABOUT.box || !/^(residential|industrial|commercial|retail|railway|construction|grass|grassland|garden|flowerbed|orchard|bicycle_parking)$/.test(kind)) plan.areas.push({ colour, order, size: Math.abs(G.signedArea(poly.outer)), rings: [poly.outer, ...poly.holes] });
   const size = Math.abs(G.signedArea(poly.outer)), parts = new Map();
   for (const tri of triangles(poly)) {
     const xs = tri.map((p) => p[0]), zs = tri.map((p) => p[1]);
@@ -320,7 +306,7 @@ function roleOf(edges, a, b, parts, own) {
 // Which walls have shop windows, and where along them: [from, to] as shares of the wall.
 const SHOPWORDS = /^(livsmedel|lagpris|kopcentrum|livs|kiosk|gatukok|butik|blommor|lantbruk)$/, busyAt = (p) => SHOPS.filter((s) => G.dist(p, [s[1], s[2]]) < 85).length;
 function shopWalls(house, faces, known) {
-  const say = THINGS?.shops?.[house.id]; if (say === false) return;
+  const say = THINGS.shops[house.id]; if (say === false) return;
   const open = faces.filter((e) => (e.role === 'front' || e.role === 'street') && e.l > 3), own = SHOPS.filter((s) => s[3] === house.id), front = open.find((e) => e.role === 'front'); if (!open.length) return;
   const some = (e, u) => { const half = Math.min(0.5, 4.8 / e.l); u = Math.max(half, Math.min(1 - half, u)); const s = [u - half, u + half]; e.shop = e.shop ? [Math.min(e.shop[0], s[0]), Math.max(e.shop[1], s[1])] : s; };
   // The plan of 1984 says which walls of the older houses had shop windows, and which houses had none.
@@ -333,18 +319,20 @@ function shopWalls(house, faces, known) {
     if (open.some((e) => e.shop?.[1] - e.shop?.[0] === 1)) break;
     const e = open.slice().sort((p, q) => toEdge([x, z], p.a, p.b) - toEdge([x, z], q.a, q.b))[0]; some(e, ((x - e.a[0]) * (e.b[0] - e.a[0]) + (z - e.a[1]) * (e.b[1] - e.a[1])) / (e.l * e.l));
   }
-  if (typeof say === 'string' || SHOPWORDS.test(THINGS?.signs?.[house.id] ?? '')) { const e = front ?? open[0]; if (!e.shop) { if (house.area > 900 || e.l < 14) e.shop = [0, 1]; else some(e, 0.5); } }
+  if (typeof say === 'string' || SHOPWORDS.test(THINGS.signs[house.id] ?? '')) { const e = front ?? open[0]; if (!e.shop) { if (house.area > 900 || e.l < 14) e.shop = [0, 1]; else some(e, 0.5); } }
   if (open.some((e) => e.shop)) count.shops = (count.shops ?? 0) + 1;
 }
 
 
 // Houses of one estate: the same use and nearly the same size, close together. They get the same number, and so the same look.
+// The numbers of the researched year hold for every year, or a house would change its colour when one travels in time.
 function families(houses) {
   const top = new Map(houses.map((h) => [h, h])), root = (h) => { while (top.get(h) !== h) h = top.get(h); return h; }, cells = new Map();
   for (const h of houses) put(cells, h.c, h);
   for (const h of houses) for (const o of nearby(cells, h.c, 2)) if (o !== h && o.use === h.use && Math.abs(o.area - h.area) < 0.05 * h.area && G.dist(o.c, h.c) < 45) { const a = root(h), b = root(o); if (a !== b) top.set(a.n < b.n ? b : a, a.n < b.n ? a : b); }
   const size = new Map(); for (const h of houses) size.set(root(h), (size.get(root(h)) ?? 0) + 1);
-  for (const h of houses) h.family = size.get(root(h)) >= 3 ? root(h).n : h.n;
+  for (const h of houses) h.family = LOOKS?.[h.id] ?? (size.get(root(h)) >= 3 ? root(h).n : h.n);
+  if (!LOOKS) save('data/work/looks.json', JSON.stringify(Object.fromEntries(houses.map((h) => [h.id, h.family]))));
 }
 
 // The height of the floor: that of the pavement along the door and the street. If the ground rises a lot behind the house, a bit higher.
@@ -448,24 +436,25 @@ function addBuilding(e, poly) {
   let area = G.signedArea(outer) + holes.reduce((s, h) => s + G.signedArea(h), 0);
   if (area < 2) return;
   if (e.type) features.buildings.push({ id: key(e), kind: e.tags.building, name: e.tags.name, area: Math.round(area), outer: r2(outer), holes: holes.map(r2) });
+  if (!inBox(G.centroid(outer))) return;
   if (e.type && gone.has(key(e))) { count.left++; return; }
   if (e.type && shapes.has(key(e))) {                          // as it was: the same building with the outline of that year
     const then = shapes.get(key(e)); shapes.delete(key(e)); count.reshaped++;
     if (then.outer) addBuilding({ id: e.id, tags: e.tags, seen: key(e) }, { outer: G.cleanRing(then.outer), holes: poly.holes.filter((h) => h.every((p) => G.pointInRing(p, then.outer))) });
     return;
   }
-  if (e.type && STATION?.replaces.includes(key(e))) { const c = G.centroid(outer); outlines.push({ c, ring: outer, reach: Math.max(...outer.map((p) => G.dist(p, c))) }); plan.houses.push({ id: key(e), kind: e.tags.building, rings: [outer] }); return; }
+  if (e.type && STATION.replaces.includes(key(e))) { const c = G.centroid(outer); outlines.push({ c, ring: outer, reach: Math.max(...outer.map((p) => G.dist(p, c))) }); plan.houses.push({ id: key(e), kind: e.tags.building, rings: [outer] }); return; }
   const at = G.centroid(outer), twin = standing.find((h) => Math.abs(h.c[0] - at[0]) < 1.5 && Math.abs(h.c[1] - at[1]) < 1.5 && Math.abs(h.area - area) < area * 0.03);
   if (twin) { console.warn(`  ${e.seen ?? key(e)} is the same house as ${twin.id}, and is left out`); count.left++; return; }      // the map of today has some house twice
-  const byHand = e.type && STATION?.station === key(e);
-  if (byHand) { outer = G.signedArea(station98.outline) < 0 ? station98.outline.slice().reverse() : station98.outline; area = G.signedArea(outer); }
+  const byHand = e.type && STATION.station === key(e);
+  if (byHand) { outer = G.signedArea(railway.outline) < 0 ? railway.outline.slice().reverse() : railway.outline; area = G.signedArea(outer); }
   plan.houses.push({ id: e.seen ?? (e.type ? key(e) : `${e.id}`), kind: e.tags.building, rings: [outer, ...holes] });
-  const c = G.centroid(outer), t = tileAt(c), s = S.buildingStyle(e.tags, e.id, area, outer.length, roofs[e.seen ?? (e.type ? key(e) : '')]), H = s.wall, scan = measured[e.seen ?? (e.type ? key(e) : '')], laser = byHand ? { parts: [...station98.house, scan.parts[1]] } : scan, known = uses[e.seen ?? (e.type ? key(e) : '')] ?? (area > 120 && schoolYards.some((r) => G.pointInRing(c, r)) ? ['school', 0] : undefined);
-  const known98 = byHand ? poly.outer : outer; outlines.push({ c, ring: known98, reach: Math.max(...known98.map((p) => G.dist(p, c))) });
+  const c = G.centroid(outer), t = tileAt(c), s = S.buildingStyle(e.tags, e.id, area, outer.length, roofs[e.seen ?? (e.type ? key(e) : '')]), H = s.wall, scan = measured[e.seen ?? (e.type ? key(e) : '')], laser = byHand ? { parts: [...railway.house, scan.parts[1]] } : scan, known = uses[e.seen ?? (e.type ? key(e) : '')] ?? (area > 120 && schoolYards.some((r) => G.pointInRing(c, r)) ? ['school', 0] : undefined);
+  const then = byHand ? poly.outer : outer; outlines.push({ c, ring: then, reach: Math.max(...then.map((p) => G.dist(p, c))) });
   const edges = (ring) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]]);
   count.buildings++;
   const told = PLAN84[e.seen ?? (e.type ? key(e) : `${e.id}`)] ?? PLAN84[`${e.id}`]; if (told?.[0].roof) s.roofCol = S.ROOF_COLOURS[told[0].roof];
-  const house = { told, rings: [outer, ...holes], c, area, use: known?.[0] ?? e.tags.building, n: standing.length, byHand, id: e.seen ?? (e.type ? key(e) : ''), drawn: [] }; standing.push(house);
+  const house = { told, rings: [outer, ...holes], c, area, use: known?.[0] ?? e.tags.building, n: LOOKS?.[e.seen ?? (e.type ? key(e) : '')] ?? (LOOKS ? 1e6 + (parseInt(`${e.id}`.replace(/\D/g, '')) || 0) % 1e6 : standing.length), byHand, id: e.seen ?? (e.type ? key(e) : ''), drawn: [] }; standing.push(house);
   outer.forEach((p, i) => { for (const q of G.subdivide([p, outer[(i + 1) % outer.length]], 12)) put(standCells, q, house); }); put(standCells, c, house);
   raise.push(() => build(e, house, t, s, H, laser, known, outer, holes, area, c, edges));
 }
@@ -473,7 +462,7 @@ function addBuilding(e, poly) {
 // The second half waits until every building and street is known.
 function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
   if (s.roof === 'slab') {                                   // a roof on posts: petrol stations, carports
-    const fuel = THINGS?.fuel.some((f) => f.canopy === house.id), top = laser?.parts[0].wall ?? H, under = top - (fuel ? 0.75 : 0.3); lift = floorOf(outer, []);
+    const fuel = THINGS.fuel.some((f) => f.canopy === house.id), top = laser?.parts[0].wall ?? H, under = top - (fuel ? 0.75 : 0.3); lift = floorOf(outer, []);
     for (const [a, b] of edges(outer)) wall(t, a, b, under, top, fuel ? [214, 212, 204] : s.wallCol);
     lid(t, { outer, holes: [] }, top, s.roofCol); lid(t, { outer, holes: [] }, under, fuel ? [206, 204, 196] : dark(s.wallCol, 0.8), DOWN);
     house.canopy = { H: top, under, lift }; return;
@@ -489,15 +478,15 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
   if (CINEMA?.building === house.id) for (const e of faces) { const m = G.mid(e.a, e.b), [ux, uz] = CINEMA.along, s = (m[0] - CINEMA.at[0]) * ux + (m[1] - CINEMA.at[1]) * uz, o = (m[1] - CINEMA.at[1]) * ux - (m[0] - CINEMA.at[0]) * uz; if (s > CINEMA.recess.from[0] - 0.1 && o < CINEMA.front.deep + 0.1) e.role = 'blind'; }      // no shop and no door where its front is made by hand
   const portrait = PORTRAITS.get(house.id);
   if (portrait) {                                            // a house made by hand from the ground up, and nothing of the ordinary one
-    const made = portrait[1](portrait[0], { shadeOf, base: floorOf(outer, faces) }); byHand98.push(made); count.portraits = (count.portraits ?? 0) + 1;
+    const made = portrait[1](portrait[0], { shadeOf, base: floorOf(outer, faces) }); handmade.push(made); count.portraits = (count.portraits ?? 0) + 1;
     for (const [a, b] of edges(made.solid)) collide(a, b);
     return;
   }
   if (!house.byHand) shopWalls(house, faces, known);
   if (faces.some((e) => e.role === 'front')) count.doors++;
   lift = house.byHand ? 0 : floorOf(outer, faces); drawn = house.drawn;
-  if (CINEMA?.building === house.id) byHand98.push(buildCinema(CINEMA, { shadeOf, base: groundAt([CINEMA.at[0], CINEMA.at[1]]) }));
-  if (LANDMARKS?.hotel.building === house.id) { const hotel = buildHotel(LANDMARKS.hotel, outer, { groundAt, shadeOf }); byHand98.push(hotel); laser = { parts: hotel.parts(lift) }; }
+  if (CINEMA?.building === house.id) handmade.push(buildCinema(CINEMA, { shadeOf, base: groundAt([CINEMA.at[0], CINEMA.at[1]]) }));
+  if (LANDMARKS.hotel?.building === house.id) { const hotel = buildHotel(LANDMARKS.hotel, outer, { groundAt, shadeOf }); handmade.push(hotel); laser = { parts: hotel.parts(lift) }; }
   if (laser) {
     // Its parts have the outline they were measured with, so each goes to the tile of the whole building.
     for (const ring of house.byHand ? laser.parts.at(-1).rings : [outer, ...holes]) for (const [a, b] of edges(ring)) collide(a, b);
@@ -536,7 +525,7 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
 }
 
 function addBarrier(points, { width, height, colour }) {
-  const dense = G.subdivide(points, 3), p = relief ? bends(dense, dense.map(groundAt), 0.1, 40).map((i) => dense[i]) : G.subdivide(points, 40), { left, right } = G.offsetLine(p, width), top = dark(colour, 1.1), hs = p.map(groundAt), up = (q, n, y) => at(q, hs[n] + y), low = -0.25;
+  const dense = G.subdivide(points, 3), p = bends(dense, dense.map(groundAt), 0.1, 40).map((i) => dense[i]), { left, right } = G.offsetLine(p, width), top = dark(colour, 1.1), hs = p.map(groundAt), up = (q, n, y) => at(q, hs[n] + y), low = -0.25;
   for (let i = 0; i < p.length - 1; i++) {
     const t = tileAt(G.mid(p[i], p[i + 1]));
     for (const [q, n, r, m] of [[left[i + 1], i + 1, left[i], i], [right[i], i, right[i + 1], i + 1]]) face(t, [up(q, n, low), up(r, m, low), up(r, m, height), up(q, n, height)], [dark(colour), dark(colour), colour, colour], [r[1] - q[1], 0, q[0] - r[0]]);
@@ -558,7 +547,7 @@ function crosses(line, ring) {
 // The stretches of a road or a hedge that were there. A line can have been
 // there in part, and it stops at the wall of a building that stood then.
 function stretches(id, line) {
-  const squares = parts.get(id) ?? [], near = (layer?.added ?? []).filter((b) => line.length && crosses(line, b.outer));
+  const squares = parts.get(id) ?? [], near = layer.added.filter((b) => line.length && crosses(line, b.outer));
   if (!squares.length && !near.length) return [line];
   const out = []; let run = [];
   // Only the bends of the map's own line and the two ends are kept, not every 3 m.
@@ -589,15 +578,16 @@ for (const e of raw.elements) {
   const isArea = e.type === 'relation' || (closed(e) && (!tags.highway || tags.area === 'yes' || tags.highway === 'platform'));
   const style = S.areaStyle(tags);
   if (isArea && style) {
-    const polys = polysOf(e);
-    if (polys.length) features.areas.push({ id: key(e), kind: tags.landuse || tags.amenity || tags.leisure || tags.natural || tags.highway || tags.place || 'area', outers: polys.map((p) => r2(p.outer)) });
+    const polys = polysOf(e), kind = tags.landuse || tags.amenity || tags.leisure || tags.natural || tags.highway || tags.place || 'area';
+    if (polys.length) features.areas.push({ id: key(e), kind, outers: polys.map((p) => r2(p.outer)) });
     const then = shapes.get(key(e));
-    if (then?.outer) { addArea({ outer: G.cleanRing(then.outer), holes: [] }, style.colour, style.order); count.reshaped++; }
-    else if (!gone.has(key(e))) for (const poly of polys) addArea(poly, style.colour, style.order);
+    if (gone.has(key(e))) continue;
+    for (const poly of then?.outer ? [{ outer: G.cleanRing(then.outer), holes: [] }] : polys) if (COUNTRY.test(kind) || inBox(G.centroid(poly.outer))) { addArea(poly, style.colour, style.order, kind); grounds.push([key(e), kind, r2(poly.outer)]); }
+    if (then?.outer) count.reshaped++;
     continue;
   }
   if (e.type !== 'way') continue;
-  const line = pts(e.geometry), there = !gone.has(key(e));
+  const line = pts(e.geometry), there = !gone.has(key(e)), kept = (piece) => inTown(tags.highway ?? tags.barrier, piece);
 
   if (tags.highway) {
     const strips = S.roadStyle(tags);
@@ -605,7 +595,7 @@ for (const e of raw.elements) {
     features.ways.push({ id: key(e), kind: tags.highway, name: tags.name, width: strips.at(-1).width, level: tags.tunnel ? 'tunnel' : tags.bridge ? 'bridge' : undefined, line: r2(line) });
     if (!there) continue;
     if (shapes.has(key(e))) count.reshaped++;
-    for (const piece of shapes.has(key(e)) ? [shapes.get(key(e)).line] : stretches(key(e), line)) {
+    for (const piece of (shapes.has(key(e)) ? [shapes.get(key(e)).line] : stretches(key(e), line)).flatMap(kept)) {
       if (!crossings.hidden.includes(key(e))) { for (const s of strips) addStrip(piece, s); plan.roads.push([strips.at(-1).width, tags.highway, piece, key(e)]); }
       if (!tags.tunnel) { addStreet(tags.highway, piece); if (!tags.bridge) litRoads.push({ kind: tags.highway, lit: tags.lit, name: tags.name, width: strips.at(-1).width, line: piece }); }
       if (!tags.tunnel) for (const p of piece) roadPoints.push(p);
@@ -617,24 +607,24 @@ for (const e of raw.elements) {
     if (!there) continue;
     tracks.push(line); plan.rails.push(line); count.rails++;
   } else if (tags.railway === 'platform' || tags.public_transport === 'platform') {
-    addStrip(line, { width: 3, colour: [140, 138, 132], order: 7 });
+    if (inBox(line[0])) addStrip(line, { width: 3, colour: [140, 138, 132], order: 7 });
   } else if (S.WATERWAY[tags.waterway] && !tags.tunnel) {
     addStrip(line, S.WATERWAY[tags.waterway]); plan.water.push([S.WATERWAY[tags.waterway].width, line]);
   } else if (S.BARRIERS[tags.barrier]) {
     features.ways.push({ id: key(e), kind: tags.barrier, width: S.BARRIERS[tags.barrier].width, line: r2(line) });
-    if (there) for (const piece of stretches(key(e), line)) addBarrier(piece, S.BARRIERS[tags.barrier]);
+    if (there) for (const piece of stretches(key(e), line).flatMap(kept)) addBarrier(piece, S.BARRIERS[tags.barrier]);
   }
 }
 
 // Garages and sheds that only the building register has, from tools/outbuildings.py. Their ids begin with b.
-const shedFile = `data/years/${YEAR}-outbuildings.json`;
-for (const b of layer && existsSync(shedFile) ? JSON.parse(readFileSync(shedFile)).buildings : []) addBuilding({ type: 'b', id: b.id.slice(1), tags: { building: b.area >= 14 ? 'garage' : 'shed' } }, { outer: G.cleanRing(b.outer), holes: [] });
+for (const b of sheds) addBuilding({ type: 'b', id: b.id.slice(1), tags: { building: b.area >= 14 ? 'garage' : 'shed' } }, { outer: G.cleanRing(b.outer), holes: [] });
 
-for (const r of layer?.roads ?? []) {                         // roads of that year that are not in the map of today
-  for (const piece of stretches(r.id, r.line)) { addStreet(r.kind, piece); if (r.name) nameStreet(piece, r.name); const strips = S.roadStyle({ highway: r.kind }) ?? []; for (const s of strips) addStrip(piece, s); if (strips.length) { plan.roads.push([strips.at(-1).width, r.kind, piece, r.id]); litRoads.push({ kind: r.kind, name: r.name, width: strips.at(-1).width, line: piece }); } }
+for (const r of layer.roads) {                               // roads of that year that are not in the map of today
+  for (const piece of stretches(r.id, r.line).flatMap((l) => inTown(r.kind, l))) { addStreet(r.kind, piece); if (r.name) nameStreet(piece, r.name); const strips = S.roadStyle({ highway: r.kind }) ?? []; for (const s of strips) addStrip(piece, s); if (strips.length) { plan.roads.push([strips.at(-1).width, r.kind, piece, r.id]); litRoads.push({ kind: r.kind, name: r.name, width: strips.at(-1).width, line: piece }); } }
   roadPoints.push(...r.line); count.roadsBack++;
 }
-for (const b of layer?.added ?? []) {
+for (const { line } of layer.tracks) { tracks.push(line); plan.rails.push(line); count.rails++; }
+for (const b of layer.added) {
   if (gone.has(`added-${b.id}`)) continue;
   addBuilding({ id: 9e11 + Number(b.id), tags: { building: b.kind || 'yes' }, seen: `added-${b.id}` }, { outer: G.cleanRing(ORDINARY.know[`added-${b.id}`]?.outline ?? b.outer), holes: [] });
   count.added++;
@@ -650,11 +640,12 @@ for (const [n, D] of [...BACK, ...ORDINARY.houses].entries()) { addBuilding({ id
 families(standing);
 for (const f of raise) f();
 // Its yard, the sculptures, the pools and the gables of the folk high school: made by hand, and no houses.
-for (const [D, make] of LANDMARKS ? [[SPIRITS, buildYard], [LANDMARKS.school, buildSchoolGables], ...LANDMARKS.pools.map((d) => [d, buildPool]), ...LANDMARKS.sculptures.map((d) => [d, buildSculpture])] : []) {
-  const made = make(D, { shadeOf, base: groundAt(D.ground ?? D.at) }); byHand98.push(made); made.solid.forEach((p, i) => collide(p, made.solid[(i + 1) % made.solid.length]));
+for (const [D, make] of [[SPIRITS, buildYard], [LANDMARKS.school, buildSchoolGables], ...LANDMARKS.pools.map((d) => [d, buildPool]), ...LANDMARKS.sculptures.map((d) => [d, buildSculpture])]) {
+  if (!D) continue;
+  const made = make(D, { shadeOf, base: groundAt(D.ground ?? D.at) }); handmade.push(made); made.solid.forEach((p, i) => collide(p, made.solid[(i + 1) % made.solid.length]));
 }
 lift = 0;
-for (const made of [station98, ...byHand98]) if (made) placeMade(made);
+for (const made of [railway, ...handmade]) placeMade(made);
 
 // ---------------------------------------------------------------- the railway and its bridges
 
@@ -747,10 +738,9 @@ function addCover(list) {
 // A crown leans out over the street, and its top is not always above the
 // trunk. A trunk that lands on a road is moved off it, at most 3 m.
 const roadCells = new Map(), cellOf = (x, z) => `${Math.floor(x / 20)},${Math.floor(z / 20)}`;
-const goneWays = new Set(layer?.gone.ways ?? []);
-const nowRoads = features.ways.filter((w) => S.isRoad(w.kind) && !goneWays.has(w.id) && w.level !== 'tunnel').map((w) => ({ ...w, line: layer?.shapes?.[w.id]?.line ?? w.line }));
-for (const w of [...nowRoads, ...(layer?.roads ?? []).map((r) => ({ ...r, width: S.roadStyle({ highway: r.kind })?.at(-1).width ?? 2 }))]) {
-  if (station98 && w.line.every(station98.onPlatform)) continue;                                           // a path on a platform does not cross the track beside it
+const nowRoads = features.ways.filter((w) => S.isRoad(w.kind) && !gone.has(w.id) && w.level !== 'tunnel').map((w) => ({ ...w, line: layer.shapes[w.id]?.line ?? w.line }));
+for (const w of [...nowRoads, ...layer.roads.map((r) => ({ ...r, width: S.roadStyle({ highway: r.kind })?.at(-1).width ?? 2 }))]) {
+  if (w.line.every(railway.onPlatform)) continue;                                           // a path on a platform does not cross the track beside it
   const p = G.subdivide(w.line, 10);
   for (let i = 0; i < p.length - 1; i++) { const m = cellOf(...G.mid(p[i], p[i + 1])); if (!roadCells.has(m)) roadCells.set(m, []); roadCells.get(m).push([p[i], p[i + 1], w.width / 2 + 0.5]); }
 }
@@ -783,13 +773,13 @@ for (const y of YARDS) {
 }
 count.trees = 0; count.bushes = 0;
 for (const [x, z, h, r] of plants.trees) {
-  const p = byHand98.reduce((q, made) => q && made.tree(q), offRoad([x, z]));
+  const p = handmade.reduce((q, made) => q && made.tree(q), offRoad([x, z]));
   if (!p) continue;
   tileAt(p).plants.push([p[0], p[1], h, r, 0]); count.trees++;
   const b = 0.12 + h * 0.012, c = [[-b, -b], [b, -b], [b, b], [-b, b]].map((d) => [p[0] + d[0], p[1] + d[1]]);
   c.forEach((a, i) => tileAt(p).walls.push([a, c[(i + 1) % 4]]));
 }
-for (const [x, z, h] of plants.bushes) if (offRoad([x, z])?.[0] === x && byHand98.every((made) => made.bush([x, z]))) { tileAt([x, z]).plants.push([x, z, h, Math.max(0.7, Math.min(1.3, h * 0.6)), 1]); count.bushes++; }
+for (const [x, z, h] of plants.bushes) if (offRoad([x, z])?.[0] === x && handmade.every((made) => made.bush([x, z]))) { tileAt([x, z]).plants.push([x, z, h, Math.max(0.7, Math.min(1.3, h * 0.6)), 1]); count.bushes++; }
 
 // ---------------------------------------------------------------- places and the start
 
@@ -801,9 +791,10 @@ const clearance = (p) => Math.min(99, ...outlines.filter((o) => G.dist(p, o.c) <
 // the building it is named after, looking at that building.
 const places = [];
 for (const name of S.PLACES) {
-  const called = (layer && S.THEN[name]) || name;
+  const called = S.THEN[name] ?? name;
   const e = raw.elements.find((x) => x.tags && x.tags.name === name && x.type !== 'node');
   if (!e) { console.warn(`  place not on the map: ${name}`); continue; }
+  if (!came(name) || !inBox(pts(e.type === 'relation' ? e.members.find((m) => m.geometry).geometry : e.geometry)[0])) continue;
   const poly = polysOf(e)[0];
   if (!poly) { const line = pts(e.geometry), m = line[Math.floor(line.length / 2)]; places.push({ name: called, x: m[0], z: m[1], yaw: 0 }); continue; }
   const c = G.centroid(poly.outer);
@@ -821,24 +812,24 @@ const spawn = { x: station.x, z: station.z, yaw: yawTowards([station.x, station.
 
 // ---------------------------------------------------------------- things that show what a place is for
 
-let shown = { faces: [], things: [], marks: [] };
-if (THINGS) {
-  shown = buildThings(THINGS, {
-    raw, key, gone, shapes, polysOf, pts, groundAt, shadeOf, lay, collide, houses: standing, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], streetsNear: (p) => nearby(streetCells, p, 2), roadsNear, tracks, toEdge, shops: SHOPS.map((s) => (s[4] > OLDEST ? [null, ...s.slice(1)] : s)), stones: YARDS.flatMap((y) => y.stones),
-    trees: [...tiles.values()].flatMap((t) => t.plants), keepOff: [...places.map((p) => [p.x, p.z, 4]), ...(STATION ? [[...station98.spot(-20, 0), 7]] : []), ...byHand98.flatMap((made) => made.keep)], hard: (p) => { const c = coverAt(p[0], p[1]); return c === 4 ? 'yes' : !c && 'maybe'; },
+let shown;
+{
+  shown = buildThings(THINGS, { year: YEAR, whole: !ABOUT.box, inBox,
+    raw, key, gone, shapes, polysOf, pts, groundAt, shadeOf, lay, collide, houses: standing, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], streetsNear: (p) => nearby(streetCells, p, 2), roadsNear, tracks, toEdge, shops: SHOPS.map((s) => (s[4] > OLDEST && s[4] > YEAR ? [null, ...s.slice(1)] : s)), stones: YARDS.flatMap((y) => y.stones),
+    trees: [...tiles.values()].flatMap((t) => t.plants), keepOff: [...places.map((p) => [p.x, p.z, 4]), [...railway.spot(-20, 0), 7], ...handmade.flatMap((made) => made.keep)], hard: (p) => { const c = coverAt(p[0], p[1]); return c === 4 ? 'yes' : !c && 'maybe'; },
   });
-  shown.marks.push(...byHand98.map((made) => made.mark));
+  shown.marks.push(...handmade.map((made) => made.mark));
   // The lamps come last and take what room is left.
   const { frame } = shown.room, light = [...shown.lights], DARKLY = [44, 44, 46];
-  if (station98) {
-    const at = (s, o) => station98.spot(s, o), along = (() => { const [a, b] = [at(0, 0), at(0, 1)]; return [b[0] - a[0], b[1] - a[1]]; })(), over = (p, y) => y - groundAt(p);
+  {
+    const at = (s, o) => railway.spot(s, o), along = (() => { const [a, b] = [at(0, 0), at(0, 1)]; return [b[0] - a[0], b[1] - a[1]]; })(), over = (p, y) => y - groundAt(p);
     for (let o = 20; o < 88; o += 11) light.push([at(23.45, o), over(at(23.45, o), 4.3), along, BARE]);                // under the platform roof
     for (const o of [-34, -10, 24, 52, 80, 108, 136, 164]) light.push([at(9.3, o), over(at(9.3, o), 5.1), along, LOW]); // on the first platform
     for (const o of [100, 128, 156]) light.push([at(23.45, o), over(at(23.45, o), 5.1), along, LOW]);
     for (const o of [22, 50, 78]) light.push([at(39.5, o), over(at(39.5, o), 5.1), along, LOW]);
-    light.push([at(-17.3, 0), over(at(-17.3, 0), 3.9), along, BARE], [at(STATION.tunnel.end + 5, 7.5), 4.6, along, LOW]);
+    light.push([at(-17.3, 0), over(at(-17.3, 0), 3.9), along, BARE], ...(STATION.tunnel.mouth ? [[at(railway.tunnel.end + 5, 7.5), 4.6, along, LOW]] : []));
   }
-  for (const made of byHand98) for (const [p, h, way] of made.lights ?? []) light.push([p, h, way, BARE]);
+  for (const made of handmade) for (const [p, h, way] of made.lights ?? []) light.push([p, h, way, BARE]);
   const { lamps, count: n } = placeLamps({ roads: litRoads, extra: light, ...shown.room, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], groundAt, collide, tight: (p, r) => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([x, z]) => tileAt([p[0] + x, p[1] + z]).walls.some(([a, b]) => toEdge(p, a, b) < r)),
     wire: (a, b) => { const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], m = frame(c, [0, 1], 0), q = [a, b].map((p) => { const [s, o] = m.local([p[0], p[1]]); return [s, p[2], o]; }); m.beam('plain', q[0], q[1], 0.03, 0.03, DARKLY); } });
   shown.lamps = lamps; for (const l of lamps) tileAt(l.at).lamps.push(l);
@@ -893,7 +884,7 @@ function blob(t) {
 }
 
 const corners = [project(BOX.north, BOX.west), project(BOX.south, BOX.east)];
-const bounds = { west: corners[0][0], north: corners[0][1], east: corners[1][0], south: corners[1][1] };
+const [west, north, east, south] = ABOUT.box ?? corners.flat(), bounds = { west, north, east, south };
 // Roads and fields run on past the box. Tiles that the player can never come near are left out.
 const MARGIN = 500, near = (t) => (t.i + 1) * TILE > bounds.west - MARGIN && t.i * TILE < bounds.east + MARGIN && (t.k + 1) * TILE > bounds.north - MARGIN && t.k * TILE < bounds.south + MARGIN;
 for (let i = Math.floor((bounds.west - MARGIN) / TILE); i * TILE < bounds.east + MARGIN; i++) for (let k = Math.floor((bounds.north - MARGIN) / TILE); k * TILE < bounds.south + MARGIN; k++) tileAt([(i + 0.5) * TILE, (k + 0.5) * TILE]);      // the ground has no holes
@@ -920,37 +911,39 @@ function gates() {
   });
 }
 const head = Buffer.from(JSON.stringify({
-  version: 1, name: 'Eslöv', year: layer ? YEAR : null, leftOut: count.left, unsure: layer ? layer.unsure.length : 0, tileSize: TILE, origin: ORIGIN, ground: S.GROUND, cover: S.COVER, bounds,
-  spawn, places, gates: gates(), tunnel: station98?.tunnel ?? null, mapDate: raw.osm3s.timestamp_osm_base, credit: 'Map data © OpenStreetMap contributors, ODbL' + (layer ? '. Rolled back with aerial photos © Lantmäteriet, CC BY 4.0' : ''), tiles: index,
+  version: 1, name: 'Eslöv', year: YEAR, leftOut: count.left, unsure: layer.unsure.length, tileSize: TILE, origin: ORIGIN, ground: S.GROUND, cover: S.COVER, bounds,
+  spawn, places, gates: gates(), tunnel: railway.tunnel, mapDate: raw.osm3s.timestamp_osm_base, credit: 'Map data © OpenStreetMap contributors, ODbL. Rolled back with aerial photos © Lantmäteriet, CC BY 4.0', tiles: index,
 }));
 const start = Buffer.alloc(8); start.write('KP98'); start.writeUInt32LE(pad(head.length), 4);
 const pack = Buffer.concat([start, head, Buffer.alloc(pad(head.length) - head.length), ...blobs]);
-mkdirSync('public/map', { recursive: true });
-save('public/map/eslov.bin', pack);
+save(`${OUT}/eslov.bin`, pack);
 // The plan is drawn in tenths of a metre. Each corner is given as the way from the one before, which packs well.
 const steps = (line) => { let x = 0, z = 0; return line.flatMap((p) => { const a = Math.round(p[0] * 10), b = Math.round(p[1] * 10), d = [a - x, b - z]; x = a; z = b; return d; }); };
 const streetNames = new Map(); for (const t of tiles.values()) for (const [a, b, n] of t.streets) { const name = t.names[n]; if (!streetNames.has(name)) streetNames.set(name, []); streetNames.get(name).push([a, b]); }
 plan.areas.sort((a, b) => a.order - b.order || b.size - a.size);
-const planText = JSON.stringify({ year: layer ? YEAR : null, bounds, ground: S.GROUND, areas: plan.areas.map((a) => [a.colour, a.rings.map(steps)]), water: plan.water.map(([w, l]) => [w, steps(l)]), roads: plan.roads.map(([w, k, l]) => [w, k, steps(l)]), rails: plan.rails.map(steps), houses: plan.houses.map((h) => h.rings.map(steps)),
-  tunnels: STATION ? [[STATION.tunnel.half * 2, steps([station98.spot(0, 0), station98.spot(STATION.tunnel.end, 0)])]] : [], names: [...streetNames].map(([name, parts]) => [name, parts.map((p) => steps(p))]), marks: shown.marks.map(([word, x, z]) => [word, Math.round(x), Math.round(z)]) });
-save('public/map/plan.json', planText);
-// How good the evidence is for each of them, in the same order as in the plan.
-if (layer) {
+const planText = JSON.stringify({ year: YEAR, bounds, ground: S.GROUND, areas: plan.areas.map((a) => [a.colour, a.rings.map(steps)]), water: plan.water.map(([w, l]) => [w, steps(l)]), roads: plan.roads.map(([w, k, l]) => [w, k, steps(l)]), rails: plan.rails.map(steps), houses: plan.houses.map((h) => h.rings.map(steps)),
+  tunnels: [[STATION.tunnel.half * 2, steps([railway.spot(0, 0), railway.spot(railway.tunnel.end, 0)])]], names: [...streetNames].map(([name, parts]) => [name, parts.map((p) => steps(p))]), marks: shown.marks.map(([word, x, z]) => [word, Math.round(x), Math.round(z)]) });
+save(`${OUT}/plan.json`, planText);
+// The town of this year as a list, for the tools that read the photos: tools/cover-year.py.
+save(`data/work/town-${YEAR}.json`, JSON.stringify({
+  year: YEAR, bounds, buildings: plan.houses.map(({ id, kind, rings }) => ({ id, kind, use: uses[id]?.[0], rings: rings.map(r2) })), roads: plan.roads.map(([width, kind, line, id]) => ({ id, kind, width, line: r2(line) })), rails: plan.rails.map(r2), areas: grounds,
+}));
+// How good the evidence is for each of them, in the same order as in the plan, and what the names on the map stand for. Only the year that was looked into has that.
+if (ABOUT.researched) {
   const { page, work, answers } = scoreTown(YEAR, { houses: plan.houses, roads: plan.roads.map(([width, kind, line, id]) => ({ id: `${id}`, kind, width, line })), things: shown.things, yards: GRAVES, use: (id) => uses[id]?.[0] });
-  save('public/map/confidence.json', JSON.stringify({ ...page, yards: page.yards.map((y) => [y.set, y.name, steps(y.ring)]) })); mkdirSync('data/work', { recursive: true }); save('data/work/confidence.json', JSON.stringify(work));
-  // What the names on the map stand for. A petrol station has its name on the ground around it, and not on the roof.
+  save(`${OUT}/confidence.json`, JSON.stringify({ ...page, yards: page.yards.map((y) => [y.set, y.name, steps(y.ring)]) })); save('data/work/confidence.json', JSON.stringify(work));
+  // A petrol station has its name on the ground around it, and not on the roof.
   const signed = raw.elements.filter((e) => e.type !== 'node' && e.tags?.name), fuel = signed.filter((e) => e.tags.amenity === 'fuel').map((e) => ({ e, c: polysOf(e)[0] })).filter((f) => f.c).map((f) => ({ ...f, c: G.centroid(f.c.outer) }));
-  const named = (id, x, z) => { const e = signed.find((q) => key(q) === id) ?? (PETROL.has(id) ? fuel.filter((f) => G.dist(f.c, [x, z]) < 50).sort((a, b) => G.dist(a.c, [x, z]) - G.dist(b.c, [x, z]))[0]?.e : null); return e ? { id: key(e), name: e.tags.name } : null; }, PETROL = new Set(THINGS?.fuel.map((f) => f.canopy));
-  save('public/map/places.json', JSON.stringify(tellPlaces(YEAR, { marks: shown.marks, places, answers, named })));
+  const named = (id, x, z) => { const e = signed.find((q) => key(q) === id) ?? (PETROL.has(id) ? fuel.filter((f) => G.dist(f.c, [x, z]) < 50).sort((a, b) => G.dist(a.c, [x, z]) - G.dist(b.c, [x, z]))[0]?.e : null); return e ? { id: key(e), name: e.tags.name } : null; }, PETROL = new Set(THINGS.fuel.map((f) => f.canopy));
+  save(`${OUT}/places.json`, JSON.stringify(tellPlaces(YEAR, { marks: shown.marks, places, answers, named })));
   console.log(`  Confidence Score ${page.town[0]} of 100: ${page.questions.map((q, n) => `${q} ${page.town[n + 1]}`).join(', ')}`);
+  save('data/work/features.json', JSON.stringify({ bounds, ...features }));
+  save('data/work/things.json', JSON.stringify({ lamps: (shown.lamps ?? []).map((l) => [...l.at.map((v) => Math.round(v * 100) / 100), l.h, l.kind, l.state]), things: shown.things, roofs: standing.filter((h) => h.canopy).map((h) => ({ id: h.id, at: h.c, under: h.canopy.under + h.canopy.lift })) }));
 }
-mkdirSync('data/work', { recursive: true });
-save('data/work/features.json', JSON.stringify({ bounds, ...features }));
-save('data/work/things.json', JSON.stringify({ lamps: (shown.lamps ?? []).map((l) => [...l.at.map((v) => Math.round(v * 100) / 100), l.h, l.kind, l.state]), things: shown.things, roofs: standing.filter((h) => h.canopy).map((h) => ({ id: h.id, at: h.c, under: h.canopy.under + h.canopy.lift })) }));
 
-console.log(`Eslöv, map of ${raw.osm3s.timestamp_osm_base.slice(0, 10)}${layer ? `, rolled back to ${YEAR}: ${gone.size} things left out, ${count.added} put back, ${count.cut} lines cut, ${count.reshaped} in their old shape, ${count.roadsBack} old roads, ${layer.unsure.length} unsure` : ', as it is today'}`);
+console.log(`Eslöv ${YEAR}, from the map of ${raw.osm3s.timestamp_osm_base.slice(0, 10)}: ${gone.size} things left out, ${count.added} put back, ${count.cut} lines cut, ${count.reshaped} in their old shape, ${count.roadsBack} old roads, ${layer.unsure.length} unsure`);
 console.log(`  ${count.buildings} buildings (${count.gabled} gabled, ${count.hipped} hipped, ${count.flat} flat; ${count.measured} measured by laser; ${count.doors} with a front), ${count.roads} roads and paths, ${count.rails} tracks, ${count.areas} areas, ${count.barriers} hedges and walls, ${count.trees} trees, ${count.bushes} bushes`);
 console.log(`  ${count.bridges} railway bridges with ${bridges.length ? `${Math.min(...bridges.map((b) => b.clear)).toFixed(1)} to ${Math.max(...bridges.map((b) => b.clear)).toFixed(1)}` : 'no'} m of room under them`);
 console.log(`  ${total.tiles} tiles, ${Math.round(total.triangles)} triangles, ${total.walls} collision walls, ${places.length} places`);
-console.log(`  public/map/eslov.bin  ${(pack.length / 1048576).toFixed(1)} MB (${(gzipSync(pack).length / 1048576).toFixed(1)} MB gzipped), plan.json ${(gzipSync(planText).length / 1024).toFixed(0)} kB gzipped`);
+console.log(`  ${OUT}/eslov.bin  ${(pack.length / 1048576).toFixed(1)} MB (${(gzipSync(pack).length / 1048576).toFixed(1)} MB gzipped), plan.json ${(gzipSync(planText).length / 1024).toFixed(0)} kB gzipped`);
 if (shown.things.length) { const n = {}; for (const [kind] of shown.things) { const k = kind.split(':')[0]; n[k] = (n[k] ?? 0) + 1; } console.log(`  ${shown.things.length} things that show what places are for: ${Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v} ${k}`).join(', ')}`); }

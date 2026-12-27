@@ -19,7 +19,7 @@ export const nearestIn = (world) => (x, z) => {
 };
 
 function walks(place) {
-  const file = readFileSync('public/map/eslov.bin'), world = new World(new THREE.Scene(), openPack(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength))), nearest = nearestIn(world);
+  const file = readFileSync('public/map/1998/eslov.bin'), world = new World(new THREE.Scene(), openPack(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength))), nearest = nearestIn(world);
   world.update(place.x, place.z, 300);
   const open = nearest(place.x, place.z); let closest = Infinity, stuck = 0;
   for (let dir = 0; dir < 16; dir++) {

@@ -61,6 +61,12 @@ export class World {
     const at = this.at; this.at = null; if (at) this.update(at.x, at.z, at.radius);
   }
 
+  // The town of another year: all that was built goes, and the next update builds what is near.
+  enter(pack) {
+    for (const [key, t] of [...this.tiles]) this.drop(key, t); for (const g of this.gates) g.leave(this.scene);
+    this.pack = pack; this.size = pack.tileSize; this.gates = []; this.heights.clear(); this.streetSpots = null; this.at = null;
+  }
+
   build(i, k) {
     this.version++;
     const data = this.pack.tile(i, k), t = { meshes: [], walls: new Float32Array(0), streets: [], names: [] };
@@ -148,7 +154,7 @@ export class World {
   paint(meshes) {
     const side = this.at.radius <= 260 ? 2048 : this.at.radius <= 450 ? 1024 : 512;      // the farther one sees, the more tiles there are to keep
     const target = new THREE.WebGLRenderTarget(side, side, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, samples: 4, anisotropy: 8 });
-    this.paper.add(...meshes); this.renderer.setRenderTarget(target); this.renderer.render(this.paper, this.above); this.renderer.setRenderTarget(null);
+    if (meshes.length) this.paper.add(...meshes); this.renderer.setRenderTarget(target); this.renderer.render(this.paper, this.above); this.renderer.setRenderTarget(null);
     for (const m of meshes) { this.paper.remove(m); m.geometry.dispose(); }
     return target;
   }

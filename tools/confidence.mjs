@@ -5,7 +5,7 @@
 // the files the town is built from. data/years/1998-confidence.json has what was looked into one by one, and wins.
 // It scores the evidence. How often a level is right, only somebody who remembers the town can tell.
 //
-// tools/build-map.mjs calls scoreTown and writes public/map/confidence.json, which src/score.js shows on the map.
+// tools/build-map.mjs calls scoreTown and writes public/map/1998/confidence.json, which src/score.js shows on the map.
 // `npm run confidence` prints what more research would lift the score the most.
 
 import { readFileSync } from 'node:fs';
@@ -91,7 +91,7 @@ export function scoreTown(year, town) {
 
 // What to look into next.
 if (process.argv[1]?.endsWith('confidence.mjs')) {
-  const page = JSON.parse(readFileSync('public/map/confidence.json')), { list, lost, sets } = JSON.parse(readFileSync('data/work/confidence.json')), ask = page.questions, pad = (v, n) => String(v).padStart(n);
+  const page = JSON.parse(readFileSync('public/map/1998/confidence.json')), { list, lost, sets } = JSON.parse(readFileSync('data/work/confidence.json')), ask = page.questions, pad = (v, n) => String(v).padStart(n);
   console.log(`Confidence Score of the whole town: ${page.town[0]} of 100\n  ${ask.map((q, n) => `${q} ${page.town[n + 1]}`).join('   ')}\n\nWhat costs the most points, and so what research would lift the score:`);
   for (const g of lost.slice(0, 8)) console.log(`  ${pad(g.lost.toFixed(1), 5)}  ${ask[g.question].padEnd(15)} ${g.why} (${g.many})`);
   console.log('\nWeakest squares with at least 15 buildings:');

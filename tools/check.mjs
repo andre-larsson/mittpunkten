@@ -20,7 +20,7 @@ import { WORDS } from '../src/roomlooks.js';
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++; };
 
-const file = readFileSync('public/map/eslov.bin');
+const file = readFileSync('public/map/1998/eslov.bin');
 const pack = openPack(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength));
 const keys = Object.keys(pack.tiles);
 const starts = [pack.spawn, ...pack.places], walking = walkAll(starts);      // begun now, looked at further down
@@ -148,7 +148,7 @@ if (pack.year) {
     world.update(...at, 80); const V = (s, o) => [at[0] + ux * s - uz * o, at[1] + uz * s + ux * o], held = [[[a + 5, 0], [0, 0]], [[-a - 5, 0], [0, 0]], [[0, b + 5], [0, 0]], [[0, -b - 5], [0, 0]]].map((p) => walk(p.map((q) => V(...q)), null, 500).stuck), rim = [[a + 1, b + 1], [a + 1, -b - 1], [-a - 1, -b - 1], [-a - 1, b + 1], [0, b + 1], [0, -b - 1]].map((q) => world.ground(...V(...q))), tilt = Math.max(...rim) - Math.min(...rim);
     check(held.every(Boolean) && tilt < 0.12, `${name}: ${held.filter(Boolean).length} of 4 walks end at the edge, and the ground round it differs ${(tilt * 100).toFixed(0)} cm`);
   }
-  check(!pack.places.some((p) => /bibliotek|museum/i.test(p.name)) && !JSON.parse(readFileSync('public/map/plan.json')).marks.some(([word]) => /museum|bibliotek/i.test(word)), 'no library and no museum yet: both opened in 2000');
+  check(!pack.places.some((p) => /bibliotek|museum/i.test(p.name)) && !JSON.parse(readFileSync('public/map/1998/plan.json')).marks.some(([word]) => /museum|bibliotek/i.test(word)), 'no library and no museum yet: both opened in 2000');
   for (const { name, at: [x, z] } of L.sculptures) {
     world.update(x, z, 60); const on = (r, n) => [x + Math.cos(n * Math.PI / 6) * r, z + Math.sin(n * Math.PI / 6) * r], ring = walk([...Array(13)].map((_, n) => on(4.2, n)), null, 700), through = [0, 3, 6, 9].map((n) => walk([on(4.2, n), [x, z]], null, 120).stuck);
     check(!ring.stuck && through.every(Boolean), `${name}: ${ring.stuck ? `NO way round it, stuck at ${ring.stuck.map((v) => v.toFixed(1))}` : 'one can walk round it'}, and ${through.filter(Boolean).length} of 4 walks end at it`);
@@ -175,7 +175,7 @@ const { things, roofs } = JSON.parse(readFileSync('data/work/things.json', 'utf8
   check(!bare.length && kinds.get('price sign') === things98.fuel.length, `${things98.fuel.length} petrol stations with ${kinds.get('petrol pump')} pumps and ${kinds.get('price sign')} price signs`);
   // Shop windows only where there is some evidence: a shop of today close by, a sign that is listed by hand, or a shop front in the plan of 1984.
   const planned = Object.values(JSON.parse(readFileSync(`data/years/${pack.year}-plan84.json`)).houses).flat().flatMap((t) => t.shops ?? []);
-  const known = [...JSON.parse(readFileSync(`data/years/${pack.year}-shops.json`)).shops.map((s) => [s[1], s[2]]), ...JSON.parse(readFileSync('public/map/plan.json')).marks.map((m) => [m[1], m[2]])], windows = [BAYS.indexOf('shop'), BAYS.indexOf('shopdoor')]; let fronts = 0, lone = 0;
+  const known = [...JSON.parse(readFileSync(`data/years/${pack.year}-shops.json`)).shops.map((s) => [s[1], s[2]]), ...JSON.parse(readFileSync('public/map/1998/plan.json')).marks.map((m) => [m[1], m[2]])], windows = [BAYS.indexOf('shop'), BAYS.indexOf('shopdoor')]; let fronts = 0, lone = 0;
   for (const key of keys) { const [i, k] = key.split(',').map(Number), q = pack.tile(i, k).wall; if (!q) continue; for (let c = 0; c < q.pos.length / 3; c += 3) if (windows.includes(q.kind[c * 4 + 2])) { fronts++; const x = q.pos[c * 3] / 100 + (i + 0.5) * pack.tileSize, z = q.pos[c * 3 + 2] / 100 + (k + 0.5) * pack.tileSize; if (!known.some((p) => Math.hypot(p[0] - x, p[1] - z) < 110) && !planned.some((p) => Math.hypot(p[0] - x, p[1] - z) < 25)) lone++; } }
   check(fronts > 100 && !lone, `shop windows only near a known shop (${fronts} faces, ${lone} without)`);
   let off = 0, sunk = 0; for (const [, x, z] of things.filter(([k]) => k === 'car' || k === 'petrol pump')) { w.update(x, z, 60); if (!Number.isFinite(w.ground(x, z))) off++; for (const p of pack.places) if (Math.hypot(p.x - x, p.z - z) < 3) sunk++; }
@@ -239,10 +239,10 @@ const { things, roofs } = JSON.parse(readFileSync('data/work/things.json', 'utf8
 }
 
 // The drawing of the town, for the map in the game.
-const plan = JSON.parse(readFileSync('public/map/plan.json', 'utf8')), ring = (d) => { let x = 0, z = 0; const o = []; for (let n = 0; n < d.length; n += 2) { x += d[n]; z += d[n + 1]; o.push([x / 10, z / 10]); } return o; };
+const plan = JSON.parse(readFileSync('public/map/1998/plan.json', 'utf8')), ring = (d) => { let x = 0, z = 0; const o = []; for (let n = 0; n < d.length; n += 2) { x += d[n]; z += d[n + 1]; o.push([x / 10, z / 10]); } return o; };
 // The Confidence Score: one for everything on the map, with a reason for each answer, and no word of what was looked into gets lost.
 if (pack.year) {
-  const s = JSON.parse(readFileSync('public/map/confidence.json')), hand = JSON.parse(readFileSync(`data/years/${pack.year}-confidence.json`)), scoreOf = (name) => s.sets[s.houses[Object.keys(s.names).find((n) => s.names[n] === name)][0]][3];
+  const s = JSON.parse(readFileSync('public/map/1998/confidence.json')), hand = JSON.parse(readFileSync(`data/years/${pack.year}-confidence.json`)), scoreOf = (name) => s.sets[s.houses[Object.keys(s.names).find((n) => s.names[n] === name)][0]][3];
   const bad = s.sets.filter((v) => v.slice(0, 3).some((l) => !(l >= 0 && l <= 3)) || !(v[3] >= 0 && v[3] <= 100) || v.slice(4).some((r) => !s.reasons[r])).length, used = [...s.houses, ...s.roads, ...s.things, ...s.yards].filter(([set]) => !s.sets[set]).length;
   check(s.houses.length === plan.houses.length && s.roads.length === plan.roads.length && s.things.length > 1000 && s.yards.length > 40 && !bad && !used, `the Confidence Score has ${s.houses.length} houses, ${s.roads.length} roads, ${s.yards.length} parts of cemeteries and ${s.things.length} other things, in step with the map`);
   const said = [...Object.values(hand.buildings), ...Object.values(hand.yards), ...hand.spots, ...hand.near].flatMap((h) => hand.questions.map((q) => h[q.key]?.[1]).filter(Boolean)), lost = said.filter((why) => !s.reasons.includes(why));
@@ -253,12 +253,12 @@ if (pack.year) {
 const far = plan.houses.filter((h) => ring(h[0]).some(([x, z]) => Math.abs(x) > 4000 || Math.abs(z) > 4000)).length;
 // Every name on the map can be clicked: it tells what it stands for and where that is said.
 if (pack.year) {
-  const { places } = JSON.parse(readFileSync('public/map/places.json')), names = [...plan.marks.map(([word]) => word), ...pack.places.map((p) => p.name)], mute = places.filter((p) => !p.what.length || !p.links.length || p.links.some(([title, url]) => !title || (url && !/^https:\/\/\S+$/.test(url)))).map((p) => p.name), dull = places.filter((p) => !p.score && p.name !== 'Stora torg').map((p) => p.name);
+  const { places } = JSON.parse(readFileSync('public/map/1998/places.json')), names = [...plan.marks.map(([word]) => word), ...pack.places.map((p) => p.name)], mute = places.filter((p) => !p.what.length || !p.links.length || p.links.some(([title, url]) => !title || (url && !/^https:\/\/\S+$/.test(url)))).map((p) => p.name), dull = places.filter((p) => !p.score && p.name !== 'Stora torg').map((p) => p.name);
   check(places.length === names.length && places.every((p, n) => p.name === names[n]) && !mute.length && !dull.length, `the ${places.length} names on the map say what they are and where it is said${mute.length ? `, but not ${mute.join(', ')}` : ''}${dull.length ? `, and there is no score for ${dull.join(', ')}` : ''}`);
 }
 // A shop that is first known from a map much later than 1998 has no word on its sign, and no place has a name that is newer.
 if (pack.year) {
-  const { shops } = JSON.parse(readFileSync(`data/years/${pack.year}-shops.json`)), hand = JSON.parse(readFileSync(`data/years/${pack.year}-things.json`)), told = new Set([...Object.values(hand.signs), ...Object.values(hand.shops)].filter((w) => WORDS[w]).map((w) => WORDS[w][0]));
+  const { shops } = JSON.parse(readFileSync(`data/years/${pack.year}-shops.json`)), hand = JSON.parse(readFileSync(`data/years/${pack.year}-things.json`)), told = new Set([...Object.values(hand.signs).map((s) => s.word ?? s), ...Object.values(hand.shops)].filter((w) => WORDS[w]).map((w) => WORDS[w][0]));
   const signs = JSON.parse(readFileSync('data/work/things.json')).things.filter(([k]) => /^sign: (?!P$|BUSS$|SKOLA$|DAGHEM$)/.test(k)), late = signs.filter(([k, x, z]) => !told.has(k.slice(6)) && !shops.some((s) => s[0] && s[4] <= 2013 && WORDS[s[0]][0] === k.slice(6) && Math.hypot(s[1] - x, s[2] - z) < 30));
   check(signs.length > 0 && !late.length && !pack.places.some((p) => p.name === 'Eslövshallen'), `${signs.length} houses and shops have a word on their sign, and none is only known from after 2013${late.length ? `, but for ${late.map((t) => t.join(' ')).join(', ')}` : ''}`);
 }

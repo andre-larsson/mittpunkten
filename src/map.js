@@ -1,5 +1,5 @@
 // The map of the town: a sheet that fills the screen, and a small one in the
-// corner. Both are drawn from public/map/plan.json, which the map build writes
+// corner. Both are drawn from public/map/<year>/plan.json, which the map build writes
 // from the same shapes as the town itself. Under the lines there can be an
 // aerial photo, if tools/map-photos.py has made any.
 
@@ -15,9 +15,15 @@ const line = (d) => { const out = []; for (let n = 0, x = 0, z = 0; n < d.length
 const trace = (path, pts, close) => { pts.forEach(([x, z], n) => (n ? path.lineTo(x, z) : path.moveTo(x, z))); if (close) path.closePath(); return path; };
 
 export class TownMap {
-  // `el` has the page's elements, `where()` tells where the player is, `go(x, z)` puts them somewhere. `load(file)` fetches the Confidence Scores and what the names stand for.
-  constructor(plan, photos, places, el, where, go, load) {
-    Object.assign(this, { plan, photos, places, el, where, go, load }); this.scores = null; this.labels = []; this.card = new PlaceCard(el.card, () => load('places.json')); this.bounds = plan.bounds; this.view = { x: 0, z: 0, scale: 1.4 }; this.photo = null; this.lines = true; this.goal = null; this.pictures = new Map(); this.sheet = null;
+  // `el` has the page's elements, `where()` tells where the player is, `go(x, z)` puts them somewhere.
+  constructor(photos, el, where, go) {
+    Object.assign(this, { photos, el, where, go }); this.photo = null; this.lines = true; this.pictures = new Map(); this.listen();
+  }
+
+  // The map of another year. `town` comes from src/travel.js.
+  enter({ about, pack, plan, file }) {
+    this.card?.hide(); this.scores = null; this.el.score.hidden = true; this.el.go.hidden = true;
+    Object.assign(this, { plan, places: pack.places, load: file, researched: !!about.researched, bounds: plan.bounds }); this.labels = []; this.card = new PlaceCard(this.el.card, () => file('places.json')); this.view = { x: 0, z: 0, scale: 1.4 }; this.goal = null; this.sheet = null;
     const soft = (c) => `rgb(${c.map((v, n) => Math.round(v * 0.5 + [236, 232, 216][n] * 0.5)).join(',')})`;
     this.areas = plan.areas.map(([c, rings]) => ({ fill: soft(c), path: rings.reduce((p, r) => trace(p, line(r), true), new Path2D()) }));
     this.houses = plan.houses.reduce((p, h) => h.reduce((q, r) => trace(q, line(r), true), p), new Path2D());
@@ -25,7 +31,7 @@ export class TownMap {
     const roads = new Map(); for (const [w, kind, l] of plan.roads) { const k = `${SMALL.has(kind) ? 0 : 1},${w}`; if (!roads.has(k)) roads.set(k, new Path2D()); trace(roads.get(k), line(l)); }
     this.roads = [...roads].map(([k, path]) => { const [big, w] = k.split(',').map(Number); return { big: big === 1, w, path }; }).sort((a, b) => a.w - b.w);
     this.rails = plan.rails.reduce((p, l) => trace(p, line(l)), new Path2D()); this.names = plan.names.map(([name, parts]) => ({ name, parts: parts.map(line) })); this.marks = plan.marks ?? [];
-    this.buttons(); this.listen();
+    this.buttons(); if (this.open) this.show();
   }
 
   get open() { return !this.el.map.hidden; }
@@ -38,7 +44,7 @@ export class TownMap {
     add('Drawing', () => !this.photo, () => this.setPhoto(null));
     for (const p of this.photos) add(String(p.year), () => this.photo === p, () => this.setPhoto(p));
     if (this.photos.length) add('Lines on photo', () => this.lines, () => { this.lines = !this.lines; this.sheet = null; });
-    if (this.plan.year) add('Confidence Score', () => !!this.scores?.open, () => this.showScores());
+    if (this.researched) add('Confidence Score', () => !!this.scores?.open, () => this.showScores());
   }
   // The scores are fetched the first time somebody asks for them.
   async showScores() {
@@ -101,7 +107,7 @@ export class TownMap {
       }
     }
     // Names that can be clicked have a line under them, and `labels` keeps where they are.
-    this.labels = []; const link = (s, x, y, size, colour, n, spot) => { if (x < -40 || y < -10 || x > W + 40 || y > H + 10) return; text(s, x, y, size, colour); if (!this.plan.year) return; g.font = `600 ${size}px system-ui, "DejaVu Sans", sans-serif`; const w = g.measureText(s).width; g.fillStyle = colour; g.fillRect(x - w / 2, y + size * 0.62, w, 1); this.labels.push({ x, y, w: w / 2, n, spot }); };
+    this.labels = []; const link = (s, x, y, size, colour, n, spot) => { if (x < -40 || y < -10 || x > W + 40 || y > H + 10) return; text(s, x, y, size, colour); if (!this.researched) return; g.font = `600 ${size}px system-ui, "DejaVu Sans", sans-serif`; const w = g.measureText(s).width; g.fillStyle = colour; g.fillRect(x - w / 2, y + size * 0.62, w, 1); this.labels.push({ x, y, w: w / 2, n, spot }); };
     if (v.scale > 0.75) this.marks.forEach(([word, mx, mz], n) => link(word, ...at(mx, mz), 11, '#8a3b1e', n, [mx, mz]));      // what places are for
     if (v.scale > 0.3) this.places.forEach((p, n) => { const [x, y] = at(p.x, p.z); g.fillStyle = INK.goal; g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fill(); link(p.name, x, y - 12, 12, INK.goal, this.marks.length + n, [p.x, p.z]); });
     for (let i = 0; i < GRID.cols; i++) { const x = x0 + (i + 0.5) * cell; if (x > 20 && x < W && cell > 16) text(String.fromCharCode(65 + i), x, 62, 14, INK.grid); } for (let i = 0; i < GRID.rows; i++) { const y = z0 + (i + 0.5) * cell; if (y > 76 && y < H && cell > 16) text(String(i + 1), 16, y, 14, INK.grid); }

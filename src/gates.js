@@ -41,6 +41,8 @@ export class Gate {
     }
   }
 
+  leave(scene) { for (const group of this.parts) { scene.remove(group); group.traverse((m) => m.geometry?.dispose()); } }
+
   // `want` is 1 to lower the barriers and 0 to raise them. It takes about six seconds.
   update(dt, now) {
     this.down += Math.max(-dt / 6, Math.min(dt / 6, this.want - this.down));

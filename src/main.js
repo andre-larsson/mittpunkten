@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
-import { loadPack } from './pack.js';
+import { Travel } from './travel.js';
 import { World } from './world.js';
 import { Player } from './player.js';
 import { Gate } from './gates.js';
@@ -54,7 +54,7 @@ function clearFog() {
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const weather = new Weather(scene);
-let world, player, pack, year = null, night = null, shadows = null, map = null, laid = null, credit = $('credit').textContent, frames = 0, fps = 0, since = 0;
+let world, player, pack, travel, trip = 0, year = null, night = null, shadows = null, sheets = null, map = null, laid = null, credit = $('credit').textContent, frames = 0, fps = 0, since = 0;
 
 function readout() {
   $('street').textContent = world.street(player.x, player.z);
@@ -101,10 +101,10 @@ function goTo(text) {
   player.place({ x, z, yaw: far ? Math.atan2(x - at.x, z - at.z) : player.yaw });
   return true;
 }
-// Lays the aerial photo of the next year on the ground, starting with 1998. After the last one the ground is as it was.
+// Lays the aerial photo of the next year on the ground, starting with that of the year of the game. After the last one the ground is as it was.
 async function nextPhoto() {
   if (!map?.photos.length) { flash('There are no photos here. "npm run photos" makes them.'); return; }
-  const first = map.photos.findIndex((p) => p.year === 1998), order = map.photos.map((_, n) => map.photos[(n + Math.max(0, first)) % map.photos.length]), next = order[order.indexOf(laid) + 1] ?? null; laid = next;
+  const first = map.photos.findIndex((p) => p.year === travel.now.year), order = map.photos.map((_, n) => map.photos[(n + Math.max(0, first)) % map.photos.length]), next = order[order.indexOf(laid) + 1] ?? null; laid = next;
   if (!next) { world.setPhoto(null); flash('The ground as the game paints it'); return; }
   flash(`Loading the photo of ${next.year}…`);
   try {
@@ -113,14 +113,43 @@ async function nextPhoto() {
     const old = world.photo?.texture; world.setPhoto({ texture, west: next.west, north: next.north, wide: next.wide, high: next.high }); old?.dispose(); flash(`The ground as it was photographed in ${next.year}`);
   } catch { laid = null; flash('The photo did not load'); }
 }
+// Takes the photo away again.
+function noPhoto() { laid = null; const old = world.photo?.texture; if (old) { world.setPhoto(null); old.dispose(); } }
+
+// Puts the player into the town of another year: on the same spot if one can stand there, with the same light, season and weather.
+function enter(town) {
+  const { bounds } = town.pack, { yaw, pitch } = player, spot = [Math.max(bounds.west + 2, Math.min(bounds.east - 2, player.x)), Math.max(bounds.north + 2, Math.min(bounds.south - 2, player.z))], out = Math.hypot(spot[0] - player.x, spot[1] - player.z) > 1;
+  noPhoto(); pack = town.pack; travel.now = town.about; travel.mark(town.about);
+  world.enter(pack); player.bounds = bounds; world.update(...spot, 250); settle(town);
+  const [x, z] = player.ghost || player.flying ? spot : world.openSpot(...spot); player.place({ x, z, yaw }); player.pitch = pitch;
+  return out;
+}
+// What stands in the town besides houses, and what is told about it.
+function settle(town) {
+  const { about, plan } = town;
+  world.gates = pack.gates.map((g) => new Gate(scene, world, g)); $('about').textContent = about.says; $('status').textContent = `Eslöv, ${about.year}.`;
+  night.enter(pack); map = plan ? sheets : null; map?.enter(town); if (!map) $('mini').hidden = true;      // the map is an extra: without it the walk goes on
+}
+// The way there: the screen goes dark until the other town is ready. Whoever changes their mind on the way ends up in the last year they chose.
+async function travelTo(about) {
+  if (!about || (about === travel.now && !trip)) return;
+  const mine = ++trip, walking = $('start').hidden, tell = (text) => { if (walking) flash(text, 60); else $('status').textContent = text; }; travel.mark(about); tell(`Eslöv, ${about.year}…`); if (walking) black(1, 0.35); else ways(false);
+  let town = null;
+  try { [town] = await Promise.all([travel.fetch(about, (got, total) => { if (mine === trip) tell(loading(about, got, total)); }), new Promise((done) => { setTimeout(done, walking ? 400 : 0); })]); } catch (err) { console.warn(err); }
+  if (mine !== trip) return;
+  trip = 0; const out = town && about !== travel.now && enter(town); black(0, 0.8); ways(true); travel.mark(travel.now);
+  if (!town) { tell(`Eslöv of ${about.year} did not load`); if (walking) flash(`Eslöv of ${about.year} did not load`); } else if (walking) flash(`Eslöv, ${about.year}${out ? '. The old photo ends here, so you were moved in' : ''}`);
+}
+const loading = (about, got, total) => (total ? `Loading Eslöv of ${about.year}… ${Math.round(got / total * 100)}%` : `Loading Eslöv of ${about.year}… ${(got / 1048576).toFixed(1)} MB`);
+const ways = (on) => { for (const id of ['go', 'gonight', 'gonow']) $(id).disabled = !on; };
+
 let flashed = 0;
-function flash(text) { $('flash').textContent = text; clearTimeout(flashed); flashed = setTimeout(() => { $('flash').textContent = ''; }, 3000); }
-// Words and a black screen for what happens in the town. Nothing uses them since the gloson went.
-let saying = 0;
-/* eslint-disable no-unused-vars */
-function say(text, seconds) { $('say').textContent = text; clearTimeout(saying); if (seconds) saying = setTimeout(() => { $('say').textContent = ''; }, seconds * 1000); }
+function flash(text, seconds = 3) { $('flash').textContent = text; clearTimeout(flashed); flashed = setTimeout(() => { $('flash').textContent = ''; }, seconds * 1000); }
 function black(v, seconds) { $('black').style.transition = `opacity ${seconds}s`; $('black').style.opacity = v; }
-/* eslint-enable no-unused-vars */
+// Words for what happens in the town. Nothing uses them since the gloson went.
+let saying = 0;
+// eslint-disable-next-line no-unused-vars
+function say(text, seconds) { $('say').textContent = text; clearTimeout(saying); if (seconds) saying = setTimeout(() => { $('say').textContent = ''; }, seconds * 1000); }
 function openMap() { document.exitPointerLock?.(); player.keys.clear(); map.show(); }
 function closeMap() { map.hide(); player.keys.clear(); }
 $('mapclose').addEventListener('click', closeMap);
@@ -146,6 +175,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyM' && map && !e.ctrlKey && !e.metaKey) openMap();
   else if (e.code === 'KeyV') $('mini').hidden = !$('mini').hidden;
   else if (e.code === 'KeyO') nextPhoto();
+  else if (e.code === 'KeyZ' && !e.ctrlKey && !e.metaKey) { const to = travel.beside(e.shiftKey ? 1 : -1); if (to) travelTo(to); else flash(e.shiftKey ? 'There is no later year yet' : 'There is no earlier year yet'); }
   else if (e.code === 'KeyL') { night.toggle(); flash(night.dark ? 'It is getting dark' : 'It is getting light'); }
   else if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey) { const now = !night.real; year.follow(now); night.follow(now); flash(now ? `${clockTime(night.time())} on ${dateWords(year.date)} in Eslöv, ${sunWords(night.sun)}` : `The clock stands still, by ${night.dark ? 'night' : 'day'}`); }
   else if (e.code === 'KeyJ' && !e.ctrlKey && !e.metaKey) { year.turn(e.shiftKey ? -1 : 1); flash(`${year.season[0].toUpperCase()}${year.season.slice(1)}, ${dateWords(year.date)}`); }
@@ -156,46 +186,42 @@ addEventListener('keydown', (e) => {
   else if ((e.key === '+' || e.key === '=' || e.key === '-') && !e.ctrlKey && !e.metaKey) player.shift(e.key === '-' ? -1 : 1);
   else if (e.code === 'KeyX' && !e.ctrlKey && !e.metaKey) { player.fly(); flash(player.flying ? 'Flying: Space up, C down, the wheel for the speed' : 'Back on the ground'); }
   else if (e.code === 'KeyN') player.ghost = !player.ghost;
-  else if (e.code === 'KeyH') { settings.hud = !settings.hud; $('hud').hidden = !settings.hud; }
+  else if (e.code === 'KeyH') { settings.hud = !settings.hud; $('hud').hidden = $('when').hidden = !settings.hud; }
   else if (e.code === 'KeyR') player.place(pack.spawn);
   else if (e.code === 'KeyG' && $('start').hidden && !e.ctrlKey && !e.metaKey) {
     e.preventDefault(); document.exitPointerLock?.(); player.keys.clear();
-    settings.hud = true; $('hud').hidden = false; $('goto').hidden = false; $('goto').focus(); $('goto').select();
+    settings.hud = true; $('hud').hidden = $('when').hidden = false; $('goto').hidden = false; $('goto').focus(); $('goto').select();
   }
 });
 
 // `saved` is what the page kept from before a reload by its host, if anything.
 async function start(saved = {}) {
+  // A link can carry a spot and a year: #N15-37, or #year=1973&x=120&z=-40&yaw=90 (metres east and south of the station, compass degrees).
+  const q = new URLSearchParams(location.hash.slice(1)); let town;
   try {
-    pack = await loadPack('./map/eslov.bin', (got, total) => { $('status').textContent = total ? `Loading the town… ${Math.round(got / total * 100)}%` : `Loading the town… ${(got / 1048576).toFixed(1)} MB`; });
+    travel = await Travel.open(); const about = travel.find(q.get('year') ?? saved.year) ?? travel.start;
+    town = await travel.fetch(about, (got, total) => { $('status').textContent = loading(about, got, total); });
   } catch (err) {
     $('status').textContent = `The map did not load (${err.message}). Run "npm run map" first.`;
     return;
   }
+  pack = town.pack; travel.now = town.about;
   world = new World(scene, pack, renderer);
-  world.gates = pack.gates.map((g) => new Gate(scene, world, g));
   player = new Player(canvas, world, pack.bounds);
   player.wanted = () => !map?.open && $('goto').hidden && $('start').hidden; player.lost = () => flash('Click to look around with the mouse'); player.shifted = () => flash(player.fast ? `${player.pace} m/s` : 'The usual pace');
-  // A link can carry a spot: #N15-37, or #x=120&z=-40&yaw=90 (metres east and south of the station, compass degrees).
-  const q = new URLSearchParams(location.hash.slice(1));
   player.place(q.has('x') ? { x: Number(q.get('x')), z: Number(q.get('z')), yaw: -Number(q.get('yaw') || 0) * Math.PI / 180 } : pack.spawn);
-  if (location.hash && !q.has('x')) goTo(decodeURIComponent(location.hash.slice(1)));
+  if (location.hash && !q.has('x') && !q.has('year')) goTo(decodeURIComponent(location.hash.slice(1)));
   if (Number.isFinite(saved.x) && Number.isFinite(saved.z)) player.place(saved);
   shadows = new Shadows(renderer, scene, world); year = new Year(world.shapes); weather.cold = () => year.season === 'winter';
   night = new Night({ scene, renderer, world, player, pack, sky, weather, year });
   setFog(FOG_STEPS.includes(saved.fog) ? saved.fog : settings.fog);
-  hot?.snapshot?.(() => ({ x: player.x, z: player.z, yaw: player.yaw, fog: settings.fog }));
-  $('status').textContent = pack.year ? `Eslöv, ${pack.year}.` : `Eslöv, from the map of ${pack.mapDate.slice(0, 10)}.`;
-  $('about').textContent = pack.year
-    ? `Streets and buildings are today's map with ${pack.leftOut} newer buildings left out, after an aerial photo from ${pack.year}. This is a first pass: ${pack.unsure} things are unsure, and roads lost since then are mostly missing. In the centre, heights, roofs, trees and the ground are measured from laser scans and photos. Wall colours are placeholders.`
-    : 'Buildings and streets come from the map as it is today. Heights and colours are placeholders.';
-  if (pack.year) $('credit').textContent = credit = `Map data © OpenStreetMap contributors, ODbL · Aerial photos, laser scans and building register © Lantmäteriet, CC BY 4.0`;
-  try {                                                      // the map is an extra: without it the walk goes on
-    const get = async (f) => (await fetch(`./map/${f}`)).json(), plan = await get('plan.json'), photos = await get('photos.json').catch(() => []);
-    map = new TownMap(plan, photos, pack.places, { map: $('map'), sheet: $('sheet'), mini: $('mini'), years: $('years'), go: $('mapgo'), under: $('mapunder'), note: $('mapnote'), score: $('mapscore'), card: $('mapplace') }, () => player, (x, z) => { world.update(x, z, 250); const [a, b] = world.openSpot(x, z); player.place({ x: a, z: b, yaw: player.yaw }); }, get);
-  } catch (err) { console.warn('no map:', err.message); }
-  for (const [id, light] of [['go', 0], ['gonight', 1], ['gonow', 'real']]) { $(id).disabled = false; $(id).addEventListener('click', (e) => { if (light === 'real') { year.follow(true); night.follow(true); followWeather(true); } else night.want = light; night.wake(); $('start').hidden = true; $('hud').hidden = !settings.hud; $('mini').hidden = !map; if (e.pointerType !== 'touch') player.capture(); }); }
-  window.kp = { pack, light: LIGHT, world, player, settings, setFog, resize, renderer, camera, goTo, night, weather, year, shadows, get map() { return map; }, nextPhoto };
+  hot?.snapshot?.(() => ({ year: travel.now.year, x: player.x, z: player.z, yaw: player.yaw, fog: settings.fog }));
+  $('credit').textContent = credit = 'Map data © OpenStreetMap contributors, ODbL · Aerial photos, laser scans and building register © Lantmäteriet, CC BY 4.0';
+  const photos = await fetch('./map/photos.json').then((r) => r.json()).catch(() => []);
+  sheets = new TownMap(photos, { map: $('map'), sheet: $('sheet'), mini: $('mini'), years: $('years'), go: $('mapgo'), under: $('mapunder'), note: $('mapnote'), score: $('mapscore'), card: $('mapplace') }, () => player, (x, z) => { world.update(x, z, 250); const [a, b] = world.openSpot(x, z); player.place({ x: a, z: b, yaw: player.yaw }); });
+  settle(town); for (const id of ['when', 'whenever']) travel.buttons($(id), travelTo); travel.mark(town.about);
+  for (const [id, light] of [['go', 0], ['gonight', 1], ['gonow', 'real']]) { $(id).disabled = false; $(id).addEventListener('click', (e) => { if (light === 'real') { year.follow(true); night.follow(true); followWeather(true); } else night.want = light; night.wake(); $('start').hidden = true; $('hud').hidden = $('when').hidden = !settings.hud; $('mini').hidden = !map; if (e.pointerType !== 'touch') player.capture(); }); }
+  window.kp = { get pack() { return pack; }, travel, travelTo, light: LIGHT, world, player, settings, setFog, resize, renderer, camera, goTo, night, weather, year, shadows, get map() { return map; }, nextPhoto };
   requestAnimationFrame(frame);
 }
 const hot = window.claude?.hot;

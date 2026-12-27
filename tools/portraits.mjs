@@ -9,7 +9,7 @@
 import * as G from './geo.mjs';
 import { stage } from './landmarks.mjs';
 
-const BRICK = [152, 90, 72], VERDIGRIS = [126, 156, 140], GOLD = [186, 142, 62], DARK = [52, 56, 58], GREY = [140, 141, 138];
+const BRICK = [152, 90, 72], GOLD = [186, 142, 62], DARK = [52, 56, 58], GREY = [140, 141, 138];
 const both = [-1, 1], lerp = (a, b, u) => a + (b - a) * u;
 
 // What all of them need: walls round an outline, roofs, and what the rest of the town must know about the house.
@@ -39,8 +39,8 @@ export function house(D, { shadeOf, base }) {
 
 export function buildChurch(D, has) {
   const { sheet, alongS, alongO, box, picture, walls, round, point, lid, ringOf, square, finial, close } = house(D, has), LOW = -0.8, mid = D.middle, { eaves: E, ridge: R } = D.nave, SLOPE = (R - E) / D.nave.half, N = [0, 0, -1], S = [0, 0, 1], W = [-1, 0, 0];
-  const [n0, n1] = D.nave.from, [t0, t1] = D.transept.across, [o0, o1] = D.transept.out, tc = (t0 + t1) / 2, over = 0.35, side = (k, r) => mid + k * r;
-  const roof = (ring, towards) => sheet('seams', ring, VERDIGRIS, towards), strip = (ring, towards) => sheet('plain', ring, VERDIGRIS, towards);
+  const [n0, n1] = D.nave.from, [t0, t1] = D.transept.across, [o0, o1] = D.transept.out, tc = (t0 + t1) / 2, COPPER = D.roofs[0].colour, over = 0.35, side = (k, r) => mid + k * r;
+  const roof = (ring, towards) => sheet('seams', ring, COPPER, towards), strip = (ring, towards) => sheet('plain', ring, COPPER, towards);
   // A gable wall that stands a little over the roof behind it, with a copper edge. `at(u, y, d)` is a spot in it: u along the wall and d out of it.
   const gable = (at, half, top, way, deep = 0.55) => {
     const up = 0.45, shape = [[-half - 0.3, LOW], [half + 0.3, LOW], [half + 0.3, E + up], [0, top + up], [-half - 0.3, E + up]];
@@ -94,29 +94,29 @@ export function buildChurch(D, has) {
     finial(top[0], ridge, mid, 2.6); }
 
   // The turret where the ridges cross.
-  { const t = D.turret, q = square(t.half, tc, mid); walls('brick', square(t.half * 0.8, tc, mid), R - 1.5, t.wall - 2.6, BRICK); walls('seams', q, t.wall - 2.6, t.wall, VERDIGRIS.map((v) => v * 0.72)); lid('plain', q, t.wall - 2.6, VERDIGRIS, [], -1); for (const [way, s, o] of [[N, tc, mid - t.half], [S, tc, mid + t.half], [W, tc - t.half, mid], [[1, 0, 0], tc + t.half, mid]]) picture('louvre', [s, t.wall - 2.1, o], 0.8, 1.5, way); const e = square(t.half * 1.25, tc, mid); lid('plain', e, t.wall, VERDIGRIS, [], -1); point('seams', e, t.wall, [tc, t.top, mid], VERDIGRIS); finial(tc, t.top - 0.3, mid, 2.7); }
+  { const t = D.turret, q = square(t.half, tc, mid); walls('brick', square(t.half * 0.8, tc, mid), R - 1.5, t.wall - 2.6, BRICK); walls('seams', q, t.wall - 2.6, t.wall, COPPER.map((v) => v * 0.72)); lid('plain', q, t.wall - 2.6, COPPER, [], -1); for (const [way, s, o] of [[N, tc, mid - t.half], [S, tc, mid + t.half], [W, tc - t.half, mid], [[1, 0, 0], tc + t.half, mid]]) picture('louvre', [s, t.wall - 2.1, o], 0.8, 1.5, way); const e = square(t.half * 1.25, tc, mid); lid('plain', e, t.wall, COPPER, [], -1); point('seams', e, t.wall, [tc, t.top, mid], COPPER); finial(tc, t.top - 0.3, mid, 2.7); }
 
   // The tower. Piers at the corners step in on the way up.
   const T = D.tower, c = T.at, h = T.half - 0.55; walls('brick', square(h, c, mid), LOW, T.wall, BRICK);
   for (const i of both) for (const k of both) for (const [reach, y0, y1] of [[T.foot, LOW, 13], [T.half, 13, 26.2]]) {
     const inner = h - 0.75, ring = (r) => [[inner, inner], [r, inner], [r, r], [inner, r]].map(([a, b]) => [c + i * a, mid + k * b]); walls('brick', ring(reach), y0, y1, BRICK);
-    const less = reach === T.foot ? T.half : h; round('plain', ring(reach + 0.08), y1, ring(less), y1 + (reach - less) * 1.7, VERDIGRIS);
+    const less = reach === T.foot ? T.half : h; round('plain', ring(reach + 0.08), y1, ring(less), y1 + (reach - less) * 1.7, COPPER);
   }
-  walls('brick', square(T.half + 0.05, c, mid), T.wall - 0.9, T.wall, BRICK.map((v) => v * 0.92)); lid('brick', square(T.half + 0.05, c, mid), T.wall - 0.9, BRICK.map((v) => v * 0.7), [], -1); walls('plain', square(T.half + 0.22, c, mid), T.wall - 0.05, T.wall + 0.14, VERDIGRIS); lid('plain', square(T.half + 0.22, c, mid), T.wall - 0.05, VERDIGRIS, [], -1); lid('plain', square(T.half + 0.22, c, mid), T.wall + 0.14, VERDIGRIS);
+  walls('brick', square(T.half + 0.05, c, mid), T.wall - 0.9, T.wall, BRICK.map((v) => v * 0.92)); lid('brick', square(T.half + 0.05, c, mid), T.wall - 0.9, BRICK.map((v) => v * 0.7), [], -1); walls('plain', square(T.half + 0.22, c, mid), T.wall - 0.05, T.wall + 0.14, COPPER); lid('plain', square(T.half + 0.22, c, mid), T.wall - 0.05, COPPER, [], -1); lid('plain', square(T.half + 0.22, c, mid), T.wall + 0.14, COPPER);
   for (const [way, at] of [[N, (u, d) => [c + u, mid - d]], [S, (u, d) => [c + u, mid + d]], [W, (u, d) => [c - d, mid + u]], [[1, 0, 0], (u, d) => [c + d, mid + u]]]) {
     const on = (u, y, d) => { const [s, o] = at(u, d); return [s, y, o]; }, belt = (y, r) => strip([on(-r, y, r + 0.3), on(r, y, r + 0.3), on(r, y + 0.9, r), on(-r, y + 0.9, r)], [way[0], 0.6, way[2]]);
     belt(16.2, h); belt(12.6, h); for (const j of both) { picture('louvre', on(j * 1.12, 17.2, h), 1.5, 8.2, way); picture('blind', on(j * 1.05, 14, h), 0.75, 1.6, way, BRICK); }
     // The clock sits in a steep gable at the foot of the spire.
     const g = T.gable, y = T.wall + 0.14, f = T.half + 0.02; sheet('brick', [on(-g.half, y, f), on(g.half, y, f), on(0, g.top, f)], BRICK, way); for (const j of both) strip([on(j * (g.half + 0.15), y, f + 0.12), on(0, g.top + 0.3, f + 0.12), on(0, g.top + 0.3, 0.6), on(j * (g.half + 0.15), y, 0.6)], on(j, 0.4, 0).map((v, i) => v - on(0, 0, 0)[i])); picture('dial', on(0, y + 0.75, f), 1.8, 1.8, way);
   }
-  const A = T.spire, y0 = T.wall + 0.14; for (const i of both) for (const k of both) { const e = T.half + 0.2, b = T.gable.half + 0.1; point('seams', [[c + i * b, mid + k * b], [c + i * e, mid + k * b], [c + i * e, mid + k * e], [c + i * b, mid + k * e]], y0, [c + i * T.pinnacle.at, T.pinnacle.top, mid + k * T.pinnacle.at], VERDIGRIS); finial(c + i * T.pinnacle.at, T.pinnacle.top - 0.4, mid + k * T.pinnacle.at, 2.2); }
-  point('seams', ringOf(8, A.half / Math.cos(Math.PI / 8), c, mid, 22.5), y0, [c, A.top, mid], VERDIGRIS); finial(c, A.top - 0.6, mid, D.top - A.top + 0.6);
+  const A = T.spire, y0 = T.wall + 0.14; for (const i of both) for (const k of both) { const e = T.half + 0.2, b = T.gable.half + 0.1; point('seams', [[c + i * b, mid + k * b], [c + i * e, mid + k * b], [c + i * e, mid + k * e], [c + i * b, mid + k * e]], y0, [c + i * T.pinnacle.at, T.pinnacle.top, mid + k * T.pinnacle.at], COPPER); finial(c + i * T.pinnacle.at, T.pinnacle.top - 0.4, mid + k * T.pinnacle.at, 2.2); }
+  point('seams', ringOf(8, A.half / Math.cos(Math.PI / 8), c, mid, 22.5), y0, [c, A.top, mid], COPPER); finial(c, A.top - 0.6, mid, D.top - A.top + 0.6);
 
   // To the west the great door under its own gable, the rose window over it, and a turret with stairs on either side.
   { const w = c - T.foot + 0.55, g = [[-2.1, LOW], [2.1, LOW], [2.1, 5.2], [0, 9.2], [-2.1, 5.2]]; sheet('brick', g.map(([u, y]) => [w - 0.75, y, mid + u]), BRICK, W); for (const k of both) { alongS('brick', mid + k * 2.1, w - 0.75, c - h, LOW, 5.2, BRICK, k); strip([[w - 0.9, 4.95, mid + k * 2.3], [w - 0.9, 9.4, mid], [c - h, 9.4, mid], [c - h, 4.95, mid + k * 2.3]], [0, 0.6, k]); }
     for (const k of both) strip([[w - 0.9, 4.95, mid + k * 2.3], [w - 0.9, 9.4, mid], [w - 0.9, 8.9, mid], [w - 0.9, 4.45, mid + k * 2.3]], W);
     picture('portal', [w - 0.75, 0.15, mid], 3, 5.4, W); picture('rose', [c - h, 10, mid], 2, 2, W);
-    for (const k of both) { lancet(c, 4.6, mid + k * h, 1, 3.2, k < 0 ? N : S); const ring = ringOf(8, 2, n0 - 1.4, side(k, 4.7), 22.5); walls('brick', ring, LOW, 7.2, BRICK); const e = ringOf(8, 2.25, n0 - 1.4, side(k, 4.7), 22.5); lid('plain', e, 7.2, VERDIGRIS, [], -1); point('seams', e, 7.2, [n0 - 1.4, 10.2, side(k, 4.7)], VERDIGRIS); } }
+    for (const k of both) { lancet(c, 4.6, mid + k * h, 1, 3.2, k < 0 ? N : S); const ring = ringOf(8, 2, n0 - 1.4, side(k, 4.7), 22.5); walls('brick', ring, LOW, 7.2, BRICK); const e = ringOf(8, 2.25, n0 - 1.4, side(k, 4.7), 22.5); lid('plain', e, 7.2, COPPER, [], -1); point('seams', e, 7.2, [n0 - 1.4, 10.2, side(k, 4.7)], COPPER); } }
 
   const f = T.foot, a = D.annex.half, q = D.choir; return close([[c - f - 0.4, mid - f], [n0, mid - 6.8], [t0 - 0.2, mid - 7], [t0 - 1.1, o0 - 0.3], [t0, o0 - 1.2], [t1, o0 - 1.2], [t1 + 1.1, o0 - 0.3], [t1 + 0.5, mid - a], [D.annex.to, mid - a], [D.annex.to, mid - q.half - 0.3], [q.to, mid - 1.9], [q.to, mid + 1.9], [D.annex.to, mid + q.half + 0.3], [D.annex.to, mid + a], [t1 + 0.5, mid + a], [t1 + 1.1, o1 + 0.3], [t1, o1 + 1.2], [t0, o1 + 1.2], [t0 - 1.1, o1 + 0.3], [t0 - 0.2, mid + 7], [n0, mid + 6.8], [c - f - 0.4, mid + f]], 'Eslövs kyrka');
 }

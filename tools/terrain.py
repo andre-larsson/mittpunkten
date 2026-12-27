@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""The ground of 1998, from today's measured ground.
+"""The ground of 1998 or another year, from today's measured ground.
 
-    python3 tools/terrain.py            (after tools/get-detail.mjs)
+    python3 tools/terrain.py [year]     (after tools/get-detail.mjs)
 
 In:  data/raw/detail/<area>/ground-*    Lantmäteriet's ground heights, 1 m grid
-     data/years/1998-crossings.json     cuttings that were dug later
-Out: data/years/1998-ground.gz          a line of JSON, then heights in cm over the station, int16, each less the one
+     data/years/1998-crossings.json     cuttings that were dug and banks that were heaped up later, with the years in which the ground was still whole there
+Out: data/years/<year>-ground.gz        a line of JSON, then heights in cm over the station, int16, each less the one
                                         before it in the row: first the measured area every 2 m, then the whole map every 20 m
 
-A cutting is filled by letting the ground run evenly from edge to edge, held up
+A cutting is filled, and a bank taken away, by letting the ground run evenly from edge to edge, held up
 at the height of the track where one crosses. Outside the measured area nothing
 is known: there the heights at its edge run out evenly, which is INVENTED.
 """
@@ -83,7 +83,8 @@ def platforms(A, g, D, tracks):
     g[:] = new; print(f"level ground under {len(D['platforms'])} platforms")
 
 
-def main():
+def main(year):
+    there = lambda c: (c['stood'][0] or 0) <= year <= (c['stood'][1] or 9999)
     A = Area(step=1.0); g = A.ground().astype(np.float64); C = json.load(open('data/years/1998-crossings.json'))
     f = json.load(open('data/work/features.json')); gone = set(json.load(open('data/years/1998.json'))['gone']['ways'])
     lines = {}                                              # tracks that are drawn in pieces, joined end to end
@@ -98,8 +99,8 @@ def main():
                 tracks.pop(k); break
             else: break
         lines[len(lines)] = dense(l)
-    for hole in C['fill']: fill(A, g, hole, lines.values())
-    for ramp in C['cut']: cut(A, g, ramp)
+    for hole in filter(there, C['fill']): fill(A, g, hole, lines.values())
+    for ramp in filter(there, C['cut']): cut(A, g, ramp)
     beds(A, g, lines.values())
     platforms(A, g, json.load(open('data/years/1998-station.json')), {w['id']: w['line'] for w in f['ways'] if w['kind'] == 'rail'})
     zero = ZERO
@@ -110,9 +111,9 @@ def main():
     near, far = (np.round(q * 100).astype(np.int32) for q in (near, far))
     head = {'note': 'Made by tools/terrain.py from ground heights © Lantmäteriet, CC BY 4.0.', 'zero': round(zero, 2), 'reach': REACH, 'step': STEP, 'far': FAR, 'wide': WIDE}
     data = b''.join(np.diff(q, axis=1, prepend=0).astype('<i2').tobytes() for q in (near, far))
-    open('data/years/1998-ground.gz', 'wb').write(gzip.compress(json.dumps(head, ensure_ascii=False).encode() + b'\n' + data, 9, mtime=0))
-    print(f'the station is {zero:.1f} m over the sea; the ground goes from {near.min() / 100:.1f} to {near.max() / 100:.1f} m; {os.path.getsize("data/years/1998-ground.gz") // 1024} kB')
+    open(f'data/years/{year}-ground.gz', 'wb').write(gzip.compress(json.dumps(head, ensure_ascii=False).encode() + b'\n' + data, 9, mtime=0))
+    print(f'the station is {zero:.1f} m over the sea; the ground goes from {near.min() / 100:.1f} to {near.max() / 100:.1f} m; {os.path.getsize(f"data/years/{year}-ground.gz") // 1024} kB')
 
 
 if __name__ == '__main__':
-    main()
+    main(int(sys.argv[1]) if sys.argv[1:] else 1998)

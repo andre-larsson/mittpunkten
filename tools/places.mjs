@@ -2,7 +2,7 @@
 //
 // data/years/1998-places.json has the text. For a name that only says what a house is used for, a school or a
 // kiosk, it is joined with what the map of today calls it. tools/build-map.mjs writes the result to
-// public/map/places.json, in the order of the names on the map, and src/places.js shows it.
+// public/map/1998/places.json, in the order of the names on the map, and src/places.js shows it.
 
 import { readFileSync } from 'node:fs';
 import * as G from './geo.mjs';

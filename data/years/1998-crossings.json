@@ -1,8 +1,17 @@
 {
- "about": "Where roads and the railway met in 1998, where that differs from today. Read by eye from the photos of 1973, 1998 and 2004. `fill` are cuttings that were dug after 1998: tools/terrain.py fills them up again. `cut` are ramps that looked different then. `hidden` are paths inside tunnels, which are not painted on the ground. `gone` and `roads` go into the 1998 layer through tools/guess.py. `barriers` stand in the game.",
+ "about": "Where roads and the railway met in 1998, where that differs from today. Read by eye from the photos of 1973, 1998 and 2004. `fill` are places where the ground was still even in the years `stood`, before a cutting was dug or a bank heaped up there: tools/terrain.py makes it even again. `cut` are ramps that looked different then. `hidden` are paths inside tunnels, which are not painted on the ground. `gone` and `roads` go into the 1998 layer through tools/guess.py. `barriers` stand in the game.",
  "fill": [
+    {"name": "The earth banks round the houses in the north-east", "stood": [null, 1973], "half": 11, "line": [[647, -1000], [644, -907], [697, -853], [733, -713]], "source": "Not in the photos of 1957 and 1973."},
+    {"name": "The bank along the south of them", "stood": [null, 1973], "half": 11, "line": [[583, -672], [847, -740]], "source": "Not in the photos of 1957 and 1973."},
+    {"name": "The western bank", "stood": [null, 1973], "half": 12, "line": [[620, -1000], [627, -880], [647, -827], [680, -842]], "source": "Not in the photos of 1957 and 1973."},
+    {"name": "The western bank, its southern half", "stood": [null, 1973], "half": 10, "line": [[658, -797], [682, -724]], "source": "Not in the photos of 1957 and 1973."},
+    {"name": "The bank down to the south", "stood": [null, 1973], "half": 10, "line": [[585, -672], [603, -600], [622, -505]], "source": "Not in the photos of 1957 and 1973."},
+    {"name": "The heap on the gravel by Bruksgatan", "stood": [null, 1973], "half": 26, "line": [[640, -40], [668, -46]], "source": "Not in the photos of 1957 and 1973."},
+    {"name": "The mound west of the swimming hall", "stood": [null, 1973], "half": 16, "line": [[-898, -545], [-896, -530]], "source": "Not in the photos of 1957 and 1973."},
+    {"name": "The mound east of the swimming hall", "stood": [null, 1973], "half": 24, "line": [[-776, -550], [-774, -520]], "source": "Not in the photos of 1957 and 1973."},
   {
    "name": "Norregatan",
+   "stood": [null, 2010],
    "line": [
     [
      -49,
@@ -37,6 +46,7 @@
   },
   {
    "name": "Smålandsvägen",
+   "stood": [null, 2010],
    "line": [
     [
      -198,
@@ -79,6 +89,7 @@
   },
   {
    "name": "East end of the station tunnel, today's ramp",
+   "stood": [null, 2010],
    "line": [
     [
      50,
@@ -163,6 +174,7 @@
  "barriers": [
   {
    "name": "Norregatan",
+   "stood": [null, 2010],
    "way": "norregatan",
    "at": [
     -34,
@@ -173,6 +185,7 @@
   },
   {
    "name": "Smålandsvägen",
+   "stood": [1974, 2010],
    "way": "w494899458",
    "at": [
     -159,
@@ -185,6 +198,7 @@
  "cut": [
   {
    "name": "East end of the station tunnel, the ramp of 1998",
+   "stood": [1974, 2010],
    "line": [
     [
      50.4,
@@ -228,6 +242,7 @@
  "covered": [
   {
    "name": "Östergatan",
+   "stood": [1974, null],
    "at": [
     62,
     -181

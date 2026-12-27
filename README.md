@@ -2,7 +2,8 @@
 
 A horror game set in Eslöv, a junction town in Skåne, in 1998. This is the
 walking prototype: the real town as grey boxes in fog, to find out if it is
-recognisable and if walking it feels right.
+recognisable and if walking it feels right. One can also travel in time, to the Eslöv of
+1957, 1973 and 2026.
 
 Play it at https://a403.space/mittpunkten/. A push to `main` puts out a new version.
 
@@ -11,9 +12,10 @@ Play it at https://a403.space/mittpunkten/. A push to `main` puts out a new vers
     npm install
     npm run dev        # builds the map, then serves the page
     npm run build      # builds the map and the page into dist/
-    npm test           # checks the map pack and the collision
+    npm test           # checks the map pack and the collision, and every year one can travel to
     npm run lint       # looks for mistakes in the code
     npm run shots      # screenshots of dist/ at each place, into shots/ (needs google-chrome)
+                       # `npm run shots -- years`: the same spots in every year, into shots/years/
     npm run review     # the page for checking the 1998 layer against the old photo
     npm run rollback   # lays out the photo and guesses again (needs the photo, see below)
     npm run recent     # downloads a recent aerial photo, as a second background for the review page
@@ -92,7 +94,8 @@ The laser reader is `tools/laser.mjs`.
 
 - `tools/terrain.py` turns the ground heights into the ground of 1998. Two cuttings that
   were dug later are filled, and the ramp at the east end of the station tunnel gets its
-  old course: `data/years/1998-crossings.json` says where and why. Out:
+  old course: `data/years/1998-crossings.json` says where and why. For 1957 and 1973 it also takes away
+  earth banks that were heaped up later. Out:
   `1998-ground.gz`. Outside the centre the ground just levels out, which is invented.
 
 What is a guess in there: the height of trees in 1998 (2018 less some growth), all of
@@ -124,6 +127,7 @@ on the pin. `http://localhost:5198/#comment-3` opens at a comment.
 | B | lower or raise the barriers at the level crossings |
 | L | day or night |
 | T | the date, the time and the light in Eslöv right now, on or off |
+| Z | travel to the year before, on the same spot. Shift+Z goes to the year after. The buttons at the top left do the same |
 | J | the next season: summer, autumn, winter, spring. Shift+J goes back. The clock goes on if T is on |
 | Y | the next kind of weather: grey, clear, broken clouds, fog, rain, thunder, sleet, snow. Shift+Y goes back |
 | U | the weather in Eslöv right now, on or off |
@@ -147,15 +151,16 @@ only. Firefox must not get this: it does not have the fault, and it shows "has c
 of your pointer" each time a page takes the mouse.
 
 A link can carry a spot: `#x=120&z=-40&yaw=90` is 120 m east and 40 m north of
-the station, facing east.
+the station, facing east. It can carry a year too: `#year=1973&x=120&z=-40`.
 
 ## How it is built
 
     data/raw/eslov.osm.json.gz   the frozen map extract (query.overpassql made it)
-    tools/build-map.mjs          extract -> public/map/eslov.bin
+    tools/build-map.mjs          extract -> public/map/<year>/eslov.bin, for every year
+    tools/years.mjs              puts together what is known about one year
     tools/style.mjs              tags -> heights, widths and colours: the file to tune
     tools/geo.mjs                plane geometry
-    data/years/1998.json         the 1998 layer
+    data/years/                  what differed in each year, see "The years"
     src/                         the page: three.js, no other libraries
     src/walls.js                 draws brick, windows, doors and shopfronts, and the shader for the walls
     src/looks.js                 the names of those, shared with the map build
@@ -332,7 +337,7 @@ choice. It also says nothing of what is missing from the game, and trees, bushes
 railway and the ground have no score.
 
 - `tools/confidence.mjs` works it out from the files of the 1998 layer, as a part of the map
-  build, and writes `public/map/confidence.json`. `src/score.js` shows it.
+  build, and writes `public/map/1998/confidence.json`. `src/score.js` shows it.
 - `data/years/1998-confidence.json` has what was looked into one by one, with a reason for
   each answer. It wins over the rule. When somebody who remembers the town confirms a thing,
   raise its level there and write what they said.
@@ -346,14 +351,53 @@ Score, and the sources, with links. `data/years/1998-places.json` has the text: 
 one, and `words` for names that only say what a house is used for, a school or a kiosk. Those get
 the name on the map of today added, with a link to it, and the remark that nobody has checked 1998.
 Write nothing there that is not in one of the sources beside it. `tools/places.mjs` joins it with the
-scores into `public/map/places.json`, and `src/places.js` shows the card. The build warns of a name
+scores into `public/map/1998/places.json`, and `src/places.js` shows the card. The build warns of a name
 that nobody has written about.
+
+## The years
+
+One can go to 1957, 1973, 1998 and 2026. Those are the years with an aerial photo that is sharp enough
+to read. 1998 is where the game begins and the year that has been looked into. The others
+are made from it, so most things are written down once:
+
+| File in `data/years` | Says |
+|---|---|
+| `index.json` | which years there are, where the game begins, and the part of town that a year covers |
+| `1998.json`, `1998-*.json` | the town of 1998. It holds for every year, unless one of the files below says something else |
+| `lives.json` | when things came and went. `first`: the first photo that shows a thing which stood in 1998. `houses`, `roads`, `tracks`: what was gone before 1998, drawn from the photos |
+| `<year>-*.json`, `<year>-*.gz` | what was measured or read for that year alone. It wins over the file of 1998 with the same name |
+
+`stood: [1957, 1973]` is the first and the last year that a thing was there, and `null` is "always". The files that are made
+by hand (`1998-landmarks.json`, `1998-crossings.json`, `1998-things.json`, `1998-station.json`) use it too.
+
+`tools/years.mjs` puts all this together, and is the only code that knows which file says what.
+`tools/build-map.mjs` builds 1998 first, because a house keeps its colour from there in all years, and then the others side by
+side. Each gets a folder, `public/map/<year>/`. `src/travel.js` loads one when it is asked for. Only the years one goes to are downloaded.
+
+`lives.json` was drawn and written by eye over the photos of 1957 and 1973, and is edited by hand. A mistake
+in an old year is nearly always put right there: add the id (`node tools/where.mjs` finds it) to `first`,
+or a house to `houses`.
+
+To make the files of a year again:
+
+    node tools/build-map.mjs                # where the houses and streets were
+    python3 tools/cover-year.py 1957        # the ground and the trees, from the photo. `1957 test` says how good it is
+    python3 tools/terrain.py 1957           # the heights of the ground. 1973 has the same, 2026 has its own
+    python3 tools/newer.py                  # 2026 only: heights, roofs and use of the houses built after 1998
+    python3 tools/shops.py 2026             # 2026 only: the shops of today
+    node tools/build-map.mjs                # once more, with the new ground
+
+To add a year: add a line to `index.json`, say in `lives.json` what came and went, run the lines above, and build. The
+buttons, the Z key and the tests take the years from `index.json`. What was typical of a time, such as
+the cars and the street lamps, is in the `ERA` table of `tools/things.mjs`.
+
+`npm test` checks every year (`tools/check-years.mjs`): that nothing stands there before its time, that
+a house looks the same in all years, that the tunnel ends where it did, and that nothing of a town stays behind when one leaves it.
 
 ## The 1998 layer
 
 The build makes the town of 1998 from today's map and `data/years/1998.json`,
-which lists what to leave out and what to put back. `node tools/build-map.mjs
---today` builds the town as it is now.
+which lists what to leave out and what to put back. The town as it is now is the year 2026.
 
 The layer comes from Lantmäteriet's aerial photo of 1998 (1 m per pixel, black
 and white). The photo is not in the repository:
@@ -584,6 +628,9 @@ to four bytes:
 - Hedges, walls and fences block the way. Gates are not open. Use N if stuck.
 - Disused and abandoned tracks are left out.
 - Trees only in the centre. The station is the only place one can go into.
+- 1957 and 1973 end a kilometre from the station, where our photos of them end. Only the lines on the ground, the
+  houses, the trees and the kind of ground are from the photos. Walls, windows and signs are guesses there.
+- Names of streets and houses are those of 1998 in every year. Nobody has checked if they were the same in 1957.
 - Light passes through houses, and shop windows throw no light on the pavement.
 
 ## Credit
@@ -599,7 +646,7 @@ https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning
 
 ## The map in the game
 
-`tools/build-map.mjs` also writes `public/map/plan.json`, a drawing of the town with the
+`tools/build-map.mjs` also writes `public/map/<year>/plan.json`, a drawing of the town with the
 same shapes as the town itself. `src/map.js` draws the large and the small map from it.
 
 `npm run photos` turns the aerial photos in `data/work` into pictures that the game can

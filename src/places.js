@@ -1,5 +1,5 @@
 // The card that tells what a name on the map of the town stands for: what it was, how sure that is, and
-// where it is said. tools/places.mjs writes the text to public/map/places.json, first for the names of
+// where it is said. tools/places.mjs writes the text to public/map/1998/places.json, first for the names of
 // what places are for and then for the places to start from, in the order that the map draws them in.
 
 import { gridRef } from './grid.js';

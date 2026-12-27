@@ -13,11 +13,11 @@ import { maker, footing, PICTURE } from './maker.mjs';
 
 const WHITE = [214, 212, 202], CREAM = [206, 196, 166], RED = [104, 47, 42], BRICK = [142, 96, 80], GRANITE = [142, 138, 132], CONCRETE = [140, 138, 130], ASPHALT = [96, 95, 94];
 // The tubes in the ceiling of the tunnel, as [s, does it work].
-const TUBES = [[3, 1], [13, 1], [17.5, 1], [28, 1], [33, 0], [45.5, 1], [52, 1], [59, 0]];
+const ALL_TUBES = [[3, 1], [13, 1], [17.5, 1], [28, 1], [33, 0], [45.5, 1], [52, 1], [59, 0]];
 const IRON = [42, 42, 44], TILES = [122, 64, 50], FELT = [66, 66, 70], BAND = [150, 44, 36];
 
 export function buildStation(D, tracks, shadeOf) {
-  const [cx, cz] = D.at, [ux, uz] = D.along, T = D.tunnel, TOP = D.top;
+  const [cx, cz] = D.at, [ux, uz] = D.along, T = { ...D.tunnel, end: D.tunnel.mouth?.end ?? D.tunnel.tiledTo }, OPEN = !!D.tunnel.mouth, TUBES = ALL_TUBES.filter(([s]) => s < T.end), TOP = D.top;      // without a mouth the tunnel ends in a wall behind the last stairs
   const spot = (s, o) => [cx + ux * s - uz * o, cz + uz * s + ux * o];
   const local = ([x, z]) => [(x - cx) * ux + (z - cz) * uz, -(x - cx) * uz + (z - cz) * ux];
   const out = { tunnel: { at: D.at, along: D.along, floor: T.floor, half: T.half, low: T.low, end: T.end, stairs: D.stairs, tubes: TUBES, top: TOP }, faces: [], floors: [], holes: [], bars: [], spot, local };
@@ -25,7 +25,7 @@ export function buildStation(D, tracks, shadeOf) {
   // -------------------------------------------------------------- light, worked out once for every corner
 
   const lamp = (s, y, o, colour, r) => ({ at: [s, y, o], colour, r }), DAY = [0.62, 0.66, 0.68], WARM = [0.62, 0.52, 0.3], NEON = [0.5, 0.5, 0.42];
-  const mouths = [...D.stairs.map((s) => lamp(s, -0.4, 5, DAY, 3.2)), lamp(T.end + 2, -1.2, 0, [0.9, 0.95, 0.97], 6), lamp(-2.5, -0.8, 0, [0.5, 0.46, 0.38], 3)];
+  const mouths = [...D.stairs.map((s) => lamp(s, -0.4, 5, DAY, 3.2)), ...(OPEN ? [lamp(T.end + 2, -1.2, 0, [0.9, 0.95, 0.97], 6)] : []), lamp(-2.5, -0.8, 0, [0.5, 0.46, 0.38], 3)];
   const tubes = TUBES.filter((t) => t[1]).map(([s]) => lamp(s, T.low - 0.12, -1.7, s < T.tiledTo ? WARM : NEON, 2.6));
   const DIM = [0.25, 0.235, 0.175], ZONES = {
     out: null,
@@ -58,7 +58,7 @@ export function buildStation(D, tracks, shadeOf) {
   // -------------------------------------------------------------- the tunnel
 
   const W = T.half, F = T.floor, WAY = 1.25, SPRING = -1.5, DEEP = 0.3;                            // half the width of a stair, where its arch begins, and how thick the wall is
-  const parts = []; { let s = 0; for (const c of D.stairs) { parts.push([s, c - 2.6, T.low, null], [c - 2.6, c + 2.6, T.high, c]); s = c + 2.6; } parts.push([s, T.end, T.low - 0.05, null]); }
+  const parts = []; { let s = 0; for (const c of D.stairs) { parts.push([s, c - 2.6, T.low, null], [c - 2.6, c + 2.6, T.high, c]); s = c + 2.6; } if (T.end > s) parts.push([s, T.end, T.low - 0.05, null]); }
   inZone('tunnel', () => {
     parts.forEach(([a, b, top, stair], n) => {
       const old = a < T.tiledTo - 0.1, name = old ? 'tile' : 'concrete', colour = old ? WHITE : [150, 148, 138];
@@ -78,16 +78,19 @@ export function buildStation(D, tracks, shadeOf) {
     picture('steeldoor', [3.3, F + 0.02, -W], 1.8, 2.1, [0, 0, 1]); picture('luggage', [3.3, F + 2.16, -W], 1.3, 0.26, [0, 0, 1]);      // the closed tunnel for luggage and mail
     for (const o of [-1, 1]) alongO('brick', 0, o < 0 ? -W : 1.9, o < 0 ? -1.9 : W, F, T.low, BRICK, 1);
   });
-  floor(rect(F, 0, T.end + 0.6, -W, W), 1);
+  if (!OPEN) inZone('tunnel', () => { alongO('tile', T.end, -W, W, F, T.high, WHITE, -1); alongO('plain', T.end - 0.012, -W, W, -0.82, -0.74, BAND, -1); });
+  floor(rect(F, 0, T.end + (OPEN ? 0.6 : 0), -W, W), 1); if (!OPEN) bar(T.end, -W, T.end, W, -90, -0.6);
   bar(0, -W, T.end, -W, -90, -0.6);
   { let s = 0; for (const c of D.stairs) { bar(s, W, c - WAY, W, -90, -0.6); s = c + WAY; } bar(s, W, T.end, W, -90, -0.6); }
 
   // The mouth in the east, and the slab over the last metres.
-  const E = T.end, wide = 6;
-  for (const k of [-1, 1]) { alongO('concrete', E, k < 0 ? -wide : W, k < 0 ? -W : wide, F - 0.6, 0.95, CONCRETE, 1); alongS('concrete', k * W, E - 0.35, E, F, T.low - 0.05, CONCRETE, -k); bar(E, k * W, E, k * wide, -90, 90); }
-  alongO('concrete', E, -W, W, T.low - 0.05, 0.95, CONCRETE, 1); alongO('concrete', E - 0.25, -wide, wide, 0, 0.95, CONCRETE, -1); level('concrete', 0.95, E - 0.25, E, -wide, wide, GRANITE); bar(E - 0.12, -W, E - 0.12, W);
-  level('asphalt', 0.03, 62.6, E - 0.2, -wide - 0.3, wide + 0.3, [104, 98, 92]); floor(rect(0.03, 62.6, E, -wide - 0.3, wide + 0.3)); hole(62.9, E + 0.1, -wide, wide);
-  picture('trains', [E, T.low + 0.35, 0], 1.7, 0.4, [1, 0, 0]);
+  if (OPEN) {
+    const E = T.end, wide = 6;
+    for (const k of [-1, 1]) { alongO('concrete', E, k < 0 ? -wide : W, k < 0 ? -W : wide, F - 0.6, 0.95, CONCRETE, 1); alongS('concrete', k * W, E - 0.35, E, F, T.low - 0.05, CONCRETE, -k); bar(E, k * W, E, k * wide, -90, 90); }
+    alongO('concrete', E, -W, W, T.low - 0.05, 0.95, CONCRETE, 1); alongO('concrete', E - 0.25, -wide, wide, 0, 0.95, CONCRETE, -1); level('concrete', 0.95, E - 0.25, E, -wide, wide, GRANITE); bar(E - 0.12, -W, E - 0.12, W);
+    level('asphalt', 0.03, 62.6, E - 0.2, -wide - 0.3, wide + 0.3, [104, 98, 92]); floor(rect(0.03, 62.6, E, -wide - 0.3, wide + 0.3)); hole(62.9, E + 0.1, -wide, wide);
+    picture('trains', [E, T.low + 0.35, 0], 1.7, 0.4, [1, 0, 0]);
+  }
 
   // -------------------------------------------------------------- the stairs up to the platforms, and the houses over them
 
