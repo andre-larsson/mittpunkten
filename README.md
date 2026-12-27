@@ -123,7 +123,8 @@ on the pin. `http://localhost:5198/#comment-3` opens at a comment.
 | N | walk through walls |
 | B | lower or raise the barriers at the level crossings |
 | L | day or night |
-| T | the time and the light in Eslöv right now, on or off |
+| T | the date, the time and the light in Eslöv right now, on or off |
+| J | the next season: summer, autumn, winter, spring. Shift+J goes back. The clock goes on if T is on |
 | Y | the next kind of weather: grey, clear, broken clouds, fog, rain, thunder, sleet, snow. Shift+Y goes back |
 | U | the weather in Eslöv right now, on or off |
 | K | sound on or off |
@@ -470,8 +471,22 @@ L switches between day and night, and the start page lets one arrive at either.
 T, or *Arrive now* on the start page, takes the light of this moment in Eslöv instead, wherever the
 player is. `src/sun.js` works out how high the sun stands. It gets dark while the sun goes from 1 degree over
 the horizon to 6 degrees under it, and the street lamps come on one by one on the way. The readout shows the
-time and the height of the sun. The date is that of today, as the sun keeps the same times every year.
+time and the height of the sun. The date is that of today, as the sun keeps the same times every year, or that of
+the season that J chose: then the sun stands where it does at this hour on that day.
 The windows are always lit as on a late evening.
+
+## The year
+
+The game begins in late summer, just after the harvest: that is what the colours of the map look like. J goes on to
+autumn, winter and spring, T takes the day of today.
+
+- **The rules** are in `src/season.js`: ten days of the year with the leaves, the grass, the hedges and the fields, and every day between them is a mix of the two next to it.
+- **Trees** turn yellow, orange or brown, shed their leaves and stand bare with branches in winter. In spring they are light green, and some of the small ones blossom. The map does not know
+  what kind of tree each one is, so the colour, the blossom and which stay green (one in six of the trees under 10 m, every other bush) are drawn by lot.
+- **The ground:** grass and hedges change their tone, and leaves lie on the grass in autumn. The fields get winter wheat, rape or what is sown in spring, in plots of some 250 m. Which
+  field has what, and where one ends, is drawn by lot too. All of this is done in `src/light.js`, by the colours that things have in the map. An aerial photo on the ground keeps its own.
+- **Sunlight:** the sun stands as high as on that day, and by day without T it is early in the afternoon. A low sun is redder and gives less light, in all weathers. When it is clear or
+  the clouds are broken, one sees the sun, also as it rises and sets, and it lights the walls that face it. Houses cast no shadows.
 
 ## Weather
 
@@ -485,7 +500,8 @@ takes the weather of this moment in Eslöv.
   one can stand under outdoors. Whoever has asked their system for less motion gets thunder without flashes.
 - **Live:** the forecast of SMHI for this hour, for the square of 2.5 km around the station. It is a forecast, not a measurement. The browser
   asks SMHI for it, only when somebody turns it on, and again every half hour. The game shows the kind of weather, how hard it falls, the wind
-  and the temperature. The forecast does not tell if snow lies from before, so the ground is only white while it snows.
+  and the temperature. The forecast does not tell if snow lies from before, so the ground is
+  only white if it has snowed while one played. Snow that has fallen stays while it freezes, or with weather one has chosen, as long as it is winter, until it rains.
 
 - **Lamps:** `tools/lamps.mjs` sets out about 2,900. The map has none, only a tag on some roads that says they are lit, so every position is a guess: along all streets with houses and along the paths tagged as lit. Main streets have tall orange lamps, the others low pale ones. About 4 in 100 are dead and 6 in 100 flicker.
 - **Light:** `src/lamps.js` draws the lamps around the player from above into a small picture, and every surface looks up its own spot in it (`src/light.js`). Walls do not cast shadows.

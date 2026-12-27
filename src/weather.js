@@ -3,7 +3,7 @@
 // What it does to the colours of the town is in src/light.js.
 
 import * as THREE from 'three';
-import { LIGHT, WARM, COOL, FAINT, NOISE } from './light.js';
+import { LIGHT, WARM, COOL, FAINT, NOISE, HALO } from './light.js';
 import { KINDS, ORDER, SOURCE, readForecast, blows } from './forecast.js';
 
 const DROPS = 6000, FLAKES = 7000, BOX = [28, 16, 28], HALF_HOUR = 1800000, vec = (c) => `vec3(${c.map((v) => v.toFixed(3)).join(', ')})`;
@@ -20,12 +20,13 @@ const FALL = `uniform vec3 eye; uniform vec3 drift; uniform float night; uniform
 export class Weather {
   constructor(scene) {
     this.kind = 'grey'; this.want = KINDS.grey; this.live = false; this.forecast = null; this.fetched = -Infinity; this.asking = null; this.now = { ...KINDS.grey }; this.strike = -99; this.next = 5; this.t = 0;
-    this.eye = { value: new THREE.Vector3() }; this.sky = { low: { value: new THREE.Color() }, high: { value: new THREE.Color() }, cloud: { value: new THREE.Color() }, cover: { value: 0 }, moved: { value: new THREE.Vector2() } };
+    this.eye = { value: new THREE.Vector3() }; this.sky = { low: { value: new THREE.Color() }, high: { value: new THREE.Color() }, cloud: { value: new THREE.Color() }, cover: { value: 0 }, moved: { value: new THREE.Vector2() }, sunShows: LIGHT.sunShows, sunWay: LIGHT.sunWay, sunTint: LIGHT.sunTint };
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(10, 24, 12), new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.BackSide, depthTest: false, depthWrite: false, uniforms: { ...this.sky, eye: this.eye },
       vertexShader: 'uniform vec3 eye; out vec3 way; void main() { way = position; gl_Position = projectionMatrix * viewMatrix * vec4(position + eye, 1.0); }',
-      fragmentShader: `in vec3 way; out vec4 light; uniform vec3 low; uniform vec3 high; uniform vec3 cloud; uniform float cover; uniform vec2 moved; ${NOISE}
+      fragmentShader: `in vec3 way; out vec4 light; uniform vec3 low; uniform vec3 high; uniform vec3 cloud; uniform float cover; uniform vec2 moved; ${NOISE} ${HALO}
         void main() { vec3 d = normalize(way); vec3 c = mix(low, high, smoothstep(0.03, 0.6, d.y));
-          if (cover > 0.0 && d.y > 0.02) { vec2 p = d.xz / (d.y + 0.12) * 1.6 + moved; float n = dapple(p) * 0.5 + dapple(p * 2.1 + 7.0) * 0.27 + dapple(p * 4.3 + 3.0) * 0.15 + dapple(p * 9.1) * 0.08; c = mix(c, cloud, smoothstep(0.82 - cover * 0.7, 1.0 - cover * 0.7, n) * smoothstep(0.03, 0.22, d.y)); }
+          c = mix(halo(c, d), min(vec3(1.0), sunTint * vec3(1.12, 1.0, 0.95)), sunShows * smoothstep(-0.02, 0.03, sunWay.y) * smoothstep(0.99965, 0.9998, dot(d, sunWay)));
+          if (cover > 0.0 && d.y > 0.02) { vec2 p = d.xz / (d.y + 0.12) * 1.6 + moved; float n = dapple(p) * 0.5 + dapple(p * 2.1 + 7.0) * 0.27 + dapple(p * 4.3 + 3.0) * 0.15 + dapple(p * 9.1) * 0.08; c = mix(c, cloud * mix(vec3(1.0), sunTint, lateness() * 0.5), smoothstep(0.82 - cover * 0.7, 1.0 - cover * 0.7, n) * smoothstep(0.03, 0.22, d.y)); }
           light = vec4(c, 1.0); }` }));
     this.dome.frustumCulled = false; this.dome.renderOrder = -10; this.dome.visible = false; scene.add(this.dome);
 
@@ -63,6 +64,7 @@ export class Weather {
   }
   look() { const w = readForecast(this.forecast, this.time()); if (w) this.pick(w.name, w); return !!w; }
   time() { return Date.now(); }
+  cold() { return false; }                                   // is it winter? the page says so
   thunder() {}                                               // the page makes the sound: (seconds until it is heard, how loud)
 
   // Before anything is drawn: the weather moves towards what it should be.
@@ -70,8 +72,9 @@ export class Weather {
     this.t += dt; const n = this.now, w = this.want, soft = 1 - Math.exp(-dt / 1.8), slow = 1 - Math.exp(-dt / 4), to = (a, b, k) => a + (b - a) * k;
     if (this.live && this.t > (this.looked ?? 0) + 20) { this.looked = this.t; this.look(); if (this.time() - this.fetched > HALF_HOUR) this.ask(); }      // the old forecast does until there is a new one
     for (const k of ['day', 'dark', 'top', 'topDark', 'air']) n[k] = n[k].map((v, j) => to(v, w[k][j], soft));
-    for (const k of ['cover', 'sight', 'near', 'rain', 'snow']) n[k] = Math.abs(w[k] - n[k]) < 0.002 ? w[k] : to(n[k], w[k], soft);
-    for (const k of ['wet', 'white']) n[k] = Math.abs(w[k] - n[k]) < 0.004 ? w[k] : to(n[k], w[k], slow);
+    for (const k of ['cover', 'sun', 'sight', 'near', 'rain', 'snow']) n[k] = Math.abs(w[k] - n[k]) < 0.002 ? w[k] : to(n[k], w[k], soft);
+    const lies = Math.max(w.white, !w.rain && (Number.isFinite(w.temperature) ? w.temperature <= 1 : this.cold()) ? n.white : 0);      // snow that has fallen stays while it freezes, until it rains
+    for (const [k, v] of [['wet', w.wet], ['white', lies]]) n[k] = Math.abs(v - n[k]) < 0.004 ? v : to(n[k], v, slow);
     const [bx, bz] = blows(w); n.blow = [to(n.blow?.[0] ?? bx, bx, soft), to(n.blow?.[1] ?? bz, bz, soft)]; n.wind = Math.hypot(...n.blow);
     if (w.thunder && (this.next -= dt) < 0) { this.next = 9 + Math.random() * 16; this.strike = this.t; const far = 0.5 + Math.random() * 3.5; this.power = 1 - far / 6; this.thunder(far, this.power); }
     const age = this.t - this.strike; LIGHT.flash.value = CALM ? 0 : (age < 0.07 ? 1 : age < 0.14 ? 0.2 : age < 0.45 ? 0.75 * (1 - (age - 0.14) / 0.31) : 0) * (this.power ?? 0);
@@ -79,10 +82,10 @@ export class Weather {
   }
 
   // When the colour of the sky is known: puts everything around the eyes. `night` goes from 0 to 1, `lines` is the height of the picture in pixels.
-  show(dt, { eye, sky, night, indoors, lines }) {
+  show(dt, { eye, sky, night, dim, indoors, lines }) {
     const n = this.now, S = this.sky, e = night * night * (3 - 2 * night), [bx, bz] = n.blow, f = LIGHT.flash.value; this.eye.value.copy(eye); this.lines.value = lines; LIGHT.skyLight.value.copy(sky);
-    S.low.value.copy(sky); S.high.value.setRGB(...n.top.map((v, j) => Math.min(1, (v + (n.topDark[j] - v) * e) / 255 + f * 0.3))); S.cover.value = n.cover; S.cloud.value.setRGB(...[226, 229, 232].map((v, j) => (v + ([24, 26, 34][j] - v) * e) / 255)); S.moved.value.x -= bx * dt * 0.004; S.moved.value.y -= bz * dt * 0.004;
-    this.dome.visible = n.cover > 0.01 || n.top.some((v, j) => Math.abs(v - n.day[j]) > 1);
+    S.low.value.copy(sky); S.high.value.setRGB(...n.top.map((v, j) => Math.min(1, (v + (n.topDark[j] - v) * e) / 255 * dim[j] + f * 0.3))); S.sunShows.value = n.sun; S.cover.value = n.cover; S.cloud.value.setRGB(...[226, 229, 232].map((v, j) => (v + ([24, 26, 34][j] - v) * e) / 255)); S.moved.value.x -= bx * dt * 0.004; S.moved.value.y -= bz * dt * 0.004;
+    this.dome.visible = n.cover > 0.01 || n.sun > 0.01 || n.top.some((v, j) => Math.abs(v - n.day[j]) > 1);
     const wrap = (v, by) => { v.x = (v.x + by[0] * dt) % BOX[0]; v.y = (v.y + by[1] * dt) % BOX[1]; v.z = (v.z + by[2] * dt) % BOX[2]; }, falls = [bx * 0.55, -9, bz * 0.55]; wrap(this.rainAt.value, falls); this.streak.value.set(...falls).multiplyScalar(0.05);
     this.snowAt.value.x += bx * 0.4 * dt; this.snowAt.value.y -= 1.3 * dt; this.snowAt.value.z += bz * 0.4 * dt;
     this.rain.visible = n.rain > 0.02 && !indoors; this.rain.geometry.setDrawRange(0, Math.round(DROPS * Math.min(1, n.rain)) * 2); this.snow.visible = n.snow > 0.02 && !indoors; this.snow.geometry.setDrawRange(0, Math.round(FLAKES * Math.min(1, n.snow)));

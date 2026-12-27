@@ -5,13 +5,13 @@
 
 // Colours are bytes. `day` and `dark` are the sky at the horizon and the fog, `top` and `topDark` the sky overhead (without them it is all one grey).
 // `air` is what daylight does to every colour, `cover` how much of the sky has clouds, `sight` how far one sees against a grey day and `near` where
-// the haze begins, as a share of that. `rain`, `snow`, `wet` (the ground) and `white` (snow that lies) go from 0 to 1. Wind is in m/s, `from` in compass degrees.
-const GREY = { words: 'grey', day: [168, 172, 172], dark: [13, 15, 21], air: [1, 1, 1], cover: 0, sight: 1, near: 0.08, rain: 0, snow: 0, wet: 0, white: 0, wind: 4, from: 240, thunder: false };
+// the haze begins, as a share of that. `sun` is how much of the sun comes through. `rain`, `snow`, `wet` (the ground) and `white` (snow that lies) go from 0 to 1. Wind is in m/s, `from` in compass degrees.
+const GREY = { words: 'grey', day: [168, 172, 172], dark: [13, 15, 21], air: [1, 1, 1], cover: 0, sun: 0, sight: 1, near: 0.08, rain: 0, snow: 0, wet: 0, white: 0, wind: 4, from: 240, thunder: false };
 const kind = (own) => { const k = { ...GREY, ...own }; return { ...k, top: k.top ?? k.day, topDark: k.topDark ?? k.dark }; };
 export const KINDS = {
   grey: kind({}),                                            // the game as it is meant to be
-  clear: kind({ words: 'clear', day: [190, 206, 219], top: [84, 132, 188], dark: [12, 15, 27], topDark: [5, 7, 17], air: [1.1, 1.07, 0.98], sight: 2.5, near: 0.25, wind: 2 }),
-  clouds: kind({ words: 'broken clouds', day: [184, 197, 207], top: [98, 140, 186], dark: [13, 16, 25], topDark: [7, 9, 18], air: [1.05, 1.03, 1], cover: 0.5, sight: 2, near: 0.2 }),
+  clear: kind({ words: 'clear', day: [190, 206, 219], top: [84, 132, 188], dark: [12, 15, 27], topDark: [5, 7, 17], air: [1.02, 1.02, 1.01], sun: 1, sight: 2.5, near: 0.25, wind: 2 }),
+  clouds: kind({ words: 'broken clouds', day: [184, 197, 207], top: [98, 140, 186], dark: [13, 16, 25], topDark: [7, 9, 18], air: [1.01, 1.01, 1.01], cover: 0.5, sun: 0.7, sight: 2, near: 0.2 }),
   fog: kind({ words: 'fog', day: [184, 187, 186], dark: [22, 24, 29], air: [0.97, 0.98, 0.98], sight: 0.3, near: 0, wind: 0.5 }),
   rain: kind({ words: 'rain', day: [140, 146, 150], dark: [12, 14, 19], air: [0.84, 0.87, 0.91], sight: 0.8, rain: 0.65, wet: 1, wind: 6 }),
   thunder: kind({ words: 'thunder', day: [98, 105, 114], dark: [9, 11, 16], air: [0.66, 0.7, 0.77], sight: 0.75, rain: 1, wet: 1, wind: 9, thunder: true }),

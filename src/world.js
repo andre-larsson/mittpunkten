@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { wallMaterial } from './walls.js';
 import { roomMaterial } from './rooms.js';
 import { heightIn, groundMesh } from './ground.js';
-import { nightly } from './light.js';
+import { nightly, LIGHT } from './light.js';
 import { postShapes, readLamps } from './lamps.js';
 import { treeShape, bushShape, coverTexture, plantRows } from './green.js';
 
@@ -57,7 +57,7 @@ export class World {
 
   // Lays an aerial photo over the ground, or takes it away: { texture, west, north, wide, high } in metres, or null.
   setPhoto(photo) {
-    this.photo = photo; for (const [key, t] of [...this.tiles]) this.drop(key, t);
+    this.photo = photo; LIGHT.asPhoto.value = photo ? 1 : 0; for (const [key, t] of [...this.tiles]) this.drop(key, t);
     const at = this.at; this.at = null; if (at) this.update(at.x, at.z, at.radius);
   }
 
@@ -109,7 +109,7 @@ export class World {
       if (flat[2]) { flat[2].material.map.dispose(); flat[2].material.dispose(); }
       for (const m of over) m.material.dispose();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeBoundingSphere();
-      t.ground = new THREE.Mesh(g, nightly(new THREE.MeshBasicMaterial({ map: t.picture.texture, vertexColors: true, side: THREE.DoubleSide, alphaTest: data.holes ? 0.5 : 0 }), 'ground')); t.ground.position.set(cx, 0, cz);
+      t.ground = new THREE.Mesh(g, nightly(new THREE.MeshBasicMaterial({ map: t.picture.texture, vertexColors: true, side: THREE.DoubleSide, alphaTest: data.holes ? 0.5 : 0 }), data.cover ? 'town' : 'ground')); t.ground.position.set(cx, 0, cz);
       this.scene.add(t.ground); t.meshes.push(t.ground);
     }
     if (data.plants) for (const [kind, shape] of this.shapes.entries()) {
@@ -258,5 +258,5 @@ export class World {
     return name;
   }
 
-  get triangles() { let n = 0; for (const t of this.tiles.values()) for (const m of t.meshes) n += (m.geometry.index ?? m.geometry.attributes.position).count / 3 * (m.isInstancedMesh ? m.count : 1); return n; }
+  get triangles() { let n = 0; for (const t of this.tiles.values()) for (const m of t.meshes) n += Math.min(m.geometry.drawRange.count, (m.geometry.index ?? m.geometry.attributes.position).count) / 3 * (m.isInstancedMesh ? m.count : 1); return n; }
 }

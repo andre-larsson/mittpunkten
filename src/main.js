@@ -11,6 +11,8 @@ import { LIGHT } from './light.js';
 import { clockTime, sunWords } from './sun.js';
 import { Weather } from './weather.js';
 import { windWords } from './forecast.js';
+import { Year } from './year.js';
+import { dateWords } from './season.js';
 
 // Colours in the pack are the bytes meant for the screen. Nothing converts them.
 THREE.ColorManagement.enabled = false;
@@ -51,7 +53,7 @@ function clearFog() {
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const weather = new Weather(scene);
-let world, player, pack, night = null, map = null, laid = null, credit = $('credit').textContent, frames = 0, fps = 0, since = 0;
+let world, player, pack, year = null, night = null, map = null, laid = null, credit = $('credit').textContent, frames = 0, fps = 0, since = 0;
 
 function readout() {
   $('street').textContent = world.street(player.x, player.z);
@@ -59,7 +61,7 @@ function readout() {
   $('stats').textContent = [
     `${gridRef(player.x, player.z) || 'off the grid'}   ${Math.abs(east)} m ${east < 0 ? 'west' : 'east'}, ${Math.abs(north)} m ${north < 0 ? 'south' : 'north'} of the station   facing ${COMPASS[Math.round(player.heading / 45) % 8]}`,
     `${player.speed.toFixed(1)} m/s${player.fast ? `  FAST (${player.pace} m/s)` : ''}${player.flying ? `  FLYING ${Math.round(player.above)} m up` : ''}${player.ghost ? '  THROUGH WALLS' : ''}   fog ${Math.round(scene.fog.far)} m${laid ? `   photo of ${laid.year} on the ground` : ''}   ${Math.round(world.triangles / 1000)}k triangles   ${fps} fps`,
-    [night.real && `${clockTime(night.time())} in Eslöv, sun ${Math.abs(night.sun).toFixed(0)}° ${night.sun < 0 ? 'below' : 'above'} the horizon`, weather.live ? `now in Eslöv: ${weatherWords()}` : weather.kind !== 'grey' && weather.want.words].filter(Boolean).join('   '),
+    [night.real ? `${clockTime(night.time())} on ${dateWords(year.date)} in Eslöv, ${year.season}, sun ${Math.abs(night.sun).toFixed(0)}° ${night.sun < 0 ? 'below' : 'above'} the horizon` : (year.real || year.season !== 'summer') && `${year.season}, ${dateWords(year.date)}`, weather.live ? `now in Eslöv: ${weatherWords()}` : weather.kind !== 'grey' && weather.want.words].filter(Boolean).join('   '),
     pack.places.map((p, n) => `${n + 1} ${p.name}`).join('   '),
   ].filter(Boolean).join('\n');
 }
@@ -74,14 +76,14 @@ function frame(now) {
   const dt = Math.min(0.05, (now - frame.last) / 1000 || 0);
   frame.last = now;
   if (!map?.open) player.update(dt);
-  weather.step(dt); clearFog();
+  year.step(dt); weather.step(dt); clearFog();
   const far = sight(weather.want), seen = scene.fog.far > far + 1 ? Math.ceil(scene.fog.far / 50) * 50 : far;      // houses go when they are out of sight, not before
   world.update(player.x, player.z, Math.max(150, Math.min(seen, 900) + 40));
   for (const g of world.gates) g.update(dt, now);
   camera.position.set(player.x, player.height, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0);
   night.update(dt, now, scene.fog.far);
-  weather.show(dt, { eye: camera.position, sky, night: LIGHT.night.value, indoors: player.indoors, lines: renderer.domElement.height });
+  weather.show(dt, { eye: camera.position, sky, night: LIGHT.night.value, dim: night.dim, indoors: player.indoors, lines: renderer.domElement.height });
   const dim = world.materials.room.userData.inside; dim.value += ((player.indoors ? 1 : 0) - dim.value) * Math.min(1, dt * 4);
   renderer.render(scene, camera);
   if (map && !map.open) map.mini(player.indoors && player.y < -1);
@@ -144,7 +146,8 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyV') $('mini').hidden = !$('mini').hidden;
   else if (e.code === 'KeyO') nextPhoto();
   else if (e.code === 'KeyL') { night.toggle(); flash(night.dark ? 'It is getting dark' : 'It is getting light'); }
-  else if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey) { night.follow(!night.real); flash(night.real ? `${clockTime(night.time())} in Eslöv, ${sunWords(night.sun)}` : `The clock stands still, by ${night.dark ? 'night' : 'day'}`); }
+  else if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey) { const now = !night.real; year.follow(now); night.follow(now); flash(now ? `${clockTime(night.time())} on ${dateWords(year.date)} in Eslöv, ${sunWords(night.sun)}` : `The clock stands still, by ${night.dark ? 'night' : 'day'}`); }
+  else if (e.code === 'KeyJ' && !e.ctrlKey && !e.metaKey) { year.turn(e.shiftKey ? -1 : 1); flash(`${year.season[0].toUpperCase()}${year.season.slice(1)}, ${dateWords(year.date)}`); }
   else if (e.code === 'KeyY' && !e.ctrlKey && !e.metaKey) { weather.turn(e.shiftKey ? -1 : 1); followWeather(false); flash(`Weather: ${weather.want.words}`); }
   else if (e.code === 'KeyU' && !e.ctrlKey && !e.metaKey) { if (weather.live) flash('The weather stays as it is'); else flash('Asking SMHI for the weather…'); followWeather(!weather.live); }
   else if (e.code === 'KeyK') flash(night.silence() ? 'Sound off' : 'Sound on');
@@ -177,7 +180,8 @@ async function start(saved = {}) {
   player.place(q.has('x') ? { x: Number(q.get('x')), z: Number(q.get('z')), yaw: -Number(q.get('yaw') || 0) * Math.PI / 180 } : pack.spawn);
   if (location.hash && !q.has('x')) goTo(decodeURIComponent(location.hash.slice(1)));
   if (Number.isFinite(saved.x) && Number.isFinite(saved.z)) player.place(saved);
-  night = new Night({ scene, renderer, world, player, pack, sky, weather });
+  year = new Year(world.shapes); weather.cold = () => year.season === 'winter';
+  night = new Night({ scene, renderer, world, player, pack, sky, weather, year });
   setFog(FOG_STEPS.includes(saved.fog) ? saved.fog : settings.fog);
   hot?.snapshot?.(() => ({ x: player.x, z: player.z, yaw: player.yaw, fog: settings.fog }));
   $('status').textContent = pack.year ? `Eslöv, ${pack.year}.` : `Eslöv, from the map of ${pack.mapDate.slice(0, 10)}.`;
@@ -189,8 +193,8 @@ async function start(saved = {}) {
     const get = async (f) => (await fetch(`./map/${f}`)).json(), plan = await get('plan.json'), photos = await get('photos.json').catch(() => []);
     map = new TownMap(plan, photos, pack.places, { map: $('map'), sheet: $('sheet'), mini: $('mini'), years: $('years'), go: $('mapgo'), under: $('mapunder'), note: $('mapnote'), score: $('mapscore'), card: $('mapplace') }, () => player, (x, z) => { world.update(x, z, 250); const [a, b] = world.openSpot(x, z); player.place({ x: a, z: b, yaw: player.yaw }); }, get);
   } catch (err) { console.warn('no map:', err.message); }
-  for (const [id, light] of [['go', 0], ['gonight', 1], ['gonow', 'real']]) { $(id).disabled = false; $(id).addEventListener('click', (e) => { if (light === 'real') { night.follow(true); followWeather(true); } else night.want = light; night.wake(); $('start').hidden = true; $('hud').hidden = !settings.hud; $('mini').hidden = !map; if (e.pointerType !== 'touch') player.capture(); }); }
-  window.kp = { pack, world, player, settings, setFog, resize, renderer, camera, goTo, night, weather, get map() { return map; }, nextPhoto };
+  for (const [id, light] of [['go', 0], ['gonight', 1], ['gonow', 'real']]) { $(id).disabled = false; $(id).addEventListener('click', (e) => { if (light === 'real') { year.follow(true); night.follow(true); followWeather(true); } else night.want = light; night.wake(); $('start').hidden = true; $('hud').hidden = !settings.hud; $('mini').hidden = !map; if (e.pointerType !== 'touch') player.capture(); }); }
+  window.kp = { pack, world, player, settings, setFog, resize, renderer, camera, goTo, night, weather, year, get map() { return map; }, nextPhoto };
   requestAnimationFrame(frame);
 }
 const hot = window.claude?.hot;

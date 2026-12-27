@@ -7,7 +7,9 @@ import * as THREE from 'three';
 import { openPack } from '../src/pack.js';
 import { World } from '../src/world.js';
 import { Player } from '../src/player.js';
-import { sunHeight, darkness, clockTime } from '../src/sun.js';
+import { sunHeight, sunPlace, afternoon, darkness, clockTime } from '../src/sun.js';
+import { SEASONS, ORDER as TURNS, lookOf, seasonOf, onDate, dateOf } from '../src/season.js';
+import { treeShape } from '../src/green.js';
 import { KINDS, ORDER, SYMBOLS, readForecast, windWords, blows } from '../src/forecast.js';
 import { Gate } from '../src/gates.js';
 import { walkAll, nearestIn, R } from './check-walks.mjs';
@@ -194,6 +196,16 @@ const { things, roofs } = JSON.parse(readFileSync('data/work/things.json', 'utf8
   const top = (day) => { let best = [-99]; for (let m = 0; m < 1440; m++) { const at = Date.parse(`${day}T00:00Z`) + m * 60000, h = sunHeight(at); if (h > best[0]) best = [h, clockTime(at)]; } return best; }, at = (time) => sunHeight(Date.parse(time)), summer = top('2026-06-21'), winter = top('2026-12-21');
   check(Math.abs(summer[0] - 57.6) < 0.05 && Math.abs(winter[0] - 10.72) < 0.05 && summer[1].startsWith('13:0') && winter[1].startsWith('12:0'), `the sun is ${summer[0].toFixed(1)}° up at ${summer[1]} on midsummer and ${winter[0].toFixed(1)}° at ${winter[1]} in midwinter`);
   check(darkness(at('2026-12-27T12:00Z')) === 0 && darkness(at('2026-12-27T17:00Z')) === 1 && darkness(at('2026-06-21T19:30Z')) < 0.5 && darkness(at('2026-06-21T23:00Z')) === 1 && Math.abs(sunHeight(Date.parse('2000-01-01T12:00Z'), 51.4779, 0) - 15.49) < 0.05, 'day at one in winter and night at six, still light at half past nine on midsummer');
+}
+
+// The year: the map as it is painted in summer, no leaves in winter, no jumps from one day to the next, and the sun where it belongs.
+{
+  const days = Array.from({ length: 366 }, (_, n) => { const d = new Date(Date.UTC(2000, 0, 1 + n)); return [d.getUTCMonth() + 1, d.getUTCDate()]; }), flat = (d) => Object.values(lookOf(d)).flat(3), looks = days.map(flat), jump = Math.max(...looks.map((l, n) => Math.max(...l.map((v, j) => Math.abs(v - looks[(n + 1) % 366][j]))))), bare = days.filter((d) => lookOf(d).leaves === 0), same = lookOf(SEASONS.summer);
+  check(flat(SEASONS.summer).every((v, j) => v === (j === 1 || j === 2 ? 0 : 1)) && Object.keys(same).slice(0, 3).join() === 'leaves,litter,blossom' && looks.flat().every((v) => v >= 0 && v < 2.5) && jump < 0.06 && bare.length > 90 && bare.length < 130 && TURNS.every((s) => seasonOf(SEASONS[s]) === s), `the year: summer is the map as it is, the trees are bare for ${bare.length} days, and no day differs from the next by more than ${jump.toFixed(3)}`);
+  const noon = TURNS.map((s) => afternoon(SEASONS[s], 2026)), east = sunPlace(Date.parse('2026-06-21T04:00Z')).way, south = sunPlace(Date.parse('2026-12-21T11:05Z')).way, now = Date.parse('2026-12-27T13:04:05Z'), july = onDate(now, [7, 1]);
+  check(noon.every((p) => p.way > 195 && p.way < 225) && noon[0].height > 40 && noon[2].height < 12 && east > 50 && east < 75 && Math.abs(south - 180) < 1 && july === Date.parse('2026-07-01T12:04:05Z') && clockTime(july) === clockTime(now) && dateOf(july).join() === '7,1' && onDate(now, [12, 27]) === now, `the sun in the afternoon: ${TURNS.map((s, n) => `${noon[n].height.toFixed(0)}° in ${s}`).join(', ')}, and the clock is the same on another day`);
+  const tree = treeShape(), p = tree.attributes.position, leaf = tree.attributes.leaf; let out = 0; for (let n = 0; n < p.count; n++) if (Math.hypot(p.getX(n), p.getZ(n)) > 1.25 || p.getY(n) < 0 || p.getY(n) > 1.05 || (leaf.getX(n) === 2) !== (n >= tree.userData.full)) out++;
+  check(!out && tree.userData.full % 3 === 0 && p.count % 3 === 0, `a tree has ${tree.userData.full / 3} triangles in summer and ${(p.count - tree.userData.full) / 3} more for its bare branches, none far outside its crown`);
 }
 
 // The weather: every symbol of SMHI is a kind that the game knows, and the forecast is read for the right hour.
