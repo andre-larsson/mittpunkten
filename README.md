@@ -375,7 +375,7 @@ are made from it, so most things are written down once:
 |---|---|
 | `index.json` | which years there are, and where the game begins |
 | `1998.json`, `1998-*.json` | the town of 1998. It holds for every year, unless one of the files below says something else |
-| `lives.json` | when things came and went. `first`: the first photo that shows a thing which stood in 1998. `houses`, `roads`, `tracks`, `areas` (woods, ponds and fields): what is on no map of today, drawn from the photos |
+| `lives.json` | when things came and went. `first`: the first photo that shows a thing which stood in 1998. `houses`, `roads`, `tracks`, `areas` (woods, ponds and fields): what is on no map of today, drawn from the photos. `grounds`: sand pitches and courts that the programs took for a lawn |
 | `1998-ages.json` | the same as `first` for what stands outside the centre, as `tools/ages.py` found it. `lives.json` wins over it |
 | `<year>-*.json`, `<year>-*.gz` | what was measured or read for that year alone. It wins over the file of 1998 with the same name |
 
@@ -388,7 +388,8 @@ side. Each gets a folder, `public/map/<year>/`. `src/travel.js` loads one when i
 
 `lives.json` was drawn and written by eye over the photos of 1957 and 1973, and is edited by hand. A mistake
 in an old year is nearly always put right there: add the id (`node tools/where.mjs` finds it) to `first`,
-or a house to `houses`. Outside the centre, `tools/ages.py` first guessed how old everything is, and what it got wrong is corrected in
+or a house to `houses`. Ground of the wrong kind goes in `grounds`, with an outline, the years, and the number of what it is, and a thing that had another
+outline in an old year goes in `shapes`. Outside the centre, `tools/ages.py` first guessed how old everything is, and what it got wrong is corrected in
 `lives.json`. A fence or a hedge got the age of the house beside it.
 
 What stands on today's map and was not there in 1998 is left out in `1998.json`. For the ponds, lawns and ditches outside the centre
@@ -651,7 +652,8 @@ to four bytes:
   are mostly right, a single tree in a garden is often missed or made up, and heights are guesses. There are no bushes there.
 - The ground there is read by a program too. In a test in the centre it was right for nine of ten square metres of grass and of paving.
   Gravel and asphalt are told apart by the colours of 2026, so in 1998 that is a guess where something has been built since.
-- In the centre, the sand pitches count as grass: `tools/cover.py` took it for granted that a pitch is a lawn.
+- `tools/cover.py` takes it for granted that a pitch is a lawn. The sand pitches of the centre are put right by hand, in `grounds` in
+  `lives.json`. Other bare ground in the centre, such as the building sites of 2026, can still be grass.
 - The station is the only place one can go into.
 - In 1957 and 1973 only the lines on the ground, the houses, the trees and the kind of ground are from the photos. Walls,
   windows, signs and the heights of houses are guesses, and so are the fences and hedges outside the centre.

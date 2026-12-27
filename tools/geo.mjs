@@ -46,6 +46,12 @@ export function cleanRing(points, straight = 0.02) {
   return r;
 }
 
+// How far a point is from the line between a and b.
+export function toSegment(p, a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(p[0] - a[0] - dx * u, p[1] - a[1] - dz * u);
+}
+
 export function pointInRing(p, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -130,7 +136,7 @@ export function insetPolygon(rings, d) {
     }
     out.push(spots);
   }
-  const toWall = (p) => Math.min(...rings.flatMap((r) => r.map((a, i) => { const b = r[(i + 1) % r.length], dx = b[0] - a[0], dz = b[1] - a[1], u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - a[0] - dx * u, p[1] - a[1] - dz * u); })));
+  const toWall = (p) => Math.min(...rings.flatMap((r) => r.map((a, i) => toSegment(p, a, r[(i + 1) % r.length]))));
   const ok = out.every((r, k) => r.every((p) => pointInRing(p, rings[0]) && rings.slice(1).every((h) => !pointInRing(p, h)) && toWall(p) > d * 0.7) && signedArea(r) * signedArea(rings[k]) > 0);
   if (!ok || out.slice(1).some((h) => h.some((p) => !pointInRing(p, out[0])))) return null;
   // The halfway points too: a wall must not cut a corner on its way.

@@ -50,8 +50,8 @@ const pts = (geometry) => geometry.filter(Boolean).map((g) => project(g.lat, g.l
 // What is known about the year: what to leave out of today's map, what to put back, and how it looked. See tools/years.mjs.
 const { about: ABOUT, came, layer, gone, parts, roofs, plan84: PLAN84, measured, covers, uses, relief, plants, past, crossings, station: STATION, landmarks: LANDMARKS, things: THINGS, shops: SHOPS, graves, sheds } = loadYear(YEAR);
 const coverAt = (x, z) => { for (const c of covers) { const i = Math.floor(x - c.x), k = Math.floor(z - c.z); if (i >= 0 && k >= 0 && i < c.width && k < c.height) return c.cells[k * c.width + i]; } return 0; };
-// Ground that somebody has looked at and found to be another kind than the squares say. Grass and trees stay.
-for (const { outer, cover } of layer.grounds) for (const c of covers) for (let k = 0; k < c.height; k++) for (let i = 0; i < c.width; i++) if (c.cells[k * c.width + i] === 4 && G.pointInRing([c.x + i + 0.5, c.z + k + 0.5], outer)) c.cells[k * c.width + i] = cover;
+// Ground that somebody has looked at and found to be another kind than the squares say. `over` is which kinds it goes over: only paving, if nothing else is said.
+for (const { outer, holes = [], cover, over = [4] } of layer.grounds) for (const c of covers) for (let k = 0; k < c.height; k++) for (let i = 0; i < c.width; i++) if (over.includes(c.cells[k * c.width + i]) && G.pointInRing([c.x + i + 0.5, c.z + k + 0.5], outer) && !holes.some((h) => G.pointInRing([c.x + i + 0.5, c.z + k + 0.5], h))) c.cells[k * c.width + i] = cover;
 const covered = (t) => covers.some((c) => t.i * TILE >= c.x && t.k * TILE >= c.z && (t.i + 1) * TILE <= c.x + c.width && (t.k + 1) * TILE <= c.z + c.height);
 // Houses that everybody knows are made by hand, by tools/portraits.mjs, tools/towers.mjs and tools/houses.mjs: map id -> what it is called in the file, and who makes it.
 const PORTRAITS = new Map([['church', buildChurch], ['civicHall', buildCivicHall], ['oldTower', buildOldTower], ['newTower', buildNewTower], ['silo', buildSilo], ['lostSilo', buildSilo], ['lagerhus', buildLagerhus],
@@ -778,7 +778,9 @@ for (const [x, z, h, r] of plants.trees) {
   const b = 0.12 + h * 0.012, c = [[-b, -b], [b, -b], [b, b], [-b, b]].map((d) => [p[0] + d[0], p[1] + d[1]]);
   c.forEach((a, i) => tileAt(p).walls.push([a, c[(i + 1) % 4]]));
 }
-for (const [x, z, h] of plants.bushes) if (offRoad([x, z])?.[0] === x && handmade.every((made) => made.bush([x, z]))) { tileAt([x, z]).plants.push([x, z, h, Math.max(0.7, Math.min(1.3, h * 0.6)), 1]); count.bushes++; }
+// What looks like a bush in the middle of a pitch is a goal, a bench or a person.
+const pitches = [...grounds.filter(([, kind]) => kind === 'pitch').map(([, , outer]) => outer), ...layer.grounds.filter((g) => g.over).map((g) => g.outer)], onPitch = (p) => pitches.some((ring) => G.pointInRing(p, ring) && ring.every((a, i) => G.toSegment(p, a, ring[(i + 1) % ring.length]) > 2));
+for (const [x, z, h] of plants.bushes) if (!onPitch([x, z]) && offRoad([x, z])?.[0] === x && handmade.every((made) => made.bush([x, z]))) { tileAt([x, z]).plants.push([x, z, h, Math.max(0.7, Math.min(1.3, h * 0.6)), 1]); count.bushes++; }
 
 // ---------------------------------------------------------------- places and the start
 

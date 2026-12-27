@@ -1,5 +1,5 @@
 {
- "about": "When things came and went, for every year that is not 1998. `first` is the first year whose photo shows a thing that stood in 1998: it wins over the ages in 1998-uses.json and 1998-ages.json, which programs found, and it is the only place that knows about parks, ponds, parking lots, fences and hedges. `houses`, `roads`, `tracks` and `areas` (woods, ponds and fields) are on no map of today: they are drawn from the photos. Fields are listed for 1998 only, because tools/cover-year.py finds those of the older years in the photo itself. `stood` is the first and the last photo that shows them, and they are built for every year from the one to the other.",
+ "about": "When things came and went, for every year that is not 1998. `first` is the first year whose photo shows a thing that stood in 1998: it wins over the ages in 1998-uses.json and 1998-ages.json, which programs found, and it is the only place that knows about parks, ponds, parking lots, fences and hedges. `houses`, `roads`, `tracks` and `areas` (woods, ponds and fields) are on no map of today: they are drawn from the photos. Fields are listed for 1998 only, because tools/cover-year.py finds those of the older years in the photo itself. `stood` is the first and the last photo that shows them, and they are built for every year from the one to the other. `grounds` is ground that the programs took for something else, such as a sand pitch that they took for a lawn. `cover` is the kind that it is, by its number in tools/cover.py: 4 is paving, 6 is gravel and sand. Trees and houses on it stay, bushes go. `shapes` is things that had another outline in an old year than in 1998.",
  "first": {
   "Esl\u00f6vs Stadshus": 1998, "Esl\u00f6vshallen": 1973, "Nya Vattentornet": 1973, "added-1012": 1973, "added-1014": 1998, "added-1017": 1998, "added-1047": 1998, "added-1050": 1998,
   "added-1061": 1998, "added-1087": 1973, "added-1123": 1998, "added-1131": 1998, "added-1165": 1998, "added-1181": 1957, "added-1185": 1957, "added-1230": 1973,
@@ -847,5 +847,23 @@
   {"kind": "farmland", "outer": [[478, -1440], [560, -1465], [622, -1455], [618, -1330], [520, -1318], [446, -1322]], "stood": [1998, 1998], "id": "lost55"},
   {"kind": "farmland", "outer": [[790, -1480], [835, -1440], [885, -1370], [800, -1325], [775, -1400]], "stood": [1998, 1998], "id": "lost56"},
   {"kind": "farmland", "outer": [[-474, -1968], [-386, -1974], [-378, -1860], [-400, -1818], [-490, -1850], [-498, -1925]], "stood": [1998, 1998], "id": "lost57"}
+ ],
+ "shapes": {
+  "w268224940": {"outer": [[789, -49], [862, -66], [890, 35], [816, 56]], "stood": [1973, 1973]}
+ },
+ "grounds": [
+  {"what": "the sand pitch by the stadium", "cover": 6, "outer": [[-957, -163], [-882, -159], [-882, -119], [-885, -116], [-885, -56], [-957, -56]], "stood": [1957, 1998]},
+  {"what": "what the sports hall left of the sand pitch by the stadium", "cover": 6, "outer": [[-947, -157], [-883, -157], [-884, -101], [-916, -101], [-922, -79], [-948, -77]], "stood": [2026, null]},
+  {"what": "the sand pitch by the school, as it was first", "cover": 6, "outer": [[789, -49], [862, -66], [890, 35], [816, 56]], "stood": [1973, 1973]},
+  {"what": "the small sand pitch beside it", "cover": 6, "outer": [[893, 11], [925, 2], [931, 24], [899, 32]], "stood": [1973, 1973]},
+  {"what": "the sand pitch by the school. It has artificial grass today", "cover": 6, "outer": [[794.0, -21.0], [901.5, -50.4], [921.5, 27.6], [816.1, 56.6]], "stood": [1998, 1998]},
+  {"what": "the tennis court, overgrown today", "cover": 6, "outer": [[943.0, 972.5], [977.7, 963.5], [982.2, 980.9], [947.5, 989.9]], "stood": [1998, 1998]},
+  {"what": "the running track", "cover": 6, "outer": [[889.8, 138.2], [873.0, 141.1], [857.3, 136.6], [846.8, 128.3], [837.8, 115.1], [834.5, 103.9], [834.6, 94.7], [836.6, 82.7], [840.7, 74.9], [845.4, 67.9], [854.8, 61.0], [864.0, 57.5], [953.5, 31.9], [964.6, 32.7], [976.7, 37.0], [988.0, 44.4], [994.9, 54.8], [998.7, 65.2], [999.4, 76.8], [998.0, 88.4], [991.1, 102.9], [981.6, 110.8]], "holes": [[[854.3, 70.4], [964.8, 38.4], [982.9, 100.7], [872.5, 132.7]]], "stood": [2026, null]},
+  {"what": "beach volleyball, the western court", "cover": 6, "outer": [[-866, -675], [-832, -666], [-837, -649], [-874, -661]], "stood": [2026, null]},
+  {"what": "beach volleyball, the middle court", "cover": 6, "outer": [[-830, -665], [-796, -654], [-801, -637], [-835, -646]], "stood": [2026, null]},
+  {"what": "beach volleyball, the eastern court", "cover": 6, "outer": [[-794, -653], [-759, -644], [-764, -626], [-798, -636]], "stood": [2026, null]},
+  {"what": "beach volleyball by the car park", "cover": 6, "outer": [[866, -268], [888, -276], [901, -234], [876, -227]], "stood": [2026, null]},
+  {"what": "beach volleyball that was being built when the photo was taken", "cover": 6, "outer": [[-826.6, -484.4], [-783.6, -471.4], [-792.2, -443.1], [-835.2, -456.1]], "stood": [2026, null]},
+  {"what": "the ball court of asphalt", "cover": 4, "outer": [[918.2, -113.9], [927.0, -83.6], [946.4, -89.2], [937.6, -119.5]], "stood": [2026, null]}
  ]
 }

@@ -7,6 +7,7 @@ import { openPack } from '../src/pack.js';
 import { World } from '../src/world.js';
 import { Gate } from '../src/gates.js';
 import { nearestIn, R } from './check-walks.mjs';
+import { pointInRing } from './geo.mjs';
 
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++; };
@@ -28,6 +29,14 @@ for (const { year, says } of index.years) {
   const wrong = NAMES.filter(([name, ...stood]) => during(year, stood) !== pack.places.some((p) => p.name === name)).map(([name]) => name); check(!wrong.length, `${year}: ${wrong.length ? `wrong about ${wrong.join(', ')}` : 'the places that had been built, and no others'}`);
   const early = year < 1998 ? Object.entries(lives.first).filter(([id, first]) => first > year && all.has(id)).map(([id]) => id) : []; check(!early.length, `${year}: nothing is there before its time${early.length ? `, but for ${early.slice(0, 8).join(', ')}` : ''}`);
   const lost = [...lives.houses.map((h) => [`added-${h.id}`, h.stood, ids]), ...lives.roads.map((r) => [r.id, r.stood, roads]), ...lives.areas.map((a) => [a.id, a.stood, new Set(town.areas.map((q) => q[0]))])], off = lost.filter(([id, stood, list]) => list.has(id) !== during(year, stood)); check(!off.length, `${year}: ${lost.filter(([, stood]) => during(year, stood)).length} houses, streets, woods, ponds and fields that are gone today${off.length ? `, wrong about ${off.slice(0, 8).map(([id]) => id).join(', ')}` : ''}`);
+  // Sand pitches and the like: nine in ten square metres are the kind that lives.json says, apart from trees and houses.
+  const pitches = lives.grounds.filter((g) => during(year, g.stood)), unlike = pitches.filter(({ outer, holes = [], cover }) => {
+    let right = 0, all = 0; const [xs, zs] = [0, 1].map((n) => outer.map((p) => p[n])), T = pack.tileSize;
+    for (let x = Math.ceil(Math.min(...xs)) + 0.5; x < Math.max(...xs); x++) for (let z = Math.ceil(Math.min(...zs)) + 0.5; z < Math.max(...zs); z++) {
+      if (!pointInRing([x, z], outer) || holes.some((h) => pointInRing([x, z], h))) continue;
+      const i = Math.floor(x / T), k = Math.floor(z / T), c = pack.tile(i, k).cover[Math.floor(z - k * T) * T + Math.floor(x - i * T)]; if (c === 3 || c === 9) continue; all++; if (c === cover) right++;
+    } return !all || right < all * 0.9;
+  }).map((g) => g.what); check(!unlike.length, `${year}: ${pitches.length} sand pitches and courts have the right ground${unlike.length ? `, but not ${unlike.join(', ')}` : ''}`);
 
   const world = new World(new THREE.Scene(), pack), nearest = nearestIn(world), tight = [];
   for (const p of [pack.spawn, ...pack.places]) { world.update(p.x, p.z, 200); if (nearest(p.x, p.z) < R || p.x < b.west || p.x > b.east || p.z < b.north || p.z > b.south) tight.push(p.name ?? 'the start'); } check(!tight.length, `${year}: one can stand at the start and at ${pack.places.length} places${tight.length ? `, but not at ${tight.join(', ')}` : ''}`);

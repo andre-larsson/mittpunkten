@@ -254,7 +254,7 @@ export function buildThings(D, town) {
     } else if (g.tags.sport === 'soccer' || (L > 45 && L < 120 && W > 25 && !g.tags.sport)) {
       const l = Math.min(L / 2 - 1.5, 52.5), w = Math.min(W / 2 - 1.5, 34), k = l / 52.5; rect(-l, l, -w, w); m.paint(0, -w, 0, w, 0.16); const r = 9.15 * k; for (let i = 0; i < 24; i++) { const a = i / 12 * Math.PI, b = (i + 1) / 12 * Math.PI; m.paint(Math.cos(a) * r, Math.sin(a) * r, Math.cos(b) * r, Math.sin(b) * r, 0.16); }
       for (const e of [-1, 1]) { const d = Math.min(20.2 * k, w - 1); m.paint(e * l, -d, e * (l - 16.5 * k), -d, 0.16); m.paint(e * l, d, e * (l - 16.5 * k), d, 0.16); m.paint(e * (l - 16.5 * k), -d, e * (l - 16.5 * k), d, 0.16); goal(m.spot(e * l, 0), along.map((v) => -v * e * Math.sign((m.spot(1, 0)[0] - c[0]) * along[0] + (m.spot(1, 0)[1] - c[1]) * along[1])), k > 0.8 ? 7.32 : 5, k > 0.8 ? 2.44 : 2); }
-    } else if (Math.min(L, W) > 14) for (const e of [-1, 1]) { const p = m.spot(e * (L / 2 - 2), 0); if (free(p, 1.6)) goal(p, unit([c[0] - p[0], c[1] - p[1]]), 3, 2); }
+    } else if (Math.min(L, W) > 14 && g.tags.sport !== 'beachvolleyball') for (const e of [-1, 1]) { const p = m.spot(e * (L / 2 - 2), 0); if (free(p, 1.6)) goal(p, unit([c[0] - p[0], c[1] - p[1]]), 3, 2); }
   }
 
   // ---------------------------------------------------------------- bus stops, car parks, yards and churchyards

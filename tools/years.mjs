@@ -32,7 +32,7 @@ export function loadYear(year) {
   const layer = {
     added: today ? [] : [...then.added.filter((b) => came(`added-${b.id}`)), ...lives.houses.filter(there)],
     roads: today ? [] : [...then.roads.filter((r) => came(r.id)), ...lives.roads.filter(there)],
-    shapes: today ? {} : then.shapes, grounds: year === BASE ? then.grounds : [], unsure: then.unsure, tracks: lives.tracks.filter(there), areas: lives.areas.filter(there),
+    shapes: today ? {} : { ...then.shapes, ...Object.fromEntries(Object.entries(lives.shapes).filter(([, s]) => there(s))) }, grounds: [...(year === BASE ? then.grounds : []), ...lives.grounds.filter(there).map((g) => ({ ...g, over: [1, 2, 4, 6] }))], unsure: then.unsure, tracks: lives.tracks.filter(there), areas: lives.areas.filter(there),
   };
   const parts = new Map(today ? [] : Object.entries(then.parts).filter(([id]) => !then.decided[id]));
 

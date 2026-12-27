@@ -9,7 +9,7 @@ Out: data/years/<year>-cover-town.gz       as tools/cover.py makes it for the ce
 What grass and paving look like in each photo is learned in the centre, from the ground that tools/cover.py and tools/cover-year.py found with more
 to go by. The photo of 1998 is grey and that of 2026 is from April, when much grass is still brown. So each photo helps the other, but
 not where something has been built or torn down in between.
-The centre has its sand pitches as grass, so what is as pale as sand there counts as bare when it teaches.
+The files of the centre have the sand pitches as grass (`grounds` in lives.json puts that right later), so what is as pale as sand there counts as bare when it teaches.
 What the map knows for sure is taken from the map: fields, water, railways, streets and houses.
 """
 import gzip, json, os, sys
