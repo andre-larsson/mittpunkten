@@ -124,6 +124,8 @@ on the pin. `http://localhost:5198/#comment-3` opens at a comment.
 | B | lower or raise the barriers at the level crossings |
 | L | day or night |
 | T | the time and the light in Eslöv right now, on or off |
+| Y | the next kind of weather: grey, clear, broken clouds, fog, rain, thunder, sleet, snow. Shift+Y goes back |
+| U | the weather in Eslöv right now, on or off |
 | K | sound on or off |
 | M | the map: drag, zoom, click a spot and go there. The years show aerial photos |
 | V | the small map on or off |
@@ -469,7 +471,21 @@ T, or *Arrive now* on the start page, takes the light of this moment in Eslöv i
 player is. `src/sun.js` works out how high the sun stands. It gets dark while the sun goes from 1 degree over
 the horizon to 6 degrees under it, and the street lamps come on one by one on the way. The readout shows the
 time and the height of the sun. The date is that of today, as the sun keeps the same times every year.
-The weather is always the same grey, and the windows are always lit as on a late evening.
+The windows are always lit as on a late evening.
+
+## Weather
+
+The game is meant to be grey, and it begins that way. Y goes through the other kinds of weather. U, or *Arrive now*,
+takes the weather of this moment in Eslöv.
+
+- **Kinds:** `src/forecast.js` has them in a table: the colours of the sky, how far one sees, what falls, and what lies on the ground.
+- **How far one sees** is a share of the fog that [ and ] set: two and a half times as far when it is clear, a third in fog.
+- **On the town:** `src/light.js` wets the ground and lays snow on whatever faces up, except what has its own light, as that is indoors.
+- **In the air:** `src/weather.js` draws the sky, the clouds, rain, snow and lightning. Rain and snow also fall under roofs that
+  one can stand under outdoors. Whoever has asked their system for less motion gets thunder without flashes.
+- **Live:** the forecast of SMHI for this hour, for the square of 2.5 km around the station. It is a forecast, not a measurement. The browser
+  asks SMHI for it, only when somebody turns it on, and again every half hour. The game shows the kind of weather, how hard it falls, the wind
+  and the temperature. The forecast does not tell if snow lies from before, so the ground is only white while it snows.
 
 - **Lamps:** `tools/lamps.mjs` sets out about 2,900. The map has none, only a tag on some roads that says they are lit, so every position is a guess: along all streets with houses and along the paths tagged as lit. Main streets have tall orange lamps, the others low pale ones. About 4 in 100 are dead and 6 in 100 flicker.
 - **Light:** `src/lamps.js` draws the lamps around the player from above into a small picture, and every surface looks up its own spot in it (`src/light.js`). Walls do not cast shadows.
@@ -559,6 +575,9 @@ https://www.openstreetmap.org/copyright
 
 The 1998 layer was made with aerial photos, laser scans and the building register © Lantmäteriet, CC BY 4.0:
 https://creativecommons.org/licenses/by/4.0/
+
+The live weather is the open forecast of SMHI, CC BY 4.0, turned into the kinds of weather of the game:
+https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning
 
 ## The map in the game
 

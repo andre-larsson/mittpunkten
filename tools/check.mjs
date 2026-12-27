@@ -8,6 +8,7 @@ import { openPack } from '../src/pack.js';
 import { World } from '../src/world.js';
 import { Player } from '../src/player.js';
 import { sunHeight, darkness, clockTime } from '../src/sun.js';
+import { KINDS, ORDER, SYMBOLS, readForecast, windWords, blows } from '../src/forecast.js';
 import { Gate } from '../src/gates.js';
 import { walkAll, nearestIn, R } from './check-walks.mjs';
 
@@ -193,6 +194,14 @@ const { things, roofs } = JSON.parse(readFileSync('data/work/things.json', 'utf8
   const top = (day) => { let best = [-99]; for (let m = 0; m < 1440; m++) { const at = Date.parse(`${day}T00:00Z`) + m * 60000, h = sunHeight(at); if (h > best[0]) best = [h, clockTime(at)]; } return best; }, at = (time) => sunHeight(Date.parse(time)), summer = top('2026-06-21'), winter = top('2026-12-21');
   check(Math.abs(summer[0] - 57.6) < 0.05 && Math.abs(winter[0] - 10.72) < 0.05 && summer[1].startsWith('13:0') && winter[1].startsWith('12:0'), `the sun is ${summer[0].toFixed(1)}° up at ${summer[1]} on midsummer and ${winter[0].toFixed(1)}° at ${winter[1]} in midwinter`);
   check(darkness(at('2026-12-27T12:00Z')) === 0 && darkness(at('2026-12-27T17:00Z')) === 1 && darkness(at('2026-06-21T19:30Z')) < 0.5 && darkness(at('2026-06-21T23:00Z')) === 1 && Math.abs(sunHeight(Date.parse('2000-01-01T12:00Z'), 51.4779, 0) - 15.49) < 0.05, 'day at one in winter and night at six, still light at half past nine on midsummer');
+}
+
+// The weather: every symbol of SMHI is a kind that the game knows, and the forecast is read for the right hour.
+{
+  const row = (time, data) => ({ time, data }), sample = { timeSeries: [row('2026-12-27T13:00:00Z', { symbol_code: 2, air_temperature: 5.9, wind_speed: 5.5, wind_from_direction: 234, visibility_in_air: 9.5 }), row('2026-12-27T14:00:00Z', { symbol_code: 20, air_temperature: 5.5, wind_speed: 9, wind_from_direction: 270, visibility_in_air: 1.5 }), row('2026-12-27T15:00:00Z', { symbol_code: 27, air_temperature: -3, wind_speed: 9999, visibility_in_air: 9999 })] }, at = (time) => readForecast(sample, Date.parse(`2026-12-27T${time}Z`));
+  const [first, rain, snow] = ['12:40', '13:10', '14:59'].map(at), [x, z] = blows(rain), odd = SYMBOLS.filter(([name, much, words]) => !KINDS[name] || !ORDER.includes(name) || !words || (much > 0) !== (KINDS[name].rain + KINDS[name].snow > 0));
+  check(SYMBOLS.length === 27 && !odd.length && ORDER.length === Object.keys(KINDS).length, `the 27 weather symbols of SMHI are ${ORDER.length} kinds of weather: ${ORDER.map((k) => KINDS[k].words).join(', ')}`);
+  check(first.words === 'nearly clear' && rain.words === 'heavy rain' && rain.rain === 1 && rain.sight < KINDS.rain.sight && snow.words === 'heavy snow' && snow.white === 1 && snow.wind === KINDS.snow.wind && at('15:01') === null && readForecast({}, 0) === null && Math.abs(x - 9) < 1e-9 && Math.abs(z) < 1e-9 && windWords(rain) === 'wind 9 m/s from the west', `the forecast is read for its hour: ${[first, rain, snow].map((w) => w.words).join(', then ')}, ${windWords(rain)}`);
 }
 
 // Street lamps, and what happens in the tunnel at night.

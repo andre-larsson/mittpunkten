@@ -3,7 +3,7 @@ body { font: 14px/1.4 ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospa
 
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 
-#hud { position: fixed; left: 12px; bottom: 10px; text-shadow: 0 1px 2px #000, 0 0 6px #0008; pointer-events: none; }
+#hud { position: fixed; left: 12px; bottom: 10px; text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 6px #000a; pointer-events: none; }
 #street { font-size: 20px; min-height: 28px; }
 #stats { margin: 4px 0 0; font: inherit; font-size: 12px; opacity: 0.85; white-space: pre-wrap; max-width: calc(100vw - 48px - clamp(130px, 22vmin, 210px)); }
 #credit { position: fixed; right: 10px; top: 8px; font-size: 11px; opacity: 0.75; text-shadow: 0 1px 2px #000; pointer-events: none; }
