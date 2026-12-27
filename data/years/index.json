@@ -1,9 +1,9 @@
 {
- "about": "The years that one can go to, for tools/years.mjs and the game. `start` is where the game begins. `box` is the part of town whose photo we have, in metres from the station: outside it only the main roads, the railway and fields are built, and the player stays inside. `photo` is the aerial photo that the year was read from. `says` stands on the start page.",
+ "about": "The years that one can go to, for tools/years.mjs and the game. `start` is where the game begins. `photo` is the aerial photo that the year was read from. `says` stands on the start page.",
  "start": 1998,
  "years": [
-  { "year": 1957, "box": [-1000, -1000, 1000, 1000], "photo": "1957", "says": "Eslöv as the aerial photo of 1957 shows it. Only the middle of town: the photo we have ends a kilometre from the station. What the houses looked like up close is a guess." },
-  { "year": 1973, "box": [-1000, -1000, 1000, 1000], "photo": "1973", "says": "Eslöv as the aerial photo of 1973 shows it. Only the middle of town: the photo we have ends a kilometre from the station. What the houses looked like up close is a guess." },
+  { "year": 1957, "photo": "1957", "says": "Eslöv as the aerial photo of 1957 shows it. The whole town: its houses, streets, fields and trees. What the houses looked like up close is a guess." },
+  { "year": 1973, "photo": "1973", "says": "Eslöv as the aerial photo of 1973 shows it. The whole town: its houses, streets, fields and trees. What the houses looked like up close is a guess." },
   { "year": 1998, "researched": true, "photo": "1998", "says": "The whole town, and the year that has been looked into the most. Newer buildings are left out after an aerial photo of 1998. Many wall colours and all details are guesses." },
   { "year": 2026, "photo": "2026", "says": "The whole town as it is on the map of today." }
  ]

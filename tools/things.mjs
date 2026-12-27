@@ -26,9 +26,9 @@ const MARK = { bygg: 'Byggvaror', lagpris: 'Lågpris', kopcentrum: 'Köpcentrum'
 const rgb = (hex) => [1, 3, 5].map((n) => parseInt(hex.slice(n, n + 2), 16));
 
 export function buildThings(D, town) {
-  const { raw, key, gone, shapes, polysOf, groundAt, shadeOf, lay, collide, houses, housesNear, streetsNear, roadsNear, trees, tracks, keepOff, hard, toEdge, shops, year, whole, inBox } = town;
+  const { raw, key, gone, shapes, polysOf, groundAt, shadeOf, lay, collide, houses, housesNear, streetsNear, roadsNear, trees, tracks, keepOff, hard, toEdge, shops, year, past } = town;
   const has = (kind) => year >= (ERA[kind]?.[0] ?? 0) && year <= (ERA[kind]?.[1] ?? 9999), then = (kind, make) => (has(kind) ? make : () => {}), model = MODELS.find((q) => year <= q.until);
-  const warn = (text) => whole && console.warn(text);      // where only a part of the town is built, much is missing on purpose
+  const warn = (text) => past || console.warn(text);      // in an older town much is missing on purpose
   const faces = [], things = [], marks = [], lights = [], byId = new Map(houses.map((h) => [h.id, h]));
   const luck = (p, salt) => G.hash01(Math.abs(Math.round(p[0] * 10) * 7919 + Math.round(p[1] * 10) * 104729) % 2147483647, salt), choose = (list, p, salt) => list[Math.floor(luck(p, salt) * list.length)];
   const add = (p, v, k) => [p[0] + v[0] * k, p[1] + v[1] * k], unit = (v) => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l]; }, middle = (ring) => G.centroid(ring);
@@ -42,7 +42,6 @@ export function buildThings(D, town) {
   for (const line of tracks) for (const p of G.subdivide(line, 4)) block(p, 2.6);
   const beside = (p, ring) => Math.min(...ring.map((a, i) => toEdge(p, a, ring[(i + 1) % ring.length])));
   function free(p, r, { road = 0.3, wall = 0.3 } = {}) {
-    if (!inBox(p)) return false;
     const [i, k] = cellOf(p); for (let a = i - 1; a <= i + 1; a++) for (let b = k - 1; b <= k + 1; b++) for (const [x, z, q] of cells.get(`${a},${b}`) ?? []) if (Math.hypot(p[0] - x, p[1] - z) < r + q) return false;
     if (roadsNear(p, r + road)) return false;
     for (const h of housesNear(p)) if (!h.canopy && (G.pointInRing(p, h.rings[0]) || beside(p, h.rings[0]) < r + wall)) return false;
@@ -139,7 +138,7 @@ export function buildThings(D, town) {
 
   // ---------------------------------------------------------------- walls to hang signs on
 
-  const grounds = raw.elements.filter((e) => e.type !== 'node' && e.tags && !e.tags.building && !gone.has(key(e))).flatMap((e) => (/^(parking|school|kindergarten|grave_yard)$/.test(e.tags.amenity) || /^(pitch|playground|sports_centre)$/.test(e.tags.leisure) || e.tags.landuse === 'cemetery' || key(e) in D.signs ? (shapes.get(key(e))?.outer ? [G.cleanRing(shapes.get(key(e)).outer)] : polysOf(e).map((p) => p.outer)).map((ring) => ({ id: key(e), tags: e.tags, ring })) : [])).filter((g) => inBox(middle(g.ring)));
+  const grounds = raw.elements.filter((e) => e.type !== 'node' && e.tags && !e.tags.building && !gone.has(key(e))).flatMap((e) => (/^(parking|school|kindergarten|grave_yard)$/.test(e.tags.amenity) || /^(pitch|playground|sports_centre)$/.test(e.tags.leisure) || e.tags.landuse === 'cemetery' || key(e) in D.signs ? (shapes.get(key(e))?.outer ? [G.cleanRing(shapes.get(key(e)).outer)] : polysOf(e).map((p) => p.outer)).map((ring) => ({ id: key(e), tags: e.tags, ring })) : []));
   const mainHouse = (ring) => houses.filter((h) => !h.canopy && h.area > 100 && G.pointInRing(h.c, ring)).sort((a, b) => b.area - a.area)[0];
   const fronts = (h) => (h.drawn ?? []).filter((w) => (w.role === 'front' || w.role === 'street') && w.above === 0 && w.l > 2.2 && w.low > 2.2);
   const best = (h) => { const w = fronts(h), f = w.filter((q) => q.role === 'front'); return (f.length ? f : w.length ? w : (h.drawn ?? []).filter((q) => q.role !== 'blind' && q.low > 2.2)).sort((a, b) => b.l - a.l)[0]; };

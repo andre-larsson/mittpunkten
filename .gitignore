@@ -8,6 +8,7 @@ data/raw/ortho
 data/work
 /*.tif
 data/raw/recent
+data/raw/old
 data/raw/closer
 data/raw/detail
 __pycache__

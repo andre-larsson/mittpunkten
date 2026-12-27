@@ -73,6 +73,10 @@ y from the south-west corner in steps of 4 cm, height in cm above `base` (uint16
 each), class, and number in the pulse + 16 x how many. `.f32` is plain float32.
 The laser reader is `tools/laser.mjs`.
 
+`npm run old` fetches the photos of 1957 and 1973 for the whole town, half a metre to a pixel, about
+200 MB. They are the same photos as in the table (Ortofoto Nedladdning), it asks for the same login, and
+they land in `data/raw/old/` (not in git). A file that is finished is not fetched again.
+
 `npm run measure` turns it into the 1998 town (so far the centre only):
 
 - `tools/heights.py` fits walls and a roof to the laser points over every building of
@@ -280,7 +284,8 @@ names on hotel/cinema, instead use invented parody names or names inspired by re
 `tools/graves.mjs` lays out Eslövs kyrkogård and the two parts of Västra Sallerup from
 `data/years/1998-graves.json`: which quarters had graves, which way their rows ran, the
 hedges, the gravel, the broad paths and the trees. All of it is read by eye off the aerial
-photo of 1998, good to about 2 m. The land south of Eslövs kyrkogård was a field then, and
+photo of 1998, good to about 2 m. A part that is not in the photo of 1957 has `stood`, the first year whose
+photo shows it. The land south of Eslövs kyrkogård was a field then, and
 the north-western quarter at Västra Sallerup was an empty lawn. Single stones do not show in
 the photo, so how close they stand, their sizes and their colours are guesses, and they have
 no names. Trees hide the old churchyard at Västra Sallerup, so its rows are a guess too.
@@ -362,13 +367,14 @@ are made from it, so most things are written down once:
 
 | File in `data/years` | Says |
 |---|---|
-| `index.json` | which years there are, where the game begins, and the part of town that a year covers |
+| `index.json` | which years there are, and where the game begins |
 | `1998.json`, `1998-*.json` | the town of 1998. It holds for every year, unless one of the files below says something else |
-| `lives.json` | when things came and went. `first`: the first photo that shows a thing which stood in 1998. `houses`, `roads`, `tracks`: what was gone before 1998, drawn from the photos |
+| `lives.json` | when things came and went. `first`: the first photo that shows a thing which stood in 1998. `houses`, `roads`, `tracks`, `areas` (woods and ponds): what was gone before 1998, drawn from the photos |
+| `1998-ages.json` | the same as `first` for what stands outside the centre, as `tools/ages.py` found it. `lives.json` wins over it |
 | `<year>-*.json`, `<year>-*.gz` | what was measured or read for that year alone. It wins over the file of 1998 with the same name |
 
 `stood: [1957, 1973]` is the first and the last year that a thing was there, and `null` is "always". The files that are made
-by hand (`1998-landmarks.json`, `1998-crossings.json`, `1998-things.json`, `1998-station.json`) use it too.
+by hand (`1998-landmarks.json`, `1998-crossings.json`, `1998-things.json`, `1998-station.json`, `1998-graves.json`) use it too.
 
 `tools/years.mjs` puts all this together, and is the only code that knows which file says what.
 `tools/build-map.mjs` builds 1998 first, because a house keeps its colour from there in all years, and then the others side by
@@ -376,10 +382,13 @@ side. Each gets a folder, `public/map/<year>/`. `src/travel.js` loads one when i
 
 `lives.json` was drawn and written by eye over the photos of 1957 and 1973, and is edited by hand. A mistake
 in an old year is nearly always put right there: add the id (`node tools/where.mjs` finds it) to `first`,
-or a house to `houses`.
+or a house to `houses`. Outside the centre, `tools/ages.py` first guessed how old everything is, and what it got wrong is corrected in
+`lives.json`. A fence or a hedge got the age of the house beside it.
 
 To make the files of a year again:
 
+    npm run old                             # 1957 and 1973 only: the photos of the whole town
+    python3 tools/ages.py                   # 1957 and 1973 only: how old everything outside the centre is
     node tools/build-map.mjs                # where the houses and streets were
     python3 tools/cover-year.py 1957        # the ground and the trees, from the photo. `1957 test` says how good it is
     python3 tools/terrain.py 1957           # the heights of the ground. 1973 has the same, 2026 has its own
@@ -627,9 +636,9 @@ to four bytes:
 - The little streams are only as high as the measured ground.
 - Hedges, walls and fences block the way. Gates are not open. Use N if stuck.
 - Disused and abandoned tracks are left out.
-- Trees only in the centre. The station is the only place one can go into.
-- 1957 and 1973 end a kilometre from the station, where our photos of them end. Only the lines on the ground, the
-  houses, the trees and the kind of ground are from the photos. Walls, windows and signs are guesses there.
+- In 1998 and 2026 there are trees only in the centre. The station is the only place one can go into.
+- In 1957 and 1973 only the lines on the ground, the houses, the trees and the kind of ground are from the photos. Walls,
+  windows, signs and the heights of houses are guesses, and so are the fences and hedges outside the centre.
 - Names of streets and houses are those of 1998 in every year. Nobody has checked if they were the same in 1957.
 - Light passes through houses, and shop windows throw no light on the pavement.
 
@@ -650,8 +659,8 @@ https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning
 same shapes as the town itself. `src/map.js` draws the large and the small map from it.
 
 `npm run photos` turns the aerial photos in `data/work` into pictures that the game can
-show under the map and on the ground: 1998 and 2026 for the whole town, 1957, 1973 and
-2004 for the centre. They are © Lantmäteriet, CC BY 4.0, and in git, unlike the rest of `public/map`. Without them
+show under the map and on the ground: 2004 for the centre, the others
+for the whole town. They are © Lantmäteriet, CC BY 4.0, and in git, unlike the rest of `public/map`. Without them
 the game only has the drawing.
 
 ## What not to use

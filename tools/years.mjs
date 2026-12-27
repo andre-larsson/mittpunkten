@@ -3,10 +3,11 @@
 //
 // 1998 is the year that has been looked into, so most is told once, for 1998, and holds for every year:
 //   data/years/1998.json, 1998-*.json   the town of 1998, and what each house looks like
-//   data/years/lives.json               when houses, streets and tracks came and went, and the ones that were gone before 1998
+//   data/years/lives.json               when houses, streets, woods and the like came and went, and the ones that were gone before 1998
+//   data/years/1998-ages.json           the same for what stands outside the centre, as tools/ages.py found it. lives.json wins over it
 //   data/years/<year>-*.json            what was measured or read for another year. It wins over the file of 1998 with the same name
 //   data/years/index.json               the years one can go to
-// What is made by hand (1998-landmarks.json, 1998-crossings.json, 1998-things.json) can have `stood`: the first and the last year it was there, or null for always.
+// What is made by hand (1998-landmarks.json, 1998-crossings.json, 1998-things.json, 1998-graves.json) can have `stood`: the first and the last year it was there, or null for always.
 
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -21,27 +22,27 @@ export const during = (year) => ({ stood = [] }) => (stood[0] ?? 0) <= year && y
 export function loadYear(year) {
   const about = INDEX.years.find((y) => y.year === year); if (!about) throw new Error(`no year ${year} in ${DIR}index.json. There is ${YEARS.join(', ')}`);
   const there = during(year), own = (name, none = {}) => read(`${year}-${name}.json`, none), base = (name, none = {}) => read(`${BASE}-${name}.json`, none), both = (name, part) => ({ ...base(name)[part], ...(year === BASE ? {} : own(name)[part]) });
-  const then = read(`${BASE}.json`), lives = read('lives.json'), uses = both('uses', 'uses');
+  const then = read(`${BASE}.json`), lives = read('lives.json'), ages = base('ages', { first: {} }).first, uses = both('uses', 'uses');
 
-  // The first year whose photo shows a thing. tools/facades.py found it for the houses: 1 stood in 1957, 2 in 1973. lives.json knows better about some, and about streets.
-  const first = (id) => lives.first[id] ?? [0, 0, 1973, BASE][uses[id]?.[1] ?? 0], came = (id) => first(id) <= year, today = year > BASE;
+  // The first year whose photo shows a thing. tools/facades.py found it for the houses of the centre: 1 stood in 1957, 2 in 1973. lives.json knows better about some, and about streets.
+  const first = (id) => lives.first[id] ?? ages[id] ?? [0, 0, 1973, BASE][uses[id]?.[1] ?? 0], came = (id) => first(id) <= year, today = year > BASE;
   const gone = new Set(today ? [] : [...then.gone.buildings, ...then.gone.ways, ...then.gone.areas]);
-  if (year < BASE) for (const id of new Set([...Object.keys(uses), ...Object.keys(lives.first)])) if (!came(id)) gone.add(id);
+  if (year < BASE) for (const id of new Set([...Object.keys(uses), ...Object.keys(ages), ...Object.keys(lives.first)])) if (!came(id)) gone.add(id);
   if (!today) for (const h of lives.houses) uses[`added-${h.id}`] = [h.use, h.stood[0] <= 1957 ? 1 : 2];
   const layer = {
     added: today ? [] : [...then.added.filter((b) => came(`added-${b.id}`)), ...lives.houses.filter(there)],
     roads: today ? [] : [...then.roads.filter((r) => came(r.id)), ...lives.roads.filter(there)],
-    shapes: today ? {} : then.shapes, grounds: year === BASE ? then.grounds : [], unsure: then.unsure, tracks: lives.tracks.filter(there),
+    shapes: today ? {} : then.shapes, grounds: year === BASE ? then.grounds : [], unsure: then.unsure, tracks: lives.tracks.filter(there), areas: lives.areas.filter(there),
   };
   const parts = new Map(today ? [] : Object.entries(then.parts).filter(([id]) => !then.decided[id]));
 
   return {
-    about, layer, gone, parts, uses, came,
+    about, layer, gone, parts, uses, came, past: year < BASE,
     roofs: both('roofs', 'roofs'), plan84: both('plan84', 'houses'), measured: both('heights', 'buildings'),
     covers: covers(year), relief: relief(year), plants: own('trees', { trees: [], bushes: [] }),
     crossings: standing(base('crossings'), there), station: standing(base('station'), there), landmarks: standing(base('landmarks'), there), things: things(base('things'), there),
     shops: own('shops', { shops: [] }).shops.length ? own('shops').shops : base('shops').shops.map(([, ...where]) => [null, ...where]),      // where there were shops later is the best guess for where the windows were, but not for what they sold
-    graves: base('graves').yards, sheds: base('outbuildings').buildings,
+    graves: standing(base('graves').yards, there), sheds: base('outbuildings').buildings,
   };
 }
 

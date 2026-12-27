@@ -29,7 +29,7 @@ export function layGraves(yard) {
     for (const line of q.lines ?? []) out.hedges.push({ line: line.map(spot), height: q.high ?? 1 });
     if (q.gravel) out.grounds.push(q.ring.map(spot));
   }
-  for (const [x, z, turn = 0] of yard.single ?? []) out.stones.push({ p: [x, z], out: [Math.sin(turn), Math.cos(turn)], size: 'family' });
+  for (const [x, z, turn = 0] of (yard.single ?? []).map((s) => (Array.isArray(s) ? s : s.at))) out.stones.push({ p: [x, z], out: [Math.sin(turn), Math.cos(turn)], size: 'family' });
   for (const h of yard.hedges ?? []) out.hedges.push(h);
   for (const r of yard.grounds ?? []) out.grounds.push(r);
   // Trees in rows: a line, how far apart, how high. Nothing grows in quite a straight line. Then the ones that stand alone.

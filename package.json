@@ -16,6 +16,7 @@
     "rollback": "node tools/build-map.mjs && python3 tools/ortho.py && python3 tools/guess.py && node tools/build-map.mjs",
     "review": "node tools/review.mjs",
     "recent": "node tools/get-recent.mjs",
+    "old": "node tools/get-old.mjs",
     "closer": "node tools/closer.mjs",
     "detail": "node tools/get-detail.mjs",
     "shops": "python3 tools/shops.py",

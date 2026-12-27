@@ -9,6 +9,8 @@ import numpy as np
 from PIL import Image, ImageDraw
 import ortho as O
 
+Image.MAX_IMAGE_PIXELS = None                                # the old photos are large
+
 POINT = np.dtype([('x', '<u2'), ('y', '<u2'), ('h', '<u2'), ('cls', 'u1'), ('ret', 'u1')])
 
 
@@ -17,6 +19,9 @@ class Area:
         self.dir, self.photos, self.name, self.step = f'data/raw/detail/{name}/', f'data/raw/closer/{name}/', name, step
         m = json.load(open(glob.glob(self.dir + 'ground-*.json')[0])); self.x0, self.z0, x1, z1 = m['box']
         self.w, self.h = round((x1 - self.x0) / step), round((z1 - self.z0) / step)
+        self.turn(x1, z1)
+
+    def turn(self, x1, z1):
         # The Swedish grid to local metres. Over a few km it is a flat, slightly turned copy, so three points settle it.
         q = np.array([[self.x0, self.z0], [x1, self.z0], [self.x0, z1], [x1, z1]], float)
         e, n = O.grid('EPSG:3006', O.ORIGIN[0] - q[:, 1] / O.NORTH, O.ORIGIN[1] + q[:, 0] / O.EAST)
@@ -29,16 +34,17 @@ class Area:
     def cells(self):
         return np.meshgrid(self.x0 + (np.arange(self.w) + .5) * self.step, self.z0 + (np.arange(self.h) + .5) * self.step)
 
-    def lay(self, metas, load):
-        """Files in a Swedish grid, laid onto the raster (nearest cell, or between cells for heights)."""
-        x, z = self.cells(); out = None
-        for path in metas:
-            m = json.load(open(path)); pic = load(path, m)
-            e, n = O.grid(m['crs'], O.ORIGIN[0] - z / O.NORTH, O.ORIGIN[1] + x / O.EAST)
-            c, r = np.floor((e - m['west']) / m['res']).astype(int), np.floor((m['north'] - n) / m['res']).astype(int)
-            ok = (c >= 0) & (r >= 0) & (c < pic.shape[1]) & (r < pic.shape[0])
-            if out is None: out = np.zeros((self.h, self.w) + pic.shape[2:], pic.dtype)
-            out[ok] = pic[r[ok], c[ok]]
+    def lay(self, metas, load, rows=1000):
+        """Files in a Swedish grid, laid onto the raster (nearest cell, or between cells for heights), some rows at a time to spare the memory."""
+        files = [(m, load(path, m)) for path in metas for m in [json.load(open(path))]]; out = None; x = self.x0 + (np.arange(self.w) + .5) * self.step
+        for top in range(0, self.h, rows):
+            x_, z_ = np.meshgrid(x, self.z0 + (np.arange(top, min(self.h, top + rows)) + .5) * self.step); grids = {}
+            for m, pic in files:
+                if m['crs'] not in grids: grids[m['crs']] = O.grid(m['crs'], O.ORIGIN[0] - z_ / O.NORTH, O.ORIGIN[1] + x_ / O.EAST)
+                e, n = grids[m['crs']]; c, r = np.floor((e - m['west']) / m['res']).astype(int), np.floor((m['north'] - n) / m['res']).astype(int)
+                ok = (c >= 0) & (r >= 0) & (c < pic.shape[1]) & (r < pic.shape[0])
+                if out is None: out = np.zeros((self.h, self.w) + pic.shape[2:], pic.dtype)
+                out[top:top + rows][ok] = pic[r[ok], c[ok]]
         return out
 
     def ground(self):
@@ -110,3 +116,15 @@ def polygons(blob):
             out.append(np.frombuffer(blob, e + 'f8', k * dims, at).reshape(k, dims)[:, :2]); at += k * dims * 8
         return at
     read(at); return out
+
+
+class Town(Area):
+    """The whole town, for the old photos that tools/get-old.mjs fetched. Nothing was measured outside the centre, so there is no ground and no laser."""
+    def __init__(self, step=0.5, box=(-2560, -2760, 2560, 2600)):
+        self.dir, self.photos, self.name, self.step = 'data/raw/detail/i10_to_r19/', 'data/raw/old/', 'town', step
+        self.x0, self.z0, x1, z1 = box; self.w, self.h = round((x1 - self.x0) / step), round((z1 - self.z0) / step); self.turn(x1, z1)
+
+    def photo(self, year):
+        kept = f'data/work/town-{year}-{self.step}.npy'
+        if not os.path.exists(kept): np.save(kept, self.lay(sorted(glob.glob(f'{self.photos}{year}-*.json')), lambda p, m: np.asarray(Image.open(p[:-5] + '.pgm'))))
+        return np.load(kept)

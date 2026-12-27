@@ -174,6 +174,24 @@ export function offsetLine(points, width, closed = false) {
   return { left, right };
 }
 
+// The outlines of the cells of a raster for which `has(i, k)` is true, in cells, without what is smaller than `least` cells and with corners cut that
+// are less than `off` cells out of line. Holes are outlines too, so they are filled in turn: even-odd.
+export function outlines(across, down, has, least = 0, off = 0) {
+  const next = new Map(), key = (i, k) => k * (across + 1) + i, put = (a, b) => { if (next.has(a)) next.get(a).push(b); else next.set(a, [b]); }, rings = [];
+  for (let k = 0; k < down; k++) for (let i = 0; i < across; i++) if (has(i, k)) {      // round every cell, but only where the cell next to it is another kind
+    if (k === 0 || !has(i, k - 1)) put(key(i, k), key(i + 1, k)); if (i === across - 1 || !has(i + 1, k)) put(key(i + 1, k), key(i + 1, k + 1));
+    if (k === down - 1 || !has(i, k + 1)) put(key(i + 1, k + 1), key(i, k + 1)); if (i === 0 || !has(i - 1, k)) put(key(i, k + 1), key(i, k));
+  }
+  const thin = (p, a, b) => { let far = off, at = 0; const l = dist(p[a], p[b]) || 1; for (let n = a + 1; n < b; n++) { const d = Math.abs((p[b][0] - p[a][0]) * (p[n][1] - p[a][1]) - (p[b][1] - p[a][1]) * (p[n][0] - p[a][0])) / l; if (d > far) { far = d; at = n; } } return at ? [...thin(p, a, at), p[at], ...thin(p, at, b)] : []; };
+  for (const start of next.keys()) while (next.get(start).length) {
+    const ring = []; let at = start; do { ring.push([at % (across + 1), Math.floor(at / (across + 1))]); at = next.get(at).pop(); } while (at !== start);
+    if (Math.abs(signedArea(ring)) < least) continue;
+    let half = 0; ring.forEach((p, n) => { if (dist(p, ring[0]) > dist(ring[half], ring[0])) half = n; }); const p = [...ring, ring[0]];
+    rings.push([p[0], ...thin(p, 0, half), p[half], ...thin(p, half, ring.length)]);
+  }
+  return rings;
+}
+
 export function disc(c, r, sides = 8) {
   const out = [];
   for (let i = 0; i < sides; i++) { const a = (i + 0.5) * 2 * Math.PI / sides; out.push([c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]); }

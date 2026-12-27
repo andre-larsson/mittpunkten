@@ -19,7 +19,7 @@ What a plant looks like in each photo is learned from the places the map names
 import gzip, json, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 import ortho as O
 from detail import Area
 from heights import Points, buildings, size
@@ -30,7 +30,10 @@ SUN = {'1998': (334, 0.90), '2004': (60, 1.03), '2007': (320, 1.03)}         # w
 
 
 def pairs(a, how='mean'): b = a.reshape((a.shape[0] // 2, 2, a.shape[1] // 2, 2) + a.shape[2:]); return b.astype(np.float32).mean((1, 3)) if how == 'mean' else b.max((1, 3))
-def grow(m, n): return np.array(Image.fromarray(m.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(2 * n + 1))) > 0
+def grow(m, n):
+    """Every cell within a square of 2n+1 around one that is set. Counted with running sums, so a wide one takes no longer."""
+    p = np.pad(m, ((n + 1, n), (n + 1, n)), 'edge').cumsum(0, dtype=np.int32).cumsum(1, dtype=np.int32); k = 2 * n + 1
+    return p[k:, k:] - p[:-k, k:] - p[k:, :-k] + p[:-k, :-k] > 0
 def shrink(m, n): return ~grow(~m, n)
 
 

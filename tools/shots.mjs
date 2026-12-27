@@ -2,6 +2,7 @@
 //   npm run build && npm run shots          -> shots/*.png
 //   node tools/shots.mjs 600                -> the same with the fog at 600 m
 //   node tools/shots.mjs years              -> the same few spots in every year, shots/years/<spot>-<year>.png
+//   node tools/shots.mjs years 1957         -> only that year
 
 import { mkdirSync } from 'node:fs';
 import { open } from './browser.mjs';
@@ -13,9 +14,10 @@ await page.until('window.kp && !document.getElementById("go").disabled');
 await page.shot('shots/00-start.png');
 await page.eval('document.getElementById("start").hidden = true; document.getElementById("hud").hidden = false; kp.settings.coarse = false; kp.resize(); 1');
 if (process.argv[2] === 'years') {                         // [name, x, z, yaw, metres up, pitch]; 0 metres up is on foot
-  const SPOTS = [['station', -45, -14, -1.8, 0, 0], ['square', -66, -92, 0.35, 0, 0], ['yard', 40, 330, 0, 60, -0.35], ['north', -30, -520, 0, 45, -0.35], ['east', 560, 60, -1.2, 60, -0.35], ['southwest', -420, 430, 2.6, 60, -0.3], ['above', 0, 60, 0, 620, -1.45]];
+  const SPOTS = [['station', -45, -14, -1.8, 0, 0], ['square', -66, -92, 0.35, 0, 0], ['yard', 40, 330, 0, 60, -0.35], ['north', -30, -520, 0, 45, -0.35], ['east', 560, 60, -1.2, 60, -0.35], ['southwest', -420, 430, 2.6, 60, -0.3], ['above', 0, 60, 0, 620, -1.45],
+    ['sallerup', -1650, 1080, 0.5, 45, -0.25], ['wood', 1690, 190, -1.3, 25, -0.1], ['northwest', -380, -1250, 0.7, 90, -0.35], ['graves', -290, 1360, 0, 60, -0.4], ['south', -330, 1500, 3.1, 90, -0.3], ['road', -1640, 972, -1.6, 0, 0], ['estate', -1496, -88, -1.5, 0, 0], ['west', -1250, -150, 1.5, 80, -0.3]];
   mkdirSync('shots/years', { recursive: true });
-  for (const year of await page.eval('kp.travel.years.map((y) => y.year)')) {
+  for (const year of process.argv[3] ? [Number(process.argv[3])] : await page.eval('kp.travel.years.map((y) => y.year)')) {
     await page.eval(`kp.travelTo(kp.travel.find(${year})); 1`); await page.until(`kp.travel.now.year === ${year}`); await page.eval('document.getElementById("mini").hidden = true; document.getElementById("when").hidden = false; 1');
     for (const [name, x, z, yaw, up, pitch] of SPOTS) {
       await page.eval(`kp.setFog(${up > 100 ? 1200 : 600}); kp.player.flying = false; kp.player.place({ x: ${x}, z: ${z}, yaw: ${yaw} }); kp.player.flying = ${up > 0}; kp.player.y += ${up}; kp.player.pitch = ${pitch}; 1`);

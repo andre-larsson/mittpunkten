@@ -48,21 +48,18 @@ const raw = JSON.parse(gunzipSync(readFileSync('data/raw/eslov.osm.json.gz')));
 const project = G.projector(ORIGIN.lat, ORIGIN.lon);
 const pts = (geometry) => geometry.filter(Boolean).map((g) => project(g.lat, g.lon));
 // What is known about the year: what to leave out of today's map, what to put back, and how it looked. See tools/years.mjs.
-const { about: ABOUT, came, layer, gone, parts, roofs, plan84: PLAN84, measured, covers, uses, relief, plants, crossings, station: STATION, landmarks: LANDMARKS, things: THINGS, shops: SHOPS, graves, sheds } = loadYear(YEAR);
+const { about: ABOUT, came, layer, gone, parts, roofs, plan84: PLAN84, measured, covers, uses, relief, plants, past, crossings, station: STATION, landmarks: LANDMARKS, things: THINGS, shops: SHOPS, graves, sheds } = loadYear(YEAR);
 const coverAt = (x, z) => { for (const c of covers) { const i = Math.floor(x - c.x), k = Math.floor(z - c.z); if (i >= 0 && k >= 0 && i < c.width && k < c.height) return c.cells[k * c.width + i]; } return 0; };
 // Ground that somebody has looked at and found to be another kind than the squares say. Grass and trees stay.
 for (const { outer, cover } of layer.grounds) for (const c of covers) for (let k = 0; k < c.height; k++) for (let i = 0; i < c.width; i++) if (c.cells[k * c.width + i] === 4 && G.pointInRing([c.x + i + 0.5, c.z + k + 0.5], outer)) c.cells[k * c.width + i] = cover;
 const covered = (t) => covers.some((c) => t.i * TILE >= c.x && t.k * TILE >= c.z && (t.i + 1) * TILE <= c.x + c.width && (t.k + 1) * TILE <= c.z + c.height);
-// Of the older years only the middle of town is known. Around it there are fields, the main roads and the railway.
-const inBox = ([x, z]) => !ABOUT.box || (x >= ABOUT.box[0] && z >= ABOUT.box[1] && x <= ABOUT.box[2] && z <= ABOUT.box[3]), COUNTRY = /^(motorway|trunk|primary|secondary|tertiary|rail|farmland|farmyard|forest|wood|water|meadow|grassland|wetland)/;
-const inTown = (kind, line) => { if (!ABOUT.box || COUNTRY.test(kind) || line.every(inBox)) return [line]; const out = [[]]; for (const p of G.subdivide(line, 5)) if (inBox(p)) out.at(-1).push(p); else if (out.at(-1).length) out.push([]); return out.filter((l) => l.length > 1); };
 // Houses that everybody knows are made by hand, by tools/portraits.mjs, tools/towers.mjs and tools/houses.mjs: map id -> what it is called in the file, and who makes it.
 const PORTRAITS = new Map([['church', buildChurch], ['civicHall', buildCivicHall], ['oldTower', buildOldTower], ['newTower', buildNewTower], ['silo', buildSilo], ['lostSilo', buildSilo], ['lagerhus', buildLagerhus],
   ['townHall', buildTownHall], ['oldCinema', buildOldCinema], ['eastChapel', buildEastChapel], ['westChapel', buildWestChapel], ['lakeFarm', buildLakeFarm]].filter(([name]) => LANDMARKS[name]).map(([name, make]) => [LANDMARKS[name].building, [LANDMARKS[name], make]]));
 const SPIRITS = LANDMARKS.spirits; for (const id of SPIRITS?.replaces ?? []) gone.add(id);
 const OLDEST = 2013;      // the year of the oldest map with shops. One that is first known later gets a window, but no word on its sign.
 // The cemeteries, quarter by quarter.
-const GRAVES = graves.filter((y) => inBox(Object.values(y.frames)[0].at)), YARDS = GRAVES.map(layGraves);
+const YARDS = graves.map(layGraves);
 // Things that stood then with another outline or another course than today.
 const shapes = new Map(Object.entries(layer.shapes).filter(([id]) => !gone.has(id)));
 // The cinema has an outline with a corner to go into. It is newer than the plan of 1984, which tells of the houses that stood there before.
@@ -200,7 +197,7 @@ const plan = { areas: [], water: [], roads: [], rails: [], houses: [] }, grounds
 // Areas are cut at the tile edges, so a field is there under your feet even
 // when most of it is far away.
 function addArea(poly, colour, order, kind) {
-  if (!ABOUT.box || !/^(residential|industrial|commercial|retail|railway|construction|grass|grassland|garden|flowerbed|orchard|bicycle_parking)$/.test(kind)) plan.areas.push({ colour, order, size: Math.abs(G.signedArea(poly.outer)), rings: [poly.outer, ...poly.holes] });
+  if (!past || !/^(farmland|meadow|residential|industrial|commercial|retail|railway|construction|grass|grassland|garden|flowerbed|orchard|bicycle_parking)$/.test(kind)) plan.areas.push({ colour, order, size: Math.abs(G.signedArea(poly.outer)), rings: [poly.outer, ...poly.holes] });
   const size = Math.abs(G.signedArea(poly.outer)), parts = new Map();
   for (const tri of triangles(poly)) {
     const xs = tri.map((p) => p[0]), zs = tri.map((p) => p[1]);
@@ -436,7 +433,6 @@ function addBuilding(e, poly) {
   let area = G.signedArea(outer) + holes.reduce((s, h) => s + G.signedArea(h), 0);
   if (area < 2) return;
   if (e.type) features.buildings.push({ id: key(e), kind: e.tags.building, name: e.tags.name, area: Math.round(area), outer: r2(outer), holes: holes.map(r2) });
-  if (!inBox(G.centroid(outer))) return;
   if (e.type && gone.has(key(e))) { count.left++; return; }
   if (e.type && shapes.has(key(e))) {                          // as it was: the same building with the outline of that year
     const then = shapes.get(key(e)); shapes.delete(key(e)); count.reshaped++;
@@ -582,12 +578,12 @@ for (const e of raw.elements) {
     if (polys.length) features.areas.push({ id: key(e), kind, outers: polys.map((p) => r2(p.outer)) });
     const then = shapes.get(key(e));
     if (gone.has(key(e))) continue;
-    for (const poly of then?.outer ? [{ outer: G.cleanRing(then.outer), holes: [] }] : polys) if (COUNTRY.test(kind) || inBox(G.centroid(poly.outer))) { addArea(poly, style.colour, style.order, kind); grounds.push([key(e), kind, r2(poly.outer)]); }
+    for (const poly of then?.outer ? [{ outer: G.cleanRing(then.outer), holes: [] }] : polys) { addArea(poly, style.colour, style.order, kind); grounds.push([key(e), kind, r2(poly.outer)]); }
     if (then?.outer) count.reshaped++;
     continue;
   }
   if (e.type !== 'way') continue;
-  const line = pts(e.geometry), there = !gone.has(key(e)), kept = (piece) => inTown(tags.highway ?? tags.barrier, piece);
+  const line = pts(e.geometry), there = !gone.has(key(e));
 
   if (tags.highway) {
     const strips = S.roadStyle(tags);
@@ -595,7 +591,7 @@ for (const e of raw.elements) {
     features.ways.push({ id: key(e), kind: tags.highway, name: tags.name, width: strips.at(-1).width, level: tags.tunnel ? 'tunnel' : tags.bridge ? 'bridge' : undefined, line: r2(line) });
     if (!there) continue;
     if (shapes.has(key(e))) count.reshaped++;
-    for (const piece of (shapes.has(key(e)) ? [shapes.get(key(e)).line] : stretches(key(e), line)).flatMap(kept)) {
+    for (const piece of shapes.has(key(e)) ? [shapes.get(key(e)).line] : stretches(key(e), line)) {
       if (!crossings.hidden.includes(key(e))) { for (const s of strips) addStrip(piece, s); plan.roads.push([strips.at(-1).width, tags.highway, piece, key(e)]); }
       if (!tags.tunnel) { addStreet(tags.highway, piece); if (!tags.bridge) litRoads.push({ kind: tags.highway, lit: tags.lit, name: tags.name, width: strips.at(-1).width, line: piece }); }
       if (!tags.tunnel) for (const p of piece) roadPoints.push(p);
@@ -607,20 +603,21 @@ for (const e of raw.elements) {
     if (!there) continue;
     tracks.push(line); plan.rails.push(line); count.rails++;
   } else if (tags.railway === 'platform' || tags.public_transport === 'platform') {
-    if (inBox(line[0])) addStrip(line, { width: 3, colour: [140, 138, 132], order: 7 });
+    if (there) addStrip(line, { width: 3, colour: [140, 138, 132], order: 7 });
   } else if (S.WATERWAY[tags.waterway] && !tags.tunnel) {
     addStrip(line, S.WATERWAY[tags.waterway]); plan.water.push([S.WATERWAY[tags.waterway].width, line]);
   } else if (S.BARRIERS[tags.barrier]) {
     features.ways.push({ id: key(e), kind: tags.barrier, width: S.BARRIERS[tags.barrier].width, line: r2(line) });
-    if (there) for (const piece of stretches(key(e), line).flatMap(kept)) addBarrier(piece, S.BARRIERS[tags.barrier]);
+    if (there) for (const piece of stretches(key(e), line)) addBarrier(piece, S.BARRIERS[tags.barrier]);
   }
 }
 
 // Garages and sheds that only the building register has, from tools/outbuildings.py. Their ids begin with b.
 for (const b of sheds) addBuilding({ type: 'b', id: b.id.slice(1), tags: { building: b.area >= 14 ? 'garage' : 'shed' } }, { outer: G.cleanRing(b.outer), holes: [] });
 
+for (const { id, kind, outer } of layer.areas) { const style = S.areaStyle({ natural: kind }); addArea({ outer: G.cleanRing(outer), holes: [] }, style.colour, style.order, kind); grounds.push([id, kind, outer]); }      // woods and ponds that are gone today
 for (const r of layer.roads) {                               // roads of that year that are not in the map of today
-  for (const piece of stretches(r.id, r.line).flatMap((l) => inTown(r.kind, l))) { addStreet(r.kind, piece); if (r.name) nameStreet(piece, r.name); const strips = S.roadStyle({ highway: r.kind }) ?? []; for (const s of strips) addStrip(piece, s); if (strips.length) { plan.roads.push([strips.at(-1).width, r.kind, piece, r.id]); litRoads.push({ kind: r.kind, name: r.name, width: strips.at(-1).width, line: piece }); } }
+  for (const piece of stretches(r.id, r.line)) { addStreet(r.kind, piece); if (r.name) nameStreet(piece, r.name); const strips = S.roadStyle({ highway: r.kind }) ?? []; for (const s of strips) addStrip(piece, s); if (strips.length) { plan.roads.push([strips.at(-1).width, r.kind, piece, r.id]); litRoads.push({ kind: r.kind, name: r.name, width: strips.at(-1).width, line: piece }); } }
   roadPoints.push(...r.line); count.roadsBack++;
 }
 for (const { line } of layer.tracks) { tracks.push(line); plan.rails.push(line); count.rails++; }
@@ -668,6 +665,7 @@ function layTrack(line) {
   const up = g.map((h, i) => { let a = h, b = h; for (let d = 0, j = i; j > 0 && d < 35; j--) { d += step[j]; a = Math.max(a, g[j - 1]); } for (let d = 0, j = i; j < n - 1 && d < 35; j++) { d += step[j + 1]; b = Math.max(b, g[j + 1]); } return Math.min(a, b); });
   for (let i = 0; i < n; i++) if (up[i] - g[i] > 0.9) {
     let e = i; while (e + 1 < n && up[e + 1] - g[e + 1] > 0.9) e++;
+    if (Math.max(...up.slice(i, e + 1).map((h, j) => h - g[i + j])) < 2) { i = e; continue; }      // a hollow that nobody could walk through under a bridge: the track goes down into it
     const a = Math.max(0, i - 2), b = Math.min(n - 1, e + 2), ya = g[a], yb = g[b], long = b - a;
     for (let j = a; j <= b; j++) { y[j] = ya + (yb - ya) * (j - a) / (b - a || 1); dip[j] = long >= 10 ? 1 : 0; }
     if (long >= 10) decks.push({ a: p[a], b: p[b], ya, yb });
@@ -794,7 +792,7 @@ for (const name of S.PLACES) {
   const called = S.THEN[name] ?? name;
   const e = raw.elements.find((x) => x.tags && x.tags.name === name && x.type !== 'node');
   if (!e) { console.warn(`  place not on the map: ${name}`); continue; }
-  if (!came(name) || !inBox(pts(e.type === 'relation' ? e.members.find((m) => m.geometry).geometry : e.geometry)[0])) continue;
+  if (!came(name)) continue;
   const poly = polysOf(e)[0];
   if (!poly) { const line = pts(e.geometry), m = line[Math.floor(line.length / 2)]; places.push({ name: called, x: m[0], z: m[1], yaw: 0 }); continue; }
   const c = G.centroid(poly.outer);
@@ -814,7 +812,7 @@ const spawn = { x: station.x, z: station.z, yaw: yawTowards([station.x, station.
 
 let shown;
 {
-  shown = buildThings(THINGS, { year: YEAR, whole: !ABOUT.box, inBox,
+  shown = buildThings(THINGS, { year: YEAR, past,
     raw, key, gone, shapes, polysOf, pts, groundAt, shadeOf, lay, collide, houses: standing, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], streetsNear: (p) => nearby(streetCells, p, 2), roadsNear, tracks, toEdge, shops: SHOPS.map((s) => (s[4] > OLDEST && s[4] > YEAR ? [null, ...s.slice(1)] : s)), stones: YARDS.flatMap((y) => y.stones),
     trees: [...tiles.values()].flatMap((t) => t.plants), keepOff: [...places.map((p) => [p.x, p.z, 4]), [...railway.spot(-20, 0), 7], ...handmade.flatMap((made) => made.keep)], hard: (p) => { const c = coverAt(p[0], p[1]); return c === 4 ? 'yes' : !c && 'maybe'; },
   });
@@ -884,7 +882,7 @@ function blob(t) {
 }
 
 const corners = [project(BOX.north, BOX.west), project(BOX.south, BOX.east)];
-const [west, north, east, south] = ABOUT.box ?? corners.flat(), bounds = { west, north, east, south };
+const [west, north, east, south] = corners.flat(), bounds = { west, north, east, south };
 // Roads and fields run on past the box. Tiles that the player can never come near are left out.
 const MARGIN = 500, near = (t) => (t.i + 1) * TILE > bounds.west - MARGIN && t.i * TILE < bounds.east + MARGIN && (t.k + 1) * TILE > bounds.north - MARGIN && t.k * TILE < bounds.south + MARGIN;
 for (let i = Math.floor((bounds.west - MARGIN) / TILE); i * TILE < bounds.east + MARGIN; i++) for (let k = Math.floor((bounds.north - MARGIN) / TILE); k * TILE < bounds.south + MARGIN; k++) tileAt([(i + 0.5) * TILE, (k + 0.5) * TILE]);      // the ground has no holes
@@ -920,6 +918,10 @@ save(`${OUT}/eslov.bin`, pack);
 // The plan is drawn in tenths of a metre. Each corner is given as the way from the one before, which packs well.
 const steps = (line) => { let x = 0, z = 0; return line.flatMap((p) => { const a = Math.round(p[0] * 10), b = Math.round(p[1] * 10), d = [a - x, b - z]; x = a; z = b; return d; }); };
 const streetNames = new Map(); for (const t of tiles.values()) for (const [a, b, n] of t.streets) { const name = t.names[n]; if (!streetNames.has(name)) streetNames.set(name, []); streetNames.get(name).push([a, b]); }
+if (past) for (const c of covers) {                           // an older map draws the fields that the photo shows, not those that are left today
+  const step = 10, field = 7, has = (i, k) => { let n = 0; for (let z = 1; z < step; z += 2) for (let x = 1; x < step; x += 2) if (c.cells[(k * step + z) * c.width + i * step + x] === field) n++; return n > 12; };
+  plan.areas.push({ colour: S.areaStyle({ landuse: 'farmland' }).colour, order: 0, size: 0, rings: G.outlines(c.width / step, c.height / step, has, 25, 0.8).map((r) => r.map(([i, k]) => [c.x + i * step, c.z + k * step])) });
+}
 plan.areas.sort((a, b) => a.order - b.order || b.size - a.size);
 const planText = JSON.stringify({ year: YEAR, bounds, ground: S.GROUND, areas: plan.areas.map((a) => [a.colour, a.rings.map(steps)]), water: plan.water.map(([w, l]) => [w, steps(l)]), roads: plan.roads.map(([w, k, l]) => [w, k, steps(l)]), rails: plan.rails.map(steps), houses: plan.houses.map((h) => h.rings.map(steps)),
   tunnels: [[STATION.tunnel.half * 2, steps([railway.spot(0, 0), railway.spot(railway.tunnel.end, 0)])]], names: [...streetNames].map(([name, parts]) => [name, parts.map((p) => steps(p))]), marks: shown.marks.map(([word, x, z]) => [word, Math.round(x), Math.round(z)]) });
@@ -930,7 +932,7 @@ save(`data/work/town-${YEAR}.json`, JSON.stringify({
 }));
 // How good the evidence is for each of them, in the same order as in the plan, and what the names on the map stand for. Only the year that was looked into has that.
 if (ABOUT.researched) {
-  const { page, work, answers } = scoreTown(YEAR, { houses: plan.houses, roads: plan.roads.map(([width, kind, line, id]) => ({ id: `${id}`, kind, width, line })), things: shown.things, yards: GRAVES, use: (id) => uses[id]?.[0] });
+  const { page, work, answers } = scoreTown(YEAR, { houses: plan.houses, roads: plan.roads.map(([width, kind, line, id]) => ({ id: `${id}`, kind, width, line })), things: shown.things, yards: graves, use: (id) => uses[id]?.[0] });
   save(`${OUT}/confidence.json`, JSON.stringify({ ...page, yards: page.yards.map((y) => [y.set, y.name, steps(y.ring)]) })); save('data/work/confidence.json', JSON.stringify(work));
   // A petrol station has its name on the ground around it, and not on the roof.
   const signed = raw.elements.filter((e) => e.type !== 'node' && e.tags?.name), fuel = signed.filter((e) => e.tags.amenity === 'fuel').map((e) => ({ e, c: polysOf(e)[0] })).filter((f) => f.c).map((f) => ({ ...f, c: G.centroid(f.c.outer) }));

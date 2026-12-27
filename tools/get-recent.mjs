@@ -13,7 +13,7 @@ import { fromUrl } from 'geotiff';
 import { GRIDS } from './geo.mjs';
 import { logIn } from './login.mjs';
 
-const BOX = { south: 55.815, west: 13.265, north: 55.862, east: 13.345 };      // the same box as tools/build-map.mjs
+export const BOX = { south: 55.815, west: 13.265, north: 55.862, east: 13.345 };      // the same box as tools/build-map.mjs
 const CATALOGUE = 'https://api.lantmateriet.se/stac-bild/v1', COARSEST = 0.7;  // metres per pixel: the smallest copy that is at least this fine
 
 // The file server drops a connection now and then, and one picture takes
