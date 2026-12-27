@@ -1,7 +1,9 @@
 // The walker: keys, mouse and touch in, a position and a direction out.
 // At yaw 0 the player looks north, which is -z.
 
-const EYE = 1.65, RADIUS = 0.32, WALK = 2.4, RUN = 5.5, FAST = 40, TURN = 1.9, LOOK = 0.0022, STEEP = 1.1;
+const EYE = 1.65, RADIUS = 0.32, WALK = 2.4, RUN = 5.5, TURN = 1.9, LOOK = 0.0022, STEEP = 1.1;
+// To look around the town, not for the game: how fast one can go (F, then the wheel or + and -), flying at an easy pace and with Shift, and how high.
+const FAST = [20, 40, 80, 160], GLIDE = 8, SWOOP = 16, CEILING = 1000;
 // Only Chrome under Linux loses the pointer, see mouse(). Firefox must be left alone: it puts up a notice each time the mouse is taken.
 const LOSES = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent) && /Chrome\//.test(navigator.userAgent);
 
@@ -9,13 +11,14 @@ export class Player {
   constructor(canvas, world, bounds) {
     this.canvas = canvas; this.world = world; this.bounds = bounds;
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.pitch = 0; this.height = EYE;
-    this.fast = false; this.ghost = false; this.speed = 0; this.stride = 0;
+    this.fast = false; this.gear = 1; this.flying = false; this.rolled = 0; this.ghost = false; this.speed = 0; this.stride = 0;
     this.keys = new Set(); this.stick = { x: 0, y: 0 }; this.touches = new Map();
     this.flow = { x: 0, y: 0, at: -1e9, far: 0, nothing: 0 }; this.grabbing = false; this.grabbed = -1e9; this.stuck = 0;
     this.listen();
   }
 
-  place({ x, z, yaw = 0 }) { this.x = x; this.z = z; this.yaw = yaw; this.pitch = 0; this.y = this.feet = this.world.floor(x, z, this.world.ground(x, z) + 0.3); this.indoors = this.world.indoors; }
+  // Who flies there arrives as high over the ground as they were.
+  place({ x, z, yaw = 0 }) { const up = this.flying ? this.above : 0; this.x = x; this.z = z; this.yaw = yaw; this.pitch = 0; this.y = this.feet = this.world.floor(x, z, this.world.ground(x, z) + 0.3) + up; this.indoors = this.world.indoors && up < 4; }
 
   listen() {
     const c = this.canvas;
@@ -23,6 +26,10 @@ export class Player {
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
     c.addEventListener('click', () => this.capture());
+    c.addEventListener('wheel', (e) => {                      // a notch is about 100, less on a scaled display; a touchpad sends many small ones
+      if (e.ctrlKey) return;
+      this.rolled -= e.deltaMode ? e.deltaY * 40 : e.deltaY; if (Math.abs(this.rolled) >= 60) { this.shift(Math.sign(this.rolled)); this.rolled = 0; }
+    }, { passive: true });
     addEventListener('mousemove', (e) => { if (document.pointerLockElement === c || this.grabbing) this.mouse(e.movementX, e.movementY); });
 
     // Touch: the left half of the screen is a stick, the right half turns the head.
@@ -78,6 +85,22 @@ export class Player {
     this.pitch = Math.max(-1.3, Math.min(1.3, this.pitch - dy * LOOK));
   }
 
+  // Faster (1) or slower (-1), for who goes fast or flies. Below the slowest is the usual pace.
+  shift(way) {
+    if (!this.fast && !this.flying) return;
+    if (!this.fast) { if (way > 0) { this.fast = true; this.gear = 0; } } else if (this.gear + way < 0) this.fast = false; else this.gear = Math.min(FAST.length - 1, this.gear + way);
+    this.shifted();
+  }
+  shifted() {}                                               // the page can say how fast it is now
+  get pace() { const run = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'); return this.fast ? FAST[this.gear] : this.flying ? (run ? SWOOP : GLIDE) : run ? RUN : WALK; }
+
+  // Up in the air, or back on the ground: then on a spot outside the walls, as one can come down in the middle of a house.
+  fly() {
+    this.flying = !this.flying; if (this.flying || this.ghost || this.indoors || this.y < this.world.ground(this.x, this.z) - 1) return;
+    [this.x, this.z] = this.world.openSpot(this.x, this.z, 0.4);
+  }
+  get above() { return Math.max(0, this.y - this.world.ground(this.x, this.z)); }
+
   update(dt) {
     if (this.stuck && this.flow.far > 250 && performance.now() - this.flow.at > 250 && document.pointerLockElement === this.canvas) this.regrab();
     const k = this.keys, on = (...codes) => codes.some((c) => k.has(c));
@@ -86,7 +109,8 @@ export class Player {
     let side = (on('KeyD') ? 1 : 0) - (on('KeyA') ? 1 : 0) + this.stick.x;
     const len = Math.hypot(ahead, side);
     if (len > 1) { ahead /= len; side /= len; }
-    const pace = this.fast ? FAST : on('ShiftLeft', 'ShiftRight') ? RUN : WALK;
+    if (this.flying) { this.soar(ahead, side, (on('Space') ? 1 : 0) - (on('KeyC') ? 1 : 0), dt); return; }
+    const pace = this.pace;
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     let x = this.x + (-sin * ahead + cos * side) * pace * dt, z = this.z + (-cos * ahead - sin * side) * pace * dt;
     if (!this.ghost) { [x, z] = this.world.push(x, z, RADIUS, this.y); [x, z] = this.climb(x, z); }
@@ -99,6 +123,15 @@ export class Player {
     this.feet += (this.y - this.feet) * Math.min(1, dt * 14);                        // the eyes follow softly
     // A small bob at walking pace: one step is about 0.75 m.
     this.height = this.feet + EYE + (this.fast ? 0 : Math.sin(this.stride / 0.75 * Math.PI) * 0.03 * Math.min(1, this.speed / WALK));
+  }
+
+  // Flying goes where one looks, through walls and roofs, but not into the ground. Space and C go straight up and down.
+  soar(ahead, side, up, dt) {
+    const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw), level = Math.cos(this.pitch) * ahead, dx = -sin * level + cos * side, dy = Math.sin(this.pitch) * ahead + up, dz = -cos * level - sin * side;
+    const step = this.pace * dt / Math.max(1, Math.hypot(dx, dy, dz)), b = this.bounds, x = Math.max(b.west, Math.min(b.east, this.x + dx * step)), z = Math.max(b.north, Math.min(b.south, this.z + dz * step));
+    const floor = this.world.floor(x, z, this.y), y = Math.max(floor, Math.min(CEILING, this.y + dy * step));
+    this.speed = dt > 0 ? Math.hypot(x - this.x, y - this.y, z - this.z) / dt : 0;
+    this.x = x; this.z = z; this.y = this.feet = y; this.height = y + EYE; this.indoors = this.world.indoors && y - floor < 4;      // high over the station is not in it
   }
 
   // Nobody walks up a wall, or over the edge of one. If the way is too steep, the part of the step along x or along z may still do.

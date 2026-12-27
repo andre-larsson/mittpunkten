@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { openPack } from '../src/pack.js';
 import { World } from '../src/world.js';
 import { Player } from '../src/player.js';
+import { sunHeight, darkness, clockTime } from '../src/sun.js';
 import { Gate } from '../src/gates.js';
 import { walkAll, nearestIn, R } from './check-walks.mjs';
 
@@ -175,6 +176,23 @@ const { things, roofs } = JSON.parse(readFileSync('data/work/things.json', 'utf8
   check(fronts > 100 && !lone, `shop windows only near a known shop (${fronts} faces, ${lone} without)`);
   let off = 0, sunk = 0; for (const [, x, z] of things.filter(([k]) => k === 'car' || k === 'petrol pump')) { w.update(x, z, 60); if (!Number.isFinite(w.ground(x, z))) off++; for (const p of pack.places) if (Math.hypot(p.x - x, p.z - z) < 3) sunk++; }
   check(!off && !sunk, `${kinds.get('car')} cars stand on the ground, and none where a walk begins`);
+}
+
+// Flying: over the roofs, never into the ground, and down again outside the walls.
+{
+  const p = Object.assign(Object.create(Player.prototype), { world, bounds: pack.bounds, keys: new Set(), stick: { x: 0, y: 0 }, pitch: 0, stride: 0, gear: 1, fast: false, flying: false }), hold = (codes, seconds) => { p.keys = new Set(codes); for (let n = 0; n < seconds * 30; n++) { p.update(1 / 30); if (n % 30 === 0) world.update(p.x, p.z, 300); } };
+  world.update(pack.spawn.x, pack.spawn.z, 300); p.place(pack.spawn); p.fly(); hold(['Space'], 5); const up = p.above; p.fast = true; let deep = 0; hold(['KeyW'], 5); const far = Math.hypot(p.x - pack.spawn.x, p.z - pack.spawn.z);
+  p.pitch = -0.6; for (let n = 0; n < 40; n++) { hold(['KeyW'], 0.5); p.yaw += 0.3; deep = Math.max(deep, world.ground(p.x, p.z) - p.y); }
+  let walled = 0, low = 0; for (let n = 0; n < 60; n++) { p.place({ x: Math.sin(n * 2.4) * n * 9, z: Math.cos(n * 2.4) * n * 9 }); world.update(p.x, p.z, 300); if (!p.flying) p.fly(); hold(['Space'], 0.5); const inside = p.indoors; p.fly(); hold([], 1); if (!inside && nearest(p.x, p.z) < R - 0.02) walled++; if (Math.abs(p.y - world.floor(p.x, p.z, p.y)) > 0.01) low++; }
+  check(Math.abs(up - 40) < 1 && Math.abs(far - 200) < 2 && deep < 1 && !walled && !low, `flying: ${up.toFixed(0)} m up in 5 s, ${far.toFixed(0)} m away in 5 s more, never into the ground, 60 landings with ${walled} in a wall`);
+  const paces = [1, 1, 1, -1, -1, -1, -1, -1, 1].map((way) => { p.shift(way); return p.pace; }); check(paces.join() === '80,160,160,80,40,20,2.4,2.4,2.4', `faster and slower: ${paces.join(', ')} m/s`);
+}
+
+// The sun over Eslöv: highest at noon by the sun, as high as the season says, and dark or light at the right hours.
+{
+  const top = (day) => { let best = [-99]; for (let m = 0; m < 1440; m++) { const at = Date.parse(`${day}T00:00Z`) + m * 60000, h = sunHeight(at); if (h > best[0]) best = [h, clockTime(at)]; } return best; }, at = (time) => sunHeight(Date.parse(time)), summer = top('2026-06-21'), winter = top('2026-12-21');
+  check(Math.abs(summer[0] - 57.6) < 0.05 && Math.abs(winter[0] - 10.72) < 0.05 && summer[1].startsWith('13:0') && winter[1].startsWith('12:0'), `the sun is ${summer[0].toFixed(1)}° up at ${summer[1]} on midsummer and ${winter[0].toFixed(1)}° at ${winter[1]} in midwinter`);
+  check(darkness(at('2026-12-27T12:00Z')) === 0 && darkness(at('2026-12-27T17:00Z')) === 1 && darkness(at('2026-06-21T19:30Z')) < 0.5 && darkness(at('2026-06-21T23:00Z')) === 1 && Math.abs(sunHeight(Date.parse('2000-01-01T12:00Z'), 51.4779, 0) - 15.49) < 0.05, 'day at one in winter and night at six, still light at half past nine on midsummer');
 }
 
 // Street lamps, and what happens in the tunnel at night.

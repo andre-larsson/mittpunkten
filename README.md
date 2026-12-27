@@ -118,15 +118,22 @@ on the pin. `http://localhost:5198/#comment-3` opens at a comment.
 | [ and ] | fog closer or further |
 | P | coarse or fine pixels |
 | F | fast travel |
+| X | fly, and land again. One flies where one looks, Space goes up and C down, Shift faster |
+| Wheel, + and - | faster or slower, in fast travel and in the air: 20, 40, 80 or 160 m/s |
 | N | walk through walls |
 | B | lower or raise the barriers at the level crossings |
 | L | day or night |
+| T | the time and the light in Eslöv right now, on or off |
 | K | sound on or off |
 | M | the map: drag, zoom, click a spot and go there. The years show aerial photos |
 | V | the small map on or off |
 | O | lay an aerial photo on the ground, then the next year, then none |
 | H | hide or show the readout |
 | R | back to the start |
+
+Fast travel and flying are there to look around the town while it is being built. Who flies
+goes through walls and roofs, but not into the ground, and lands outside the walls. From high up,
+] moves the fog away.
 
 On a phone, drag the left half of the screen to walk and the right half to look.
 
@@ -457,6 +464,12 @@ from 1900 to the 1970s. Nothing from them is in the game. The photos belong to t
 ## Night
 
 L switches between day and night, and the start page lets one arrive at either.
+
+T, or *Arrive now* on the start page, takes the light of this moment in Eslöv instead, wherever the
+player is. `src/sun.js` works out how high the sun stands. It gets dark while the sun goes from 1 degree over
+the horizon to 6 degrees under it, and the street lamps come on one by one on the way. The readout shows the
+time and the height of the sun. The date is that of today, as the sun keeps the same times every year.
+The weather is always the same grey, and the windows are always lit as on a late evening.
 
 - **Lamps:** `tools/lamps.mjs` sets out about 2,900. The map has none, only a tag on some roads that says they are lit, so every position is a guess: along all streets with houses and along the paths tagged as lit. Main streets have tall orange lamps, the others low pale ones. About 4 in 100 are dead and 6 in 100 flicker.
 - **Light:** `src/lamps.js` draws the lamps around the player from above into a small picture, and every surface looks up its own spot in it (`src/light.js`). Walls do not cast shadows.

@@ -44,6 +44,7 @@ h1 { margin: 0; font-size: 34px; font-weight: 600; letter-spacing: 0.04em; }
 .sub { margin: 2px 0 18px; opacity: 0.8; }
 #status { min-height: 20px; margin: 0 0 8px; opacity: 0.8; }
 button { font: inherit; font-size: 16px; padding: 10px 18px; border: 1px solid #f2f0e8; background: #f2f0e8; color: #1c2022; cursor: pointer; }
+.ways { display: flex; flex-wrap: wrap; gap: 8px; } .ways button { flex: 1 0 auto; font-size: 14px; padding: 10px 8px; }
 button:disabled { background: none; color: #f2f0e880; border-color: #f2f0e850; cursor: default; }
 table { margin: 20px 0 8px; border-collapse: collapse; font-size: 13px; }
 td { padding: 2px 14px 2px 0; vertical-align: top; }

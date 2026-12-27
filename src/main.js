@@ -7,6 +7,7 @@ import { Gate } from './gates.js';
 import { gridRef, gridBox } from './grid.js';
 import { TownMap } from './map.js';
 import { Night } from './night.js';
+import { clockTime, sunWords } from './sun.js';
 
 // Colours in the pack are the bytes meant for the screen. Nothing converts them.
 THREE.ColorManagement.enabled = false;
@@ -50,7 +51,7 @@ function readout() {
   const east = Math.round(player.x), north = Math.round(-player.z);
   $('stats').textContent = [
     `${gridRef(player.x, player.z) || 'off the grid'}   ${Math.abs(east)} m ${east < 0 ? 'west' : 'east'}, ${Math.abs(north)} m ${north < 0 ? 'south' : 'north'} of the station   facing ${COMPASS[Math.round(player.heading / 45) % 8]}`,
-    `${player.speed.toFixed(1)} m/s${player.fast ? '  FAST' : ''}${player.ghost ? '  THROUGH WALLS' : ''}   fog ${settings.fog} m${laid ? `   photo of ${laid.year} on the ground` : ''}   ${Math.round(world.triangles / 1000)}k triangles   ${fps} fps`,
+    `${player.speed.toFixed(1)} m/s${player.fast ? `  FAST (${player.pace} m/s)` : ''}${player.flying ? `  FLYING ${Math.round(player.above)} m up` : ''}${player.ghost ? '  THROUGH WALLS' : ''}   fog ${settings.fog} m${laid ? `   photo of ${laid.year} on the ground` : ''}${night.real ? `   ${clockTime(night.time())} in Eslöv, sun ${Math.abs(night.sun).toFixed(0)}° ${night.sun < 0 ? 'below' : 'above'} the horizon` : ''}   ${Math.round(world.triangles / 1000)}k triangles   ${fps} fps`,
     pack.places.map((p, n) => `${n + 1} ${p.name}`).join('   '),
   ].join('\n');
 }
@@ -127,8 +128,11 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyV') $('mini').hidden = !$('mini').hidden;
   else if (e.code === 'KeyO') nextPhoto();
   else if (e.code === 'KeyL') { night.toggle(); flash(night.dark ? 'It is getting dark' : 'It is getting light'); }
+  else if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey) { night.follow(!night.real); flash(night.real ? `${clockTime(night.time())} in Eslöv, ${sunWords(night.sun)}` : `The clock stands still, by ${night.dark ? 'night' : 'day'}`); }
   else if (e.code === 'KeyK') flash(night.silence() ? 'Sound off' : 'Sound on');
-  else if (e.code === 'KeyF') player.fast = !player.fast;
+  else if (e.code === 'KeyF') { player.fast = !player.fast; player.shifted(); }
+  else if ((e.key === '+' || e.key === '=' || e.key === '-') && !e.ctrlKey && !e.metaKey) player.shift(e.key === '-' ? -1 : 1);
+  else if (e.code === 'KeyX' && !e.ctrlKey && !e.metaKey) { player.fly(); flash(player.flying ? 'Flying: Space up, C down, the wheel for the speed' : 'Back on the ground'); }
   else if (e.code === 'KeyN') player.ghost = !player.ghost;
   else if (e.code === 'KeyH') { settings.hud = !settings.hud; $('hud').hidden = !settings.hud; }
   else if (e.code === 'KeyR') player.place(pack.spawn);
@@ -149,7 +153,7 @@ async function start(saved = {}) {
   world = new World(scene, pack, renderer);
   world.gates = pack.gates.map((g) => new Gate(scene, world, g));
   player = new Player(canvas, world, pack.bounds);
-  player.wanted = () => !map?.open && $('goto').hidden && $('start').hidden; player.lost = () => flash('Click to look around with the mouse');
+  player.wanted = () => !map?.open && $('goto').hidden && $('start').hidden; player.lost = () => flash('Click to look around with the mouse'); player.shifted = () => flash(player.fast ? `${player.pace} m/s` : 'The usual pace');
   // A link can carry a spot: #N15-37, or #x=120&z=-40&yaw=90 (metres east and south of the station, compass degrees).
   const q = new URLSearchParams(location.hash.slice(1));
   player.place(q.has('x') ? { x: Number(q.get('x')), z: Number(q.get('z')), yaw: -Number(q.get('yaw') || 0) * Math.PI / 180 } : pack.spawn);
@@ -167,7 +171,7 @@ async function start(saved = {}) {
     const get = async (f) => (await fetch(`./map/${f}`)).json(), plan = await get('plan.json'), photos = await get('photos.json').catch(() => []);
     map = new TownMap(plan, photos, pack.places, { map: $('map'), sheet: $('sheet'), mini: $('mini'), years: $('years'), go: $('mapgo'), under: $('mapunder'), note: $('mapnote'), score: $('mapscore'), card: $('mapplace') }, () => player, (x, z) => { world.update(x, z, 250); const [a, b] = world.openSpot(x, z); player.place({ x: a, z: b, yaw: player.yaw }); }, get);
   } catch (err) { console.warn('no map:', err.message); }
-  for (const [id, dark] of [['go', 0], ['gonight', 1]]) { $(id).disabled = false; $(id).addEventListener('click', (e) => { night.want = dark; night.wake(); $('start').hidden = true; $('hud').hidden = !settings.hud; $('mini').hidden = !map; if (e.pointerType !== 'touch') player.capture(); }); }
+  for (const [id, light] of [['go', 0], ['gonight', 1], ['gonow', 'real']]) { $(id).disabled = false; $(id).addEventListener('click', (e) => { if (light === 'real') night.follow(true); else night.want = light; night.wake(); $('start').hidden = true; $('hud').hidden = !settings.hud; $('mini').hidden = !map; if (e.pointerType !== 'touch') player.capture(); }); }
   window.kp = { pack, world, player, settings, setFog, resize, renderer, camera, goTo, night, get map() { return map; }, nextPhoto };
   requestAnimationFrame(frame);
 }
