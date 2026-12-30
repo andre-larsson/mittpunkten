@@ -16,7 +16,7 @@ import * as THREE from 'three';
 
 const none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true;
 export const LIGHT = {
-  night: { value: 0 }, clock: { value: 0 }, lampLight: { value: none }, lampTop: { value: none }, lampAt: { value: new THREE.Vector3(0, 0, 0) },      // west, north, 1 / width
+  home: { value: 1 }, exposure: { value: 1 }, night: { value: 0 }, clock: { value: 0 }, lampLight: { value: none }, lampTop: { value: none }, lampAt: { value: new THREE.Vector3(0, 0, 0) },      // west, north, 1 / width
   tunnelAt: { value: new THREE.Vector4(0, 0, 1, 0) }, tunnelEnd: { value: 0 }, tubes: { value: Array.from({ length: 8 }, () => new THREE.Vector3(-999, 0, 0)) }, dim: { value: 1 },      // tubes: where, how bright, how bright they were built
   air: { value: new THREE.Vector3(1, 1, 1) }, wet: { value: 0 }, white: { value: 0 }, flash: { value: 0 }, skyLight: { value: new THREE.Color() },      // the weather: what daylight does to a colour, wet ground, snow that lies, lightning, the colour of the sky
   sunWay: { value: new THREE.Vector3(-0.45, 0.8, 0.4) }, sunTint: { value: new THREE.Vector3(1, 1, 1) }, sunLit: { value: 0 }, sunShows: { value: 0 },      // where the sun stands, its colour, how much it lights the town, and how much of it one sees in the sky
@@ -85,7 +85,7 @@ export function nightly(material, name, own = '0.0') {
         #endif
         vWorld = (modelMatrix * w).xyz; }`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWorld; uniform float night; uniform float clock; uniform sampler2D lampLight; uniform sampler2D lampTop; uniform vec3 lampAt; uniform vec3 air; uniform float wet; uniform float white; uniform float flash; uniform vec3 skyLight; uniform float sunLit;
+      varying vec3 vWorld; uniform float home; uniform float exposure; uniform float night; uniform float clock; uniform sampler2D lampLight; uniform sampler2D lampTop; uniform vec3 lampAt; uniform vec3 air; uniform float wet; uniform float white; uniform float flash; uniform vec3 skyLight; uniform float sunLit;
       ${NOISE}
       ${HALO}
       vec3 haze(vec3 fog) { vec3 d = vWorld - cameraPosition; return sunShows > 0.0 ? halo(fog, normalize(vec3(d.x, max(0.0, d.y), d.z))) : fog; }
@@ -125,7 +125,7 @@ export function nightly(material, name, own = '0.0') {
           seen = mix(seen, vec3(0.8, 0.815, 0.84) * (0.78 + 0.2 * facing.y + 0.04 * spots) * mix(vec3(1.0), beam, sunny), lies);
         }
         vec3 day = seen * mix(air, vec3(1.0), self), dark = min(vec3(1.0), seen * mix(lamps, vec3(1.0), self));
-        gl_FragColor.rgb = mix(mix(day, dark, night * (1.0 - 0.6 * flash)), skyLight + lamps * 0.4 * night, gloss * 0.75) + ownLight * night; }`).replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment).replace(/\bfogColor, (fogFactor|vec3)/, 'haze(fogColor), $1');
+        gl_FragColor.rgb = mix(mix(day, dark, night * (1.0 - 0.6 * flash)), skyLight + lamps * 0.4 * night, gloss * 0.75) + ownLight * night; gl_FragColor.rgb *= exposure; }`).replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment).replace(/\bfogColor, (fogFactor|vec3)/, 'haze(fogColor), $1');
   };
   material.customProgramCacheKey = () => `night-${name}`;
   return material;

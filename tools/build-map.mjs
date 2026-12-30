@@ -563,12 +563,17 @@ function nameStreet(line, name) {
   const p = G.subdivide(line, 60);
   for (let i = 0; i < p.length - 1; i++) { const t = tileAt(G.mid(p[i], p[i + 1])); if (!t.names.includes(name)) t.names.push(name); t.streets.push([p[i], p[i + 1], t.names.indexOf(name)]); }
 }
+const substations = [];
 const tracks = [];                                           // laid when all the roads are known
 const litRoads = [];                                         // for the street lamps: { kind, lit, name, width, line }
 const roadPoints = [];                                       // places where a person can stand
 for (const e of raw.elements) {
   const tags = e.tags || {};
   if (e.type === 'node') continue;
+  if (tags.power === 'substation' && e.type === 'way' && !gone.has(key(e))) {
+    const [x, z] = G.centroid(G.cleanRing(pts(e.geometry)));
+    substations.push([x, groundAt([x, z]) + 1.5, z]);
+  }
   if (tags.building) { for (const poly of polysOf(e)) addBuilding(e, poly); continue; }
 
   const isArea = e.type === 'relation' || (closed(e) && (!tags.highway || tags.area === 'yes' || tags.highway === 'platform'));
@@ -913,7 +918,7 @@ function gates() {
 }
 const head = Buffer.from(JSON.stringify({
   version: 1, name: 'Eslöv', year: YEAR, leftOut: count.left, unsure: layer.unsure.length, tileSize: TILE, origin: ORIGIN, ground: S.GROUND, cover: S.COVER, bounds,
-  spawn, places, gates: gates(), tunnel: railway.tunnel, mapDate: raw.osm3s.timestamp_osm_base, credit: 'Map data © OpenStreetMap contributors, ODbL. Rolled back with aerial photos © Lantmäteriet, CC BY 4.0', tiles: index,
+  spawn, places, substations, gates: gates(), tunnel: railway.tunnel, mapDate: raw.osm3s.timestamp_osm_base, credit: 'Map data © OpenStreetMap contributors, ODbL. Rolled back with aerial photos © Lantmäteriet, CC BY 4.0', tiles: index,
 }));
 const start = Buffer.alloc(8); start.write('KP98'); start.writeUInt32LE(pad(head.length), 4);
 const pack = Buffer.concat([start, head, Buffer.alloc(pad(head.length) - head.length), ...blobs]);

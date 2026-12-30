@@ -158,7 +158,10 @@ export function wallMaterial() {
           if (night > 0.0) {                                                                                                     // who is at home
             vec2 room = bay == ${bay('stairwindow')}.0 || bay == ${bay('stairdoor')}.0 ? vec2(cell.x, 0.0) : bay == ${bay('shop')}.0 || bay == ${bay('shopdoor')}.0 ? vec2(floor(cell.x / 3.0), 0.0) : cell;
             float who = fract(sin(dot(vec3(room, vExtra.w), vec3(39.346, 11.135, 83.155))) * 24634.6345), tone = fract(who * 57.31);
-            if (who < EVENING[int(bay + 0.5)] * smoothstep(0.2, 1.0, night)) {
+            bool shop = bay == ${bay('shop')}.0 || bay == ${bay('shopdoor')}.0;
+            if (shop) who = mod(vExtra.w * 73.0 + room.x * 151.0, 251.0) / 251.0;
+            float occupancy = shop || bay == ${bay('stairwindow')}.0 || bay == ${bay('stairdoor')}.0 ? 1.0 : home;
+            if (who < EVENING[int(bay + 0.5)] * occupancy * smoothstep(0.2, 1.0, night)) {
               vec3 bulb = tone < 0.62 ? vec3(1.0, 0.72, 0.36) : tone < 0.9 ? vec3(1.0, 0.86, 0.6) : vec3(0.34, 0.5, 0.86) * (0.62 + 0.38 * fract(sin(floor(clock * 5.0) + who * 900.0) * 4375.85));      // the last ones are watching television
               if (bay == ${bay('shop')}.0 || bay == ${bay('shopdoor')}.0 || bay == ${bay('stairwindow')}.0 || bay == ${bay('stairdoor')}.0) bulb = vec3(0.86, 0.88, 0.7) * (0.16 + 0.42 * pixel.y * pixel.y);
               ownLight = bulb * textureGrad(wallRooms, vec3(pixel.x, 1.0 - pixel.y, bay * 4.0 + luck), dFdx(vSpot) * vec2(1.0, -1.0), dFdy(vSpot) * vec2(1.0, -1.0)).r * 0.82;

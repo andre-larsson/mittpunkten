@@ -538,7 +538,18 @@ player is. `src/sun.js` works out how high the sun stands. It gets dark while th
 the horizon to 6 degrees under it, and the street lamps come on one by one on the way. The readout shows the
 time and the height of the sun. The date is that of today, as the sun keeps the same times every year, or that of
 the season that J chose: then the sun stands where it does at this hour on that day.
-The windows are always lit as on a late evening.
+Fewer homes have a light on after midnight. L alone keeps a late evening.
+The eyes adjust slowly on leaving the pools of light, faster on returning.
+
+Lit shop bays and lamps share a picture of the light on the ground.
+For each light, `src/surroundings.js` measures the distance to the first
+wall in 512 directions. This is a plan view, so light cannot pass over
+a low building or through a doorway in a continuous wall.
+
+The orange-yellow sodium light and the paler mercury light are guesses
+for Eslöv. [Upphandlingsmyndigheten's guide to outdoor lighting](https://www.upphandlingsmyndigheten.se/globalassets/dokument/publikationer/uhm_vagledning_utomhusbelysning_ensidig.pdf#page=17)
+describes the gradual change from mercury to sodium on Swedish roads.
+It does not tell us which lamp stood where in 1998.
 
 ## The year
 
@@ -579,7 +590,23 @@ takes the weather of this moment in Eslöv.
 
 At night, for somebody who walks past the middle of the station tunnel, a train passes overhead and the lamps go out one by one until a single one is left. After a while they come back. `src/tunnel.js` has the rules and nothing else, so `npm test` can play it through; `src/night.js` gives it light and sound. It happens once; switch to day and back to have it again.
 
+## Walking and sound
+
+A walk reaches 1.45 m/s in a quarter of a second. Shift runs at 4.5 m/s.
+Uphill is slower. The distance actually walked drives both the movement
+of the eyes and the sound of each step, 72 cm apart at a walk and 1.35 m
+at a full run. Fast travel and flying are silent underfoot.
+
+The painted paths take precedence over the metre grid. A station floor
+takes precedence over both. The hall and tunnel have stone floors and the
+steps are concrete. Snow softens a step, wet paving splashes and a roof
+keeps the rain off. The map only tells us where water is, not its depth.
+
 All sound is made in `src/sound.js` from noise and tones. K turns it off.
+Listen for the railway at the station, the hum at substations and lamps,
+and signs rattling in the wind. These sounds are imagined. Nearby walls
+muffle sources and reflect the sound of steps. The hall has less echo
+than the tunnel.
 
 ## The pack
 
@@ -658,7 +685,7 @@ to four bytes:
 - In 1957 and 1973 only the lines on the ground, the houses, the trees and the kind of ground are from the photos. Walls,
   windows, signs and the heights of houses are guesses, and so are the fences and hedges outside the centre.
 - Names of streets and houses are those of 1998 in every year. Nobody has checked if they were the same in 1957.
-- Light passes through houses, and shop windows throw no light on the pavement.
+- Light and sound use the main façades and selected hand-built walls. Small structures and gaps may be missed.
 
 ## Credit
 

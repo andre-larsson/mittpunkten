@@ -1,7 +1,7 @@
 // The walker: keys, mouse and touch in, a position and a direction out.
 // At yaw 0 the player looks north, which is -z.
 
-const EYE = 1.65, RADIUS = 0.32, WALK = 2.4, RUN = 5.5, TURN = 1.9, LOOK = 0.0022, STEEP = 1.1;
+const EYE = 1.65, RADIUS = 0.32, WALK = 1.45, RUN = 4.5, TURN = 1.9, LOOK = 0.0022, STEEP = 1.1;
 // To look around the town, not for the game: how fast one can go (F, then the wheel or + and -), flying at an easy pace and with Shift, and how high.
 const FAST = [20, 40, 80, 160], GLIDE = 8, SWOOP = 16, CEILING = 1000;
 // Only Chrome under Linux loses the pointer, see mouse(). Firefox must be left alone: it puts up a notice each time the mouse is taken.
@@ -11,14 +11,15 @@ export class Player {
   constructor(canvas, world, bounds) {
     this.canvas = canvas; this.world = world; this.bounds = bounds;
     this.x = 0; this.z = 0; this.y = 0; this.yaw = 0; this.pitch = 0; this.height = EYE;
-    this.fast = false; this.gear = 1; this.flying = false; this.rolled = 0; this.ghost = false; this.speed = 0; this.stride = 0;
+    this.fast = false; this.gear = 1; this.flying = false; this.rolled = 0; this.ghost = false; this.speed = 0; this.resetWalk();
     this.keys = new Set(); this.stick = { x: 0, y: 0 }; this.touches = new Map();
     this.flow = { x: 0, y: 0, at: -1e9, far: 0, nothing: 0 }; this.grabbing = false; this.grabbed = -1e9; this.stuck = 0;
     this.listen();
   }
 
   // Who flies there arrives as high over the ground as they were.
-  place({ x, z, yaw = 0 }) { const up = this.flying ? this.above : 0; this.x = x; this.z = z; this.yaw = yaw; this.pitch = 0; this.y = this.feet = this.world.floor(x, z, this.world.ground(x, z) + 0.3) + up; this.indoors = this.world.indoors && up < 4; }
+  resetWalk() { this.contact = false; this.drive = this.speed = this.steps = this.bob = this.sway = this.slope = this.effort = 0; }
+  place({ x, z, yaw = 0 }) { this.resetWalk(); const up = this.flying ? this.above : 0; this.x = x; this.z = z; this.yaw = yaw; this.pitch = 0; this.y = this.feet = this.world.floor(x, z, this.world.ground(x, z) + 0.3) + up; this.indoors = this.world.indoors && up < 4; }
 
   listen() {
     const c = this.canvas;
@@ -109,8 +110,12 @@ export class Player {
     let side = (on('KeyD') ? 1 : 0) - (on('KeyA') ? 1 : 0) + this.stick.x;
     const len = Math.hypot(ahead, side);
     if (len > 1) { ahead /= len; side /= len; }
-    if (this.flying) { this.soar(ahead, side, (on('Space') ? 1 : 0) - (on('KeyC') ? 1 : 0), dt); return; }
-    const pace = this.pace;
+    this.contact = false;
+    if (this.flying) { this.resetWalk(); this.soar(ahead, side, (on('Space') ? 1 : 0) - (on('KeyC') ? 1 : 0), dt); return; }
+    // Ease into motion, stop on release. The grade follows the last half metre.
+    const target = this.pace;
+    this.drive = !len || this.fast ? 0 : Math.min(target, this.drive + dt * target / 0.25);
+    const pace = this.fast ? target : this.drive / (1 + Math.max(0, this.slope) * 1.6);
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     let x = this.x + (-sin * ahead + cos * side) * pace * dt, z = this.z + (-cos * ahead - sin * side) * pace * dt;
     if (!this.ghost) { [x, z] = this.world.push(x, z, RADIUS, this.y); [x, z] = this.climb(x, z); }
@@ -118,11 +123,23 @@ export class Player {
     x = Math.max(b.west, Math.min(b.east, x)); z = Math.max(b.north, Math.min(b.south, z));
     const moved = Math.hypot(x - this.x, z - this.z);
     this.speed = dt > 0 ? moved / dt : 0;
-    this.stride += moved;
+    const previous = this.y;
     this.x = x; this.z = z; this.y = this.world.floor(x, z, this.y); this.indoors = this.world.indoors;
     this.feet += (this.y - this.feet) * Math.min(1, dt * 14);                        // the eyes follow softly
-    // A small bob at walking pace: one step is about 0.75 m.
-    this.height = this.feet + EYE + (this.fast ? 0 : Math.sin(this.stride / 0.75 * Math.PI) * 0.03 * Math.min(1, this.speed / WALK));
+    if (!len || this.fast || this.speed < 0.02) this.slope = 0;
+    else this.slope += (Math.max(-0.5, Math.min(0.5, (this.y - previous) / moved)) - this.slope) * Math.min(1, moved * 2);
+    const moving = !this.fast && len && this.speed > 0.02;
+    this.effort += ((moving ? Math.min(1, this.speed / RUN) : 0) - this.effort) * dt * 0.55;
+    const run = Math.min(1, Math.max(0, (this.speed - WALK) / (RUN - WALK)));
+    if (moving) {
+      const before = Math.floor(this.steps);
+      this.steps += moved / (0.72 + 0.63 * run);
+      this.contact = Math.floor(this.steps) !== before;
+    }
+    const phase = this.steps * Math.PI, amount = moving ? Math.min(1, this.speed / WALK) : 0;
+    this.sway += (Math.cos(phase) * 0.018 * amount - this.sway) * Math.min(1, dt * 16);
+    this.bob = moving ? (0.018 + run * 0.009) * (1 - Math.cos(2 * phase)) * amount : this.bob * Math.exp(-dt * 20);
+    this.height = this.feet + EYE + this.bob;
   }
 
   // Flying goes where one looks, through walls and roofs, but not into the ground. Space and C go straight up and down.

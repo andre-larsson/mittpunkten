@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { openPack } from '../src/pack.js';
 import { World } from '../src/world.js';
+import { footing, Streets, distance, horizon, RAYS } from '../src/surroundings.js';
 import { Player } from '../src/player.js';
 import { sunHeight, sunPlace, afternoon, darkness, clockTime } from '../src/sun.js';
 import { SEASONS, ORDER as TURNS, lookOf, seasonOf, onDate, dateOf } from '../src/season.js';
@@ -68,6 +69,39 @@ for (const [n, r] of (await walking).entries()) {
 check(closest > R - 0.02, `160 walks into walls: never closer than ${closest.toFixed(2)} m`);
 check(stuck === 0, `${stuck} walks went nowhere`);
 
+// The same step drives the camera and sound, even at a different frame rate.
+{
+  const trial = (hz, run, hill = 0, blocked = false) => {
+    const world = { ground: () => 0, floor: (x, z) => -z * hill, push: (x, z) => [x, blocked ? 0 : z] };
+    const p = Object.assign(Object.create(Player.prototype), { world, bounds: pack.bounds, keys: new Set(['KeyW']), stick: { x: 0, y: 0 } });
+    if (run) p.keys.add('ShiftLeft');
+    p.place({ x: 0, z: 0 });
+    let count = 0;
+    for (let i = 0; i < hz * 10; i++) { p.update(1 / hz); if (p.contact) count++; }
+    const speed = p.speed;
+    p.keys.clear(); p.update(1 / hz);
+    return { count, speed, stopped: !p.contact && !p.speed };
+  };
+  const walk = trial(60, false), run = trial(60, true);
+  check(walk.count === 19 && trial(30, false).count === walk.count && Math.abs(walk.speed - 1.45) < 0.001 && walk.stopped, 'walking cadence at 30 and 60 frames per second, silent on release');
+  check(run.count === 33 && trial(30, true).count === run.count && Math.abs(run.speed - 4.5) < 0.001 && trial(60, false, 0.2).speed < walk.speed && !trial(60, false, 0, true).count, 'longer running strides, slower uphill, no steps against a wall');
+}
+{
+  const edges = [[4, -5, 0, 10], [-3, -5, 0, 10]], streets = new Streets([{ edges }]);
+  const row = horizon({ x: 0, z: 0, h: 5 }, streets);
+  check(row[0] === 4 && row[RAYS / 2] === 3 && row[RAYS / 4] === 17 && distance(edges, 0, 0, 1, 0, 12) === 4, 'lamp and sound meet the same wall, including across the angular seam');
+  const tile = { cover: [1, 4, 6, 8] }, area = { size: 2, tiles: new Map([['0,0', tile]]), around: () => [tile] };
+  const step = (x, z) => footing(area, { x, z, y: 0, height: 1.65 }).floor;
+  check([step(0, 0), step(1, 0), step(0, 1), step(1, 1)].join() === 'grass,asphalt,gravel,water', 'walking samples the square metre underfoot');
+  tile.line = { pos: [-100, 0, -100, 100, 0, -100, -100, 0, 100], col: [124, 122, 118] };
+  check(step(0.1, 0.1) === 'paving', 'a paved path takes precedence over grass');
+  const { at: [a, b], along: [u, v], floor } = pack.tunnel;
+  const x = a + 12 * u, z = b + 12 * v;
+  world.update(x, z, 300);
+  const under = footing(world, { x, z, y: floor, height: floor + 1.65 });
+  check(under.sheltered && under.floor === 'stone', 'the stone floor beneath the railway is sheltered');
+}
+
 // The ground and the bridges: a walker follows a road under the railway, and the track over the road.
 let holes = 0, spans = [];
 for (const key of keys) {
@@ -77,7 +111,7 @@ for (const key of keys) {
 }
 check(holes === 0, `${keys.length} tiles have a ground, ${spans.length} railway bridges stand on it`);
 function walk(points, y0 = null, most = 4000) {                           // steers from point to point at walking pace, and gives the heights on the way
-  const p = Object.assign(Object.create(Player.prototype), { world, bounds: pack.bounds, keys: new Set(['KeyW']), stick: { x: 0, y: 0 }, pitch: 0, stride: 0 }), out = [];
+  const p = Object.assign(Object.create(Player.prototype), { world, bounds: pack.bounds, keys: new Set(['KeyW']), stick: { x: 0, y: 0 }, pitch: 0 }), out = [];
   p.place({ x: points[0][0], z: points[0][1] }); world.update(p.x, p.z, 300); p.place({ x: p.x, z: p.z }); if (y0 !== null) p.y = y0;
   for (const [x, z] of points.slice(1)) for (let step = 0; Math.hypot(x - p.x, z - p.z) > 0.6; step++) {
     if (step > most) return { out, stuck: [p.x, p.z] };
@@ -184,12 +218,12 @@ const { things, roofs } = JSON.parse(readFileSync('data/work/things.json', 'utf8
 
 // Flying: over the roofs, never into the ground, and down again outside the walls.
 {
-  const p = Object.assign(Object.create(Player.prototype), { world, bounds: pack.bounds, keys: new Set(), stick: { x: 0, y: 0 }, pitch: 0, stride: 0, gear: 1, fast: false, flying: false }), hold = (codes, seconds) => { p.keys = new Set(codes); for (let n = 0; n < seconds * 30; n++) { p.update(1 / 30); if (n % 30 === 0) world.update(p.x, p.z, 300); } };
+  const p = Object.assign(Object.create(Player.prototype), { world, bounds: pack.bounds, keys: new Set(), stick: { x: 0, y: 0 }, pitch: 0, gear: 1, fast: false, flying: false }), hold = (codes, seconds) => { p.keys = new Set(codes); for (let n = 0; n < seconds * 30; n++) { p.update(1 / 30); if (n % 30 === 0) world.update(p.x, p.z, 300); } };
   world.update(pack.spawn.x, pack.spawn.z, 300); p.place(pack.spawn); p.fly(); hold(['Space'], 5); const up = p.above; p.fast = true; let deep = 0; hold(['KeyW'], 5); const far = Math.hypot(p.x - pack.spawn.x, p.z - pack.spawn.z);
   p.pitch = -0.6; for (let n = 0; n < 40; n++) { hold(['KeyW'], 0.5); p.yaw += 0.3; deep = Math.max(deep, world.ground(p.x, p.z) - p.y); }
   let walled = 0, low = 0; for (let n = 0; n < 60; n++) { p.place({ x: Math.sin(n * 2.4) * n * 9, z: Math.cos(n * 2.4) * n * 9 }); world.update(p.x, p.z, 300); if (!p.flying) p.fly(); hold(['Space'], 0.5); const inside = p.indoors; p.fly(); hold([], 1); if (!inside && nearest(p.x, p.z) < R - 0.02) walled++; if (Math.abs(p.y - world.floor(p.x, p.z, p.y)) > 0.01) low++; }
   check(Math.abs(up - 40) < 1 && Math.abs(far - 200) < 2 && deep < 1 && !walled && !low, `flying: ${up.toFixed(0)} m up in 5 s, ${far.toFixed(0)} m away in 5 s more, never into the ground, 60 landings with ${walled} in a wall`);
-  const paces = [1, 1, 1, -1, -1, -1, -1, -1, 1].map((way) => { p.shift(way); return p.pace; }); check(paces.join() === '80,160,160,80,40,20,2.4,2.4,2.4', `faster and slower: ${paces.join(', ')} m/s`);
+  const paces = [1, 1, 1, -1, -1, -1, -1, -1, 1].map((way) => { p.shift(way); return p.pace; }); check(paces.join() === '80,160,160,80,40,20,1.45,1.45,1.45', `faster and slower: ${paces.join(', ')} m/s`);
 }
 
 // The sun over Eslöv: highest at noon by the sun, as high as the season says, and dark or light at the right hours.

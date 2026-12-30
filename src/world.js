@@ -1,3 +1,4 @@
+import { fronts } from './surroundings.js';
 // The town around the player: makes meshes for the tiles that are near and
 // throws away the ones that are far.
 
@@ -72,6 +73,8 @@ export class World {
     const data = this.pack.tile(i, k), t = { meshes: [], walls: new Float32Array(0), streets: [], names: [] };
     if (!data) return t;
     const cx = (i + 0.5) * this.size, cz = (k + 0.5) * this.size;
+    Object.assign(t, { cx, cz, room: data.room, line: data.line, cover: data.cover });
+    if (this.renderer) fronts(t, data.wall);
     const mesh = (name) => {
       const { pos, col, spot, size, kind, extra } = data[name] ?? {};
       if (!pos?.length) return null;

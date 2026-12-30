@@ -5,17 +5,19 @@ import { LIGHT } from './light.js';
 import { Lamps } from './lamps.js';
 import { Blackout } from './tunnel.js';
 import { Sound } from './sound.js';
-import { sunPlace, afternoon, darkness } from './sun.js';
+import { Streets, distance, footing } from './surroundings.js';
+import { clockTime, sunPlace, afternoon, darkness } from './sun.js';
 
 const BLINK = (t) => (Math.abs(Math.sin(Math.floor(t * 21) * 91.3) * 4753.5) % 1 > 0.42 ? 1 : 0.25);
 
 export class Night {
   constructor({ scene, renderer, world, player, pack, sky, weather, year }) {
-    Object.assign(this, { scene, world, player, sky, weather, year }); weather.thunder = (wait, loud) => this.sound?.thunder(wait, loud, player.indoors); this.want = 0; this.real = false; this.sun = 0; this.way = 0; this.at = null; this.dim = [1, 1, 1]; this.lamps = new Lamps(renderer, scene); this.sound = null; this.mute = false; this.stride = 0;
+    Object.assign(this, { scene, world, player, sky, weather, year }); weather.thunder = (wait, loud) => this.sound?.thunder(wait, loud, player.indoors); this.want = 0; this.real = false; this.sun = 0; this.way = 0; this.at = null; this.dim = [1, 1, 1]; this.lamps = new Lamps(renderer, scene); this.sound = null; this.mute = false; this.sampleAt = 0;
     this.enter(pack);
   }
   // The tunnel was not as long in every year.
   enter(pack) {
+    this.sampleAt = 0; this.version = -1;
     const t = this.t = pack.tunnel; LIGHT.tunnelAt.value.set(...t.at, ...t.along); LIGHT.tunnelEnd.value = t.end;
     LIGHT.tubes.value.forEach((tube, n) => { const [s, works] = t.tubes[n] ?? [-999, 0]; tube.set(s, works, works); });
     this.event = new Blackout(t);
@@ -45,11 +47,65 @@ export class Night {
     const L = LIGHT, p = this.player, t = now / 1000; L.clock.value = t % 1000; L.night.value += Math.max(-dt / 5, Math.min(dt / 5, this.want - L.night.value)); const night = L.night.value, e = night * night * (3 - 2 * night);
     const { day, dark, rain, wind } = this.weather.now; this.shine(dt, night); this.sky.setRGB(...day.map((v, j) => Math.min(1, (v * this.dim[j] + (dark[j] - v * this.dim[j]) * e) / 255 + L.flash.value * 0.3))); this.scene.fog.color.copy(this.sky);
     if (this.event) this.tunnel(dt, t, night);
-    this.lamps.update(dt, now, p, { night, fog, version: this.world.version, gather: () => [...this.world.tiles.values()].flatMap((q) => q.lamps ?? []) });
+    if (this.version !== this.world.version) {
+      this.version = this.world.version; this.streets = new Streets(this.world.tiles.values()); this.sampleAt = 0;
+    }
+    this.lamps.update(dt, now, p, { night, fog, version: this.version, streets: this.streets,
+      gather: () => [...this.world.tiles.values()].flatMap((q) => [...(q.lamps ?? []), ...(q.shops ?? [])]) });
+
+    const sample = t >= this.sampleAt || !this.ground;
+    if (sample || p.contact) {
+      this.ground = footing(this.world, p); this.sheltered = this.ground.sheltered;
+    }
+    if (sample) {
+      this.sampleAt = t + 0.16;
+      const edges = this.streets.nearby(p.x, p.z, 22);
+      let walls = 0;
+      for (let n = 0; n < 12; n++) {
+        const a = n * Math.PI / 6;
+        walls += 1 - distance(edges, p.x, p.z, Math.cos(a), Math.sin(a), 22) / 22;
+      }
+      this.court = walls / 12;
+      if (this.real) {
+        const [h, m] = clockTime(this.time()).split(':').map(Number), hour = h + m / 60;
+        L.home.value = 0.12 + 0.88 * Math.min(1, Math.max(0, (hour - 4) / 3), (24 - hour) / 3);
+      } else L.home.value = 1;
+      if (this.sound) this.sources(t, rain, wind);
+    }
+    const tunnel = p.indoors && p.y < this.t.floor + 1;
+    const shade = tunnel ? 1 - L.dim.value : p.indoors ? 0 : night * Math.min(1, (this.lamps.nearest?.d ?? 20) / 18);
+    const target = 1 + 0.32 * shade;
+    L.exposure.value += (target - L.exposure.value) * (1 - Math.exp(-dt / (target > L.exposure.value ? 4 : 0.55)));
     if (this.sound) {
-      const n = this.lamps.nearest, s = this.sound; s.listen([p.x, p.height, p.z], p.yaw); let lamp = n && !p.indoors ? n.i / (1 + (Math.hypot(n.d, Math.max(0, p.height - n.lamp.top)) / 5) ** 2) : 0;
-      if (p.indoors && this.event && p.y < -1) { const [a] = this.local(p.x, p.z); lamp = Math.max(...L.tubes.value.map((q) => q.y / (1 + ((q.x - a) / 4) ** 2))) * 0.7; }
-      s.mood({ night, indoors: p.indoors, lamp, rain, wind }); if (Math.floor(p.stride / 0.75) !== this.stride) { this.stride = Math.floor(p.stride / 0.75); if (!p.fast && !p.flying && p.speed > 0.4) s.step(p.indoors); }
+      const s = this.sound, outside = !this.sheltered;
+      s.listen([p.x, p.height, p.z], p.yaw);
+      s.mood({ night, indoors: p.indoors, rain, wind, sheltered: this.sheltered, court: this.court, tunnel, effort: p.effort });
+      if (p.contact) s.step(this.ground.floor, p.speed > 2, outside ? L.wet.value : 0, outside ? L.white.value : 0);
+    }
+  }
+
+  sources(t, rain, wind) {
+    const p = this.player, s = this.sound, n = this.lamps.nearest;
+    const blocked = ([x, , z]) => {
+      const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz);
+      return p.indoors || (d > 0 && distance(this.streets.nearby(p.x, p.z, d), p.x, p.z, dx / d, dz / d, d) < d - 0.15);
+    };
+    const lamp = n && n.d < 30 ? [n.lamp.x, n.lamp.top, n.lamp.z] : null;
+    if (p.indoors && p.y < -1) {
+      const [a] = this.local(p.x, p.z);
+      const tube = LIGHT.tubes.value.reduce((best, q) => q.y && Math.abs(q.x - a) < Math.abs(best.x - a) ? q : best, { x: Infinity, y: 0 });
+      const [x, z] = this.spot(tube.y ? tube.x : a, 0);
+      s.locate(s.hum, [x, this.t.low, z], 0.009 * tube.y, false);
+    } else s.locate(s.hum, lamp, (n?.i ?? 0) * 0.015, lamp && blocked(lamp));
+    const transformer = this.world.pack.substations?.find(([x, , z]) => Math.hypot(x - p.x, z - p.z) < 100);
+    s.locate(s.transformer, transformer, 0.095, transformer && blocked(transformer));
+    const [x, z] = this.spot(23, 0), d = Math.hypot(x - p.x, z - p.z), rail = [x, this.t.top, z];
+    s.locate(s.rail, d < 160 ? rail : null, (0.11 + 0.07 * Math.sin(t * 0.23)) * Math.min(1, (160 - d) / 55), d < 160 && blocked(rail));
+    s.locate(s.roof, this.sheltered && !p.indoors ? [p.x, p.height + 2, p.z] : null, rain * 0.032, false);
+    if (wind > 3 && t > s.rattle) {
+      s.rattle = t + 5 + Math.random() * 14;
+      const at = this.streets.signs.find(([x, , z]) => Math.hypot(x - p.x, z - p.z) < 22);
+      if (at) for (const wait of [0, 0.09]) s.tone({ f0: 830, f1: 760, long: 0.15, loud: blocked(at) ? 0.002 : 0.018, wait, at });
     }
   }
 

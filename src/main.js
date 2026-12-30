@@ -76,15 +76,15 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - frame.last) / 1000 || 0);
   frame.last = now;
-  if (!map?.open) player.update(dt);
+  if (!map?.open) player.update(dt); else player.contact = false;
   year.step(dt); weather.step(dt); clearFog();
   const far = sight(weather.want), seen = scene.fog.far > far + 1 ? Math.ceil(scene.fog.far / 50) * 50 : far;      // houses go when they are out of sight, not before
   world.update(player.x, player.z, Math.max(150, Math.min(seen, 900) + 40));
   for (const g of world.gates) g.update(dt, now);
-  camera.position.set(player.x, player.height, player.z);
+  camera.position.set(player.x + player.sway * Math.cos(player.yaw), player.height, player.z - player.sway * Math.sin(player.yaw));
   camera.rotation.set(player.pitch, player.yaw, 0);
   night.update(dt, now, scene.fog.far);
-  weather.show(dt, { eye: camera.position, sky, night: LIGHT.night.value, dim: night.dim, indoors: player.indoors, lines: renderer.domElement.height });
+  weather.show(dt, { eye: camera.position, sky, night: LIGHT.night.value, dim: night.dim, indoors: player.indoors || night.sheltered, lines: renderer.domElement.height });
   const dim = world.materials.room.userData.inside; dim.value += ((player.indoors ? 1 : 0) - dim.value) * Math.min(1, dt * 4);
   shadows.update(camera.position, scene.fog.far); renderer.render(scene, camera);
   if (map && !map.open) map.mini(player.indoors && player.y < -1);

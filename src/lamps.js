@@ -1,6 +1,7 @@
 // The street lamps near the player: their posts, the light they throw and the
 // glow around them in the fog. tools/lamps.mjs says where they stand.
 
+import { horizon, RAYS } from './surroundings.js';
 import * as THREE from 'three';
 import { LIGHT, WARM, COOL } from './light.js';
 
@@ -37,10 +38,13 @@ export class Lamps {
     const add = { transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, glslVersion: THREE.GLSL3 };
     // From above: a patch of light for each lamp. x and z of the lamp, how high its light is over the sea and over the ground.
     this.window = { value: new THREE.Vector3(0, 0, 160) };
-    this.patches = new THREE.Mesh(shape(), new THREE.ShaderMaterial({ ...add, uniforms: { window: this.window },
-      vertexShader: 'in vec4 lamp; in vec2 shine; uniform vec3 window; out vec2 away; flat out vec4 vLamp; flat out vec2 vShine; void main() { float r = lamp.w * 3.4; away = position.xy * r; vLamp = lamp; vShine = shine; gl_Position = vec4((lamp.xy + away - window.xy) / window.z, 0.0, 1.0); }',
-      fragmentShader: `in vec2 away; flat in vec4 vLamp; flat in vec2 vShine; layout(location = 0) out vec4 light; layout(location = 1) out vec4 top;
-        void main() { float h = vLamp.w, d = length(away), r = h * 3.4; if (d > r) discard; float far = 1.0 - d / r, i = pow(1.0 + d * d / (h * h), -1.5) * smoothstep(0.0, 0.35, far) * vShine.x; vec2 way = -away / sqrt(d * d + h * h);
+    this.limits = new THREE.DataTexture(new Float32Array(MOST * RAYS), RAYS, MOST, THREE.RedFormat, THREE.FloatType);
+    this.patches = new THREE.Mesh(shape(), new THREE.ShaderMaterial({ ...add, uniforms: { window: this.window, limits: { value: this.limits } },
+      vertexShader: 'in vec4 lamp; in vec2 shine; uniform vec3 window; flat out int row; out vec2 away; flat out vec4 vLamp; flat out vec2 vShine; void main() { row = gl_InstanceID; float r = lamp.w * 3.4; away = position.xy * r; vLamp = lamp; vShine = shine; gl_Position = vec4((lamp.xy + away - window.xy) / window.z, 0.0, 1.0); }',
+      fragmentShader: `uniform highp sampler2D limits; flat in int row; in vec2 away; flat in vec4 vLamp; flat in vec2 vShine; layout(location = 0) out vec4 light; layout(location = 1) out vec4 top;
+        void main() { float h = vLamp.w, d = length(away), r = h * 3.4; if (d > r) discard;
+          int ray = int(round(atan(away.y, away.x) * ${RAYS}.0 / 6.2831853) + ${RAYS}.0) % ${RAYS};
+          if (d > texelFetch(limits, ivec2(ray, row), 0).r + 0.22) discard; float far = 1.0 - d / r, i = pow(1.0 + d * d / (h * h), -1.5) * smoothstep(0.0, 0.35, far) * vShine.x; vec2 way = -away / sqrt(d * d + h * h);
           light = vec4(i * vShine.y, i * (1.0 - vShine.y), way * i); top = vec4(vLamp.z * i, i, 0.0, 0.0); }` }));
     this.patches.frustumCulled = false; this.above = new THREE.Scene(); this.above.add(this.patches); this.eye = new THREE.Camera();
     this.target = new THREE.WebGLRenderTarget(512, 512, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
@@ -55,14 +59,26 @@ export class Lamps {
   }
 
   // `gather` gives the lamps of the tiles that are loaded, `version` changes when they do. `fog` is how far one sees.
-  update(dt, now, { x, z }, { night, fog, version, gather }) {
+  update(dt, now, { x, z }, { night, fog, version, gather, streets }) {
     const half = Math.min(420, Math.max(120, fog + 20)), t = now / 1000, step = half * 2 / 512;
     if (version !== this.seen || Math.hypot(x - this.mid?.[0], z - this.mid?.[1]) > 20 || half !== this.half) {
-      this.seen = version; this.mid = [x, z]; this.half = half; this.list = gather().filter((l) => Math.abs(l.x - x) < half + 45 && Math.abs(l.z - z) < half + 45).slice(0, MOST);
-      this.list.forEach((l, n) => this.where.array.set([l.x, l.z, l.top, l.h], n * 4)); this.where.needsUpdate = true; this.patches.geometry.instanceCount = this.balls.geometry.instanceCount = this.list.length;
+      this.seen = version; this.mid = [x, z]; this.half = half; this.list = gather().filter((l) => Math.abs(l.x - x) < half + 45 && Math.abs(l.z - z) < half + 45).sort((a, b) => Number(a.shop !== undefined) - Number(b.shop !== undefined)).slice(0, MOST);
+      this.dirty = true;
+      this.list.forEach((l, n) => this.where.array.set([l.x, l.z, l.top, l.h], n * 4)); this.where.needsUpdate = true; this.patches.geometry.instanceCount = this.list.length;
+      this.balls.geometry.instanceCount = this.list.filter((l) => l.shop === undefined).length;
+    }
+    if (night > 0.3 && this.dirty) {
+      this.list.forEach((l, n) => this.limits.image.data.set(l.horizon ??= horizon(l, streets), n * RAYS));
+      this.limits.needsUpdate = true; this.dirty = false;
     }
     let best = 1e9; this.nearest = null;
     for (const [n, l] of this.list.entries()) {
+      if (l.shop !== undefined) {
+        const f = THREE.MathUtils.smoothstep(night, 0.2, 1);
+        this.shine.array[n * 2] = l.shop < 0.45 * f ? f * 0.62 : 0;
+        this.shine.array[n * 2 + 1] = l.warm;
+        continue;
+      }
       const want = l.state !== 2 && night > 0.35 + l.luck * 0.5; if (want && l.on === 0) l.struck = t;
       l.on = want ? Math.min(1, l.on + dt / (1.2 + l.luck * 2)) : Math.max(0, l.on - dt * 6);
       let i = l.on; const age = t - l.struck; if (i > 0 && age < 1.1 + l.luck) i *= noise(Math.floor(t * 17) + l.luck * 1e4) > 0.45 ? 0.9 : 0.12;      // it blinks a few times before it stays on

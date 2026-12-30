@@ -25,42 +25,42 @@ the [town grid](README.md#the-town-grid) for review.
 
 ## 1. Walking and footsteps
 
-Start here. Pace and sound affect every metre of the walk and can be
+Pace and sound affect every metre of the walk and can be
 tested with the existing ground data.
 
-| Setting | At the time of writing | First trial |
+| Setting | Before phase 1 | Implemented |
 | --- | ---: | ---: |
 | Walking speed | 2.4 m/s | 1.45 m/s |
 | Running speed | 5.5 m/s | 4.5 m/s |
 | Walking step length | 0.75 m | 0.72 m |
 | Walking cadence | 192 steps/min | 121 steps/min |
-| Time to reach walking speed | Instant | 0.2–0.3 s |
+| Time to reach walking speed | Instant | 0.25 s |
 
 These are starting values for playtesting. Keep fast travel for exploration.
 
-- [ ] Give running a longer stride. Try slight lateral movement, subtle
+- [x] Give running a longer stride. Try slight lateral movement, subtle
   breathing and a slower pace uphill.
-- [ ] Use the same step timing for movement and sound in `src/player.js`
+- [x] Use the same step timing for movement and sound in `src/player.js`
   and `src/night.js`. Check starts, stops and pushing against walls.
-- [ ] Extend `src/sound.js` beyond the indoor and outdoor distinction.
+- [x] Extend `src/sound.js` beyond the indoor and outdoor distinction.
   Start with asphalt, gravel and grass. Add paving stones, wooden floors,
   station tiles and metal stairs where the surface is known.
-- [ ] Let running, snow, wet pavement and shallow water change the sound.
+- [x] Let running, snow, wet pavement and shallow water change the sound.
 
 **Check** that a player can hear the change of surface without looking down
 and that footsteps stop when movement stops.
 
 ## 2. Sound and light
 
-- [ ] Place sounds in the world. Try a humming transformer behind a fence,
+- [x] Place sounds in the world. Try a humming transformer behind a fence,
   a loose sign in the wind, rain on a shelter roof and distant railway noise.
-- [ ] Muffle sounds behind buildings. Give open squares, courtyards, the
+- [x] Muffle sounds behind buildings. Give open squares, courtyards, the
   station hall and the tunnel distinct echoes.
-- [ ] Block streetlight through walls and let lit shop windows cast light
+- [x] Block streetlight through walls and let lit shop windows cast light
   onto the pavement.
-- [ ] Research the colour of period streetlights. Try occasional fluorescent
+- [x] Research the colour of period streetlights. Try occasional fluorescent
   flicker, delayed ignition and gradual eye adaptation in darkness.
-- [ ] Vary residential window lights with the hour.
+- [x] Vary residential window lights with the hour.
 
 **Check** by walking around a corner, under a roof and into the station.
 Listen for changes in direction and shelter. Look for light leaking through

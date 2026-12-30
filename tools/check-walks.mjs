@@ -1,4 +1,4 @@
-// The slowest check: from every place in 16 directions, 40 seconds each at walking pace, into whatever is
+// The slowest check: from every place in 16 directions, 96 metres each, into whatever is
 // in the way. The places have nothing to do with each other, so each gets a thread of its own.
 
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
