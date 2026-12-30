@@ -267,7 +267,8 @@ descriptions and photos that were looked at and not copied.
 The sizes of windows, doors and buttresses are read off photos, good to about half a metre. One cannot go inside.
 
 `tools/sculptures.mjs` makes five sculptures and fountains that stood on the squares: Snäckfågel, Leda och svanen,
-Vattenlek, Äventyret and Granitblomma. The first two follow a photo loosely. The other three are stand-ins, because
+Vattenlek, Äventyret and Granitblomma. The first two follow a photo loosely. Granitblomma is measured in photos from
+two directions, and its height and its spot come from the laser scans. The other two are stand-ins, because
 only their names, makers and squares are known. Their spots are read off the aerial photos, and those of Snäckfågel
 and Äventyret are guesses.
 
@@ -738,6 +739,8 @@ the game only has the drawing.
 
 ## What not to use
 
-Google's rules forbid making data from Street View, by hand or by program, tracing the
-satellite pictures, and building 3D models from Google Earth. So nothing here comes from
-there, and nothing should.
+Street View may be used for research and inspiration, for example to see what a thing looks
+like, as long as it is not used directly in the game as maps (André, 2026-12-31).
+
+Google's rules forbid tracing the satellite pictures and building 3D models from Google
+Earth. So nothing here comes from there, and nothing should.

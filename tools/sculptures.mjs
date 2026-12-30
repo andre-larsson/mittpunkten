@@ -1,13 +1,37 @@
-// The sculptures and fountains that stood on the squares in 1998. Only Snäckfågeln and Leda have
-// been seen in a photo; of the others the name, the maker and the square are known, and their shape is
-// a stand-in. data/years/1998-landmarks.json says which is which. None of them is a likeness of the work.
+// The sculptures and fountains that stood on the squares in 1998. Snäckfågeln and Leda follow a photo
+// loosely, and Granitblomma is measured in two. Of the others the name, the maker and the square are known, and
+// their shape is a stand-in. data/years/1998-landmarks.json says which is which.
 
 import { house } from './portraits.mjs';
 
 const BRONZE = [92, 122, 106], DEEP = [58, 76, 68], GRANITE = [150, 142, 134], PINK = [158, 126, 116], WATER = [50, 60, 60];
 
+// Granitblomma, from the foot to the crown: rings of [s, height over the block, o], s to the east and o to the south. Each ring
+// begins in the north and goes round by the west: spine, shoulder, rim, four in the hollow, the south-west edge, the south
+// side, the south-east edge and three in the east. Measured from two directions in photos, good to about 5 cm; the east side is a guess.
+const BLOCK = 0.8, PALE = [186, 182, 170], ROUGH = [160, 154, 142], FLOWER = [
+  [[-0.02, 0, -0.24], [-0.15, 0, -0.2], [-0.21, 0, -0.1], [-0.225, 0, -0.03], [-0.23, 0, 0.03], [-0.23, 0, 0.09], [-0.23, 0, 0.15], [-0.226, 0, 0.21], [0, 0, 0.215], [0.238, 0, 0.185], [0.24, 0, 0.05], [0.22, 0, -0.1], [0.13, 0, -0.21]],
+  [[-0.02, 0.25, -0.33], [-0.18, 0.25, -0.26], [-0.26, 0.25, -0.14], [-0.28, 0.25, -0.05], [-0.285, 0.25, 0.03], [-0.285, 0.25, 0.1], [-0.28, 0.25, 0.17], [-0.275, 0.25, 0.24], [0, 0.25, 0.26], [0.285, 0.25, 0.25], [0.3, 0.25, 0.08], [0.28, 0.25, -0.13], [0.16, 0.25, -0.28]],
+  [[-0.02, 0.47, -0.39], [-0.18, 0.47, -0.32], [-0.25, 0.49, -0.21], [-0.29, 0.43, -0.12], [-0.31, 0.4, -0.02], [-0.32, 0.4, 0.07], [-0.32, 0.45, 0.17], [-0.31, 0.48, 0.27], [0.03, 0.41, 0.29], [0.31, 0.42, 0.3], [0.33, 0.42, 0.12], [0.3, 0.44, -0.1], [0.18, 0.47, -0.32]],
+  [[-0.02, 0.48, -0.39], [-0.18, 0.48, -0.32], [-0.25, 0.5, -0.21], [-0.24, 0.42, -0.11], [-0.24, 0.38, -0.02], [-0.23, 0.37, 0.06], [-0.23, 0.42, 0.14], [-0.22, 0.44, 0.19], [0.03, 0.35, 0.2], [0.21, 0.38, 0.2], [0.24, 0.39, 0.1], [0.24, 0.43, -0.08], [0.18, 0.48, -0.32]],
+  [[-0.01, 0.55, -0.41], [-0.16, 0.55, -0.35], [-0.21, 0.55, -0.25], [-0.14, 0.47, -0.17], [-0.13, 0.42, -0.08], [-0.16, 0.41, 0], [-0.13, 0.41, 0.005], [-0.1, 0.41, 0.01], [0, 0.41, 0.015], [0.08, 0.41, 0.02], [0.16, 0.43, -0.03], [0.21, 0.46, -0.13], [0.17, 0.55, -0.34]],
+  [[0, 0.68, -0.44], [-0.14, 0.68, -0.38], [-0.185, 0.68, -0.29], [-0.08, 0.64, -0.23], [-0.05, 0.62, -0.13], [-0.1, 0.62, -0.03], [-0.07, 0.62, -0.025], [-0.03, 0.62, -0.02], [0.05, 0.62, -0.01], [0.13, 0.62, 0], [0.2, 0.62, -0.06], [0.24, 0.64, -0.2], [0.18, 0.68, -0.37]],
+  [[0.03, 0.88, -0.485], [-0.12, 0.88, -0.42], [-0.17, 0.88, -0.32], [-0.04, 0.88, -0.25], [0, 0.88, -0.15], [-0.03, 0.88, -0.05], [0, 0.88, -0.04], [0.05, 0.88, -0.03], [0.11, 0.88, -0.02], [0.177, 0.88, -0.012], [0.25, 0.88, -0.08], [0.28, 0.88, -0.24], [0.2, 0.88, -0.42]],
+  [[0.08, 1.14, -0.525], [-0.07, 1.14, -0.46], [-0.13, 1.14, -0.36], [0, 1.14, -0.28], [0.05, 1.14, -0.17], [0.03, 1.14, -0.06], [0.06, 1.14, -0.05], [0.1, 1.14, -0.04], [0.16, 1.14, -0.025], [0.21, 1.14, -0.015], [0.29, 1.14, -0.09], [0.32, 1.14, -0.26], [0.24, 1.14, -0.45]],
+  [[0.11, 1.28, -0.54], [-0.05, 1.28, -0.48], [-0.15, 1.28, -0.35], [0.01, 1.28, -0.28], [0.08, 1.28, -0.17], [0.09, 1.26, -0.06], [0.12, 1.25, -0.05], [0.15, 1.25, -0.04], [0.19, 1.25, -0.03], [0.24, 1.25, -0.02], [0.32, 1.27, -0.08], [0.34, 1.28, -0.26], [0.26, 1.28, -0.46]],
+  [[0.13, 1.38, -0.545], [-0.04, 1.38, -0.49], [-0.2, 1.4, -0.32], [0.02, 1.38, -0.27], [0.13, 1.36, -0.15], [0.21, 1.33, -0.02], [0.19, 1.37, 0.12], [0.1, 1.38, 0.215], [0.22, 1.38, 0.24], [0.35, 1.38, 0.255], [0.37, 1.35, 0.08], [0.36, 1.36, -0.22], [0.28, 1.38, -0.47]],
+  [[0.16, 1.52, -0.55], [-0.04, 1.52, -0.49], [-0.27, 1.52, -0.24], [-0.02, 1.5, -0.24], [0.13, 1.5, -0.12], [0.18, 1.5, 0.01], [0.15, 1.5, 0.12], [0.09, 1.5, 0.205], [0.22, 1.5, 0.235], [0.355, 1.5, 0.25], [0.38, 1.5, 0.05], [0.37, 1.5, -0.24], [0.29, 1.52, -0.48]],
+  [[0.19, 1.63, -0.55], [-0.04, 1.62, -0.49], [-0.31, 1.59, -0.17], [-0.13, 1.6, -0.13], [0.02, 1.61, -0.05], [0.08, 1.61, 0.04], [0.09, 1.6, 0.12], [0.07, 1.58, 0.185], [0.22, 1.62, 0.235], [0.36, 1.64, 0.25], [0.385, 1.64, 0.05], [0.37, 1.64, -0.25], [0.3, 1.64, -0.48]],
+  [[0.2, 1.7, -0.55], [-0.04, 1.68, -0.48], [-0.315, 1.62, -0.15], [-0.31, 1.67, -0.06], [-0.24, 1.69, 0.02], [-0.16, 1.68, 0.09], [-0.06, 1.66, 0.14], [0.05, 1.63, 0.185], [0.22, 1.7, 0.24], [0.36, 1.72, 0.25], [0.385, 1.72, 0.05], [0.37, 1.72, -0.25], [0.3, 1.72, -0.48]],
+  [[0.2, 1.8, -0.55], [-0.03, 1.77, -0.47], [-0.31, 1.66, -0.14], [-0.32, 1.72, -0.04], [-0.29, 1.76, 0.05], [-0.23, 1.81, 0.13], [-0.16, 1.87, 0.175], [-0.09, 1.95, 0.2], [0.2, 1.88, 0.245], [0.37, 1.88, 0.265], [0.39, 1.88, 0.05], [0.375, 1.86, -0.25], [0.3, 1.82, -0.48]],
+  [[0.2, 2.02, -0.53], [-0.03, 2.02, -0.44], [-0.17, 2.02, -0.24], [-0.18, 2.02, -0.09], [-0.16, 2.03, 0], [-0.12, 2.05, 0.08], [-0.07, 2.07, 0.145], [-0.02, 2.1, 0.2], [0.2, 2.08, 0.26], [0.375, 2.08, 0.28], [0.395, 2.08, 0.06], [0.375, 2.06, -0.24], [0.31, 2.04, -0.46]],
+  [[0.2, 2.2, -0.44], [0, 2.2, -0.36], [-0.09, 2.2, -0.21], [-0.1, 2.21, -0.08], [-0.09, 2.21, 0], [-0.06, 2.22, 0.07], [-0.03, 2.22, 0.14], [0.01, 2.23, 0.2], [0.18, 2.24, 0.255], [0.33, 2.24, 0.275], [0.36, 2.24, 0.06], [0.34, 2.22, -0.21], [0.29, 2.21, -0.37]],
+  [[0.19, 2.32, -0.31], [0.06, 2.32, -0.26], [-0.01, 2.33, -0.16], [-0.02, 2.34, -0.06], [-0.02, 2.34, 0.01], [0, 2.34, 0.07], [0.01, 2.34, 0.13], [0.02, 2.34, 0.195], [0.16, 2.345, 0.24], [0.28, 2.34, 0.25], [0.31, 2.34, 0.06], [0.29, 2.33, -0.15], [0.25, 2.32, -0.25]],
+  [[0.18, 2.385, -0.12], [0.11, 2.385, -0.1], [0.07, 2.39, -0.05], [0.05, 2.39, 0], [0.05, 2.39, 0.03], [0.05, 2.39, 0.07], [0.05, 2.39, 0.11], [0.06, 2.39, 0.15], [0.14, 2.39, 0.18], [0.21, 2.385, 0.18], [0.23, 2.39, 0.06], [0.22, 2.39, -0.04], [0.2, 2.385, -0.09]],
+];
+
 export function buildSculpture(D, has) {
-  const { sheet, box, walls, lid, ringOf, square, close } = house({ ...D, along: [Math.cos(D.turn * Math.PI / 180), Math.sin(D.turn * Math.PI / 180)] }, has), LOW = -0.5;
+  const { sub, sheet, box, walls, lid, ringOf, square, close } = house({ ...D, along: [Math.cos(D.turn * Math.PI / 180), Math.sin(D.turn * Math.PI / 180)] }, has), LOW = -0.5;
   // A body turned round an axis that may lean: rings at [s, y, o, radius].
   const turned = (name, rings, colour, n = 8) => {
     const at = ([s, y, o, r], i) => { const a = i * 2 * Math.PI / n; return [s + Math.cos(a) * r, y, o + Math.sin(a) * r]; };
@@ -17,6 +41,8 @@ export function buildSculpture(D, has) {
   const leaf = (p, colour, inside = colour) => { for (const [way, c] of [[1, colour], [-1, inside]]) sheet('plain', p, c, [0.2 * way, 0.05, way]); };      // thin bronze, seen from both sides
   const basin = (ring, inner, rim, colour) => { walls('stone', ring, LOW, rim, colour); lid('stone', ring, rim, colour, [inner]); walls('stone', inner.slice().reverse(), rim - 0.25, rim, colour); lid('plain', inner, rim - 0.18, WATER); };
   const person = (s, y, o, h, sway = 0.05) => { turned('plain', [[s, y, o, 0.09 * h], [s + sway, y + 0.25 * h, o, 0.1 * h], [s + sway, y + 0.47 * h, o, 0.14 * h], [s, y + 0.6 * h, o, 0.1 * h], [s - sway, y + 0.76 * h, o, 0.14 * h], [s - sway, y + 0.82 * h, o, 0.06 * h]], BRONZE); turned('plain', [[s - sway, y + 0.82 * h, o, 0.045 * h], [s - sway * 1.4, y + 0.9 * h, o, 0.075 * h], [s - sway * 1.4, y + h, o, 0.035 * h]], BRONZE); };
+  // One face of the flower. Its corners run round the stone against the clock as seen from above, and that says which side is out.
+  const skin = (...p) => { const [a, b, c] = p.map(([s, y, o]) => [s, y + BLOCK, o]), u = sub(b, a), v = sub(c, a), way = [u[2] * v[1] - u[1] * v[2], u[0] * v[2] - u[2] * v[0], u[1] * v[0] - u[0] * v[1]].map((x) => -x); if (Math.hypot(...way) > 1e-5) sheet('plain', [a, b, c], PALE, way); };
   const kinds = {
     // A bird that is also a shell: one tall folded wing, and a scroll that opens to the side.
     shellbird: () => {
@@ -34,11 +60,13 @@ export function buildSculpture(D, has) {
     },
     fountain: () => { basin(ringOf(14, 2.9), ringOf(14, 2.5), 0.45, GRANITE); for (let i = 0; i < 5; i++) { const a = i * 1.257, h = 1.7 + (i * 3 % 5) * 0.32, c = [Math.cos(a) * 0.55, Math.sin(a) * 0.55]; turned('plain', [[c[0], 0.1, c[1], 0.07], [c[0] * 1.3, h * 0.6, c[1] * 1.3, 0.05], [c[0] * 1.9, h, c[1] * 1.9, 0.05]], BRONZE, 5); turned('plain', [[c[0] * 1.9, h, c[1] * 1.9, 0.1], [c[0] * 2, h + 0.12, c[1] * 2, 0.38], [c[0] * 2, h + 0.2, c[1] * 2, 0.36]], BRONZE); } return 3; },
     figure: () => { basin(ringOf(12, 2), ringOf(12, 1.65), 0.4, GRANITE); turned('stone', [[0, 0, 0, 0.5], [0, 0.75, 0, 0.42]], GRANITE); person(0, 0.75, 0, 1.35, 0.09); return 2.1; },
-    // A flower of granite on a high stem: the photos from the air show something slim and about 4.5 m high.
+    // A flower of pale granite, 2.4 m high on a square block: a tall C that is open to the south. A thick spine in the north,
+    // a heavy head that hangs over like a petal, with a lip down its south side, and a low cup with two horns under it.
     flower: () => {
-      turned('stone', [[0, LOW, 0, 1.05], [0, 0.3, 0, 1.0]], GRANITE); turned('stone', [[0, 0.3, 0, 0.5], [0, 1.5, 0, 0.42], [0, 2.7, 0, 0.55]], PINK); turned('stone', [[0, 2.7, 0, 0.5], [0, 3.5, 0, 0.6], [0, 4.1, 0, 0.22]], PINK);
-      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, c = Math.cos(a), d = Math.sin(a); turned('stone', [[c * 0.3, 2.45, d * 0.3, 0.26], [c * 0.72, 3.1, d * 0.72, 0.46], [c * 0.86, 3.9, d * 0.86, 0.34], [c * 0.8, 4.4, d * 0.8, 0.1]], PINK, 6); }
-      return 1.2;
+      box('plain', -0.33, 0.33, LOW, BLOCK, -0.33, 0.33, ROUGH);
+      for (let k = 0; k < FLOWER.length - 1; k++) for (let i = 0, n = FLOWER[k].length; i < n; i++) { const j = (i + 1) % n, [p, q, t, u] = [FLOWER[k][i], FLOWER[k][j], FLOWER[k + 1][j], FLOWER[k + 1][i]]; if (Math.hypot(...sub(p, t)) < Math.hypot(...sub(q, u))) { skin(p, q, t); skin(p, t, u); } else { skin(p, q, u); skin(q, t, u); } }
+      const top = FLOWER.at(-1); top.forEach((p, i) => skin(p, top[(i + 1) % top.length], [0.14, 2.4, 0.04]));
+      return 0.62;
     },
   };
   const reach = kinds[D.kind](), out = close(ringOf(8, reach, 0, 0, 22.5), D.name); out.keep = [[...D.at, reach + 1.2]]; return out;
