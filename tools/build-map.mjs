@@ -25,6 +25,7 @@ import { scoreTown } from './confidence.mjs';
 import { tellPlaces } from './places.mjs';
 import { buildEastChapel, buildLakeFarm, buildOldCinema, buildPool, buildSchoolGables, buildTownHall, buildWestChapel } from './houses.mjs';
 import { buildThings } from './things.mjs';
+import { ornaments } from './fronts.mjs';
 import { placeLamps, LOW, BARE } from './lamps.mjs';
 import { INDEX, YEARS, loadYear } from './years.mjs';
 
@@ -67,7 +68,7 @@ const CINEMA = LANDMARKS.cinema;
 if (CINEMA) {
   const [ux, uz] = CINEMA.along, there = ([s, o]) => [CINEMA.at[0] + ux * s - uz * o, CINEMA.at[1] + uz * s + ux * o];
   shapes.set(CINEMA.building, { outer: CINEMA.outline.map(there) }); measured[CINEMA.building] = { parts: CINEMA.parts.map(({ ring, ...part }) => ({ ...part, rings: [ring.map(there)] })) };
-  for (const id of CINEMA.newer) PLAN84[id] = [{ built: 1987, wall: ['brick', 'redBrick'], roof: 'brown' }];
+  for (const id of CINEMA.newer) if (!PLAN84[id]?.some((e) => e.built === 1987)) PLAN84[id] = [{ built: 1987, wall: ['brick', 'redBrick'], roof: 'brown' }];
 }
 // Two of them are on no map of today, and some houses beside them are built like all others but known better than the map tells.
 const placed = (D) => ([s, o]) => [D.at[0] + D.along[0] * s - D.along[1] * o, D.at[1] + D.along[1] * s + D.along[0] * o], BACK = [LANDMARKS.oldCinema, LANDMARKS.lakeFarm].filter(Boolean), ORDINARY = LANDMARKS.ordinary;
@@ -87,7 +88,7 @@ const tiles = new Map();
 function tileAt(p) {
   const i = Math.floor(p[0] / TILE), k = Math.floor(p[1] / TILE), key = `${i},${k}`;
   let t = tiles.get(key);
-  if (!t) tiles.set(key, t = { i, k, area: [], line: [], solid: { pos: [], col: [] }, wall: { pos: [], col: [], spot: [], size: [], kind: [], extra: [] }, walls: [], streets: [], names: [], plants: [], lamps: [], decks: [], under: [], room: { pos: [], col: [], uv: [], look: [] }, floors: [], holes: [] });
+  if (!t) tiles.set(key, t = { i, k, area: [], line: [], solid: { pos: [], col: [] }, wall: { pos: [], col: [], spot: [], size: [], kind: [], extra: [], trim: [] }, walls: [], streets: [], names: [], plants: [], lamps: [], decks: [], under: [], room: { pos: [], col: [], uv: [], look: [] }, floors: [], holes: [] });
   return t;
 }
 
@@ -292,9 +293,9 @@ function sides(house) {
 }
 // The role of one wall of a measured part: that of the outline it lies on. A step inside the building is bare.
 function roleOf(edges, a, b, parts, own) {
-  const m = G.mid(a, b), l = G.dist(a, b) || 1, out = [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; let best = 0.6, role = 'blind', shop = null;
-  for (const e of edges) { if (e.out[0] * out[0] + e.out[1] * out[1] < 0.9) continue; const u = Math.max(0, Math.min(1, ((m[0] - e.a[0]) * (e.b[0] - e.a[0]) + (m[1] - e.a[1]) * (e.b[1] - e.a[1])) / (e.l * e.l))), d = G.dist(m, [e.a[0] + (e.b[0] - e.a[0]) * u, e.a[1] + (e.b[1] - e.a[1]) * u]); if (d < best) { best = d; role = e.role; shop = null; if (e.shop) { const at = (p) => ((p[0] - e.a[0]) * (e.b[0] - e.a[0]) + (p[1] - e.a[1]) * (e.b[1] - e.a[1])) / (e.l * e.l), u0 = at(a), u1 = at(b), s = [(e.shop[0] - u0) / (u1 - u0 || 1), (e.shop[1] - u0) / (u1 - u0 || 1)].map((v) => Math.max(0, Math.min(1, v))); if ((s[1] - s[0]) * l > 2.5) shop = s; } } }
-  if (best < 0.6 || !parts) return { role, above: 0, shop };
+  const m = G.mid(a, b), l = G.dist(a, b) || 1, out = [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; let best = 0.6, role = 'blind', shop = null, axes = null;
+  for (const e of edges) { if (e.out[0] * out[0] + e.out[1] * out[1] < 0.9) continue; const u = Math.max(0, Math.min(1, ((m[0] - e.a[0]) * (e.b[0] - e.a[0]) + (m[1] - e.a[1]) * (e.b[1] - e.a[1])) / (e.l * e.l))), d = G.dist(m, [e.a[0] + (e.b[0] - e.a[0]) * u, e.a[1] + (e.b[1] - e.a[1]) * u]); if (d < best) { best = d; role = e.role; shop = null; axes = e.axes && { ...e.axes, from: e.axes.from + ((a[0] - e.a[0]) * (e.b[0] - e.a[0]) + (a[1] - e.a[1]) * (e.b[1] - e.a[1])) / e.l }; if (e.shop) { const at = (p) => ((p[0] - e.a[0]) * (e.b[0] - e.a[0]) + (p[1] - e.a[1]) * (e.b[1] - e.a[1])) / (e.l * e.l), u0 = at(a), u1 = at(b), s = [(e.shop[0] - u0) / (u1 - u0 || 1), (e.shop[1] - u0) / (u1 - u0 || 1)].map((v) => Math.max(0, Math.min(1, v))); if ((s[1] - s[0]) * l > 2.5) shop = s; } } }
+  if (best < 0.6 || !parts) return { role, above: 0, shop, axes };
   // A step between two parts of the building. Over the roof of the lower one there can be windows.
   const p = [m[0] + out[0] * 0.7, m[1] + out[1] * 0.7], next = parts.find((q) => q !== own && q.rings && G.pointInRing(p, q.rings[0]));
   return { role, above: next ? next.wall + next.rise * 0.6 : 0 };
@@ -321,6 +322,23 @@ function shopWalls(house, faces, known) {
 }
 
 
+// The plan of 1984 counts the windows along each street front ("axes"). Every wall of such a front learns how wide one bay
+// is and where along the front it begins, so that the right number of windows comes out also where it is cut in pieces.
+const named = new Map(), fronts = [];                        // the streets by name, and the counted fronts, for tools/check.mjs
+function countWindows(house, faces) {
+  if (!house.told) return; const plain = (name) => name.toLowerCase();
+  for (const [n, told] of house.told.entries()) {
+    const mine = faces.filter((e) => (e.role === 'front' || e.role === 'street') && e.l > 1.95 && (house.told.length < 2 || !told.at || house.told.every((o) => !o.at || G.dist(G.mid(e.a, e.b), told.at) <= G.dist(G.mid(e.a, e.b), o.at)))), taken = new Set();
+    for (const [street, want] of Object.entries(told.axes ?? {})) {
+      const lines = named.get(plain(street)) ?? [], far = (e) => { const m = G.mid(e.a, e.b); return Math.min(Infinity, ...lines.map(([p, q]) => { const dx = q[0] - p[0], dz = q[1] - p[1], u = Math.max(0, Math.min(1, ((m[0] - p[0]) * dx + (m[1] - p[1]) * dz) / (dx * dx + dz * dz || 1))), v = [p[0] + dx * u - m[0], p[1] + dz * u - m[1]], d = Math.hypot(...v); return v[0] * e.out[0] + v[1] * e.out[1] > 0.6 * d ? d : Infinity; })); };
+      const near = mine.filter((e) => !taken.has(e)).map((e) => [e, far(e)]).filter(([, d]) => d < 45).sort((p, q) => (p[1] - p[0].l * 0.5) - (q[1] - q[0].l * 0.5)), first = near[0]?.[0] ?? (Object.keys(told.axes).length === 1 ? mine.sort((p, q) => q.l - p.l)[0] : null); if (!first) continue;
+      const row = faces.filter((e) => mine.includes(e) && !taken.has(e) && e.out[0] * first.out[0] + e.out[1] * first.out[1] > 0.94), l = row.reduce((sum, e) => sum + e.l, 0), wide = l / want;
+      const front = { house: house.id, n, street, want, got: 0, wide: Math.round(wide * 100) / 100 }; fronts.push(front); if (wide < 1.3 || wide > 5.05) { front.off = true; continue; }      // the outline of today is not that of the house in the plan
+      let from = 0; for (const e of row) { taken.add(e); e.axes = { wide, from, front }; from += e.l; }
+    }
+  }
+}
+
 // Houses of one estate: the same use and nearly the same size, close together. They get the same number, and so the same look.
 // The numbers of the researched year hold for every year, or a house would change its colour when one travels in time.
 function families(houses) {
@@ -343,43 +361,63 @@ function floorOf(ring, faces) {
 // One wall from the ground to `top`, which can differ from one end to the other and have a point in between (the ridge).
 // The even part gets its bays and storeys up to the eaves at H, the gable above it is divided on its own.
 let drawn = [];                                              // the walls of the house that is being built, for whoever hangs a sign on them
-function facadeWall(t, a, b, H, top, ridge, f, role, above = 0, shop = null) {
+let frontEnds = [];                                           // where the fronts of that house begin and end
+let eaves = null;                                            // the roof over the walls that are being built: how steep it is and its colour
+function facadeWall(t, a, b, H, top, ridge, f, role, above = 0, shop = null, axes = null) {
   const l = G.dist(a, b); if (l < 0.02) return;
   if (f.by) { const own = f.by(G.mid(a, b)); f = { ...own, by: undefined, shop: f.shop }; }
+  if (f.trim.pipe && (l < 4.5 || !frontEnds.some((p) => G.dist(p, a) < 0.7))) f = { ...f, trim: { ...f.trim, pipe: false } };      // a downpipe stands where a front begins, not in the middle of it, and not on a corner that is cut off
+  if (axes && above === 0) { const n = Math.max(1, Math.round((axes.from + l) / axes.wide) - Math.round(axes.from / axes.wide)); if (l > 1.95) axes.front.got += n; f = { ...f, wide: l / n }; }
   if (shop && above === 0) {                                 // cut at the edge of a bay, so that the windows upstairs stay in line
     const n = Math.max(1, Math.round(l / f.wide)); let [i, j] = [Math.floor(shop[0] * n + 0.3), Math.ceil(shop[1] * n - 0.3)]; if (j <= i) j = i + 1;
-    const cuts = [0, i, j, n].map((k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]), long = i >= n - j ? 0 : 2, on = (p, q) => ridge && G.dist(p, ridge) + G.dist(ridge, q) < G.dist(p, q) + 0.01 ? ridge : null;
-    [[0, i], [i, j], [j, n]].forEach(([from, to], k) => { if (to > from) facadeWall(t, cuts[k], cuts[k + 1], H, top, on(cuts[k], cuts[k + 1]), k === 1 ? { ...f, shop: true } : f, k === 1 || k === long ? role : role === 'front' ? 'street' : role, 0, null); });
+    const cuts = [0, i, j, n].map((k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]), long = i >= n - j ? 0 : 2, tops = [a, ...(ridge ? [ridge] : []), b].map((p) => [G.dist(a, p), top(p)]), line = (p) => { const d = G.dist(a, p), k = tops.length > 2 && d > tops[1][0] ? 1 : 0, [[d0, y0], [d1, y1]] = tops.slice(k); return y0 + (y1 - y0) * Math.min(1, Math.max(0, (d - d0) / (d1 - d0 || 1))); }, on = (p, q) => ridge && G.dist(p, ridge) + G.dist(ridge, q) < G.dist(p, q) + 0.01 ? ridge : null;
+    [[0, i], [i, j], [j, n]].forEach(([from, to], k) => { if (to > from) facadeWall(t, cuts[k], cuts[k + 1], H, line, on(cuts[k], cuts[k + 1]), { ...f, ...(k === 1 ? { shop: true } : {}), ...(from ? { trim: { ...f.trim, pipe: false } } : {}) }, k === 1 || k === long ? role : role === 'front' ? 'street' : role, 0, null); });
     return;
   }
   const ya = top(a), yb = top(b), ym = ridge ? top(ridge) : 0, low = Math.min(ya, yb), out = [b[1] - a[1], 0, a[0] - b[0]], light = shadeOf(out);
   // On a slope every wall towards a street starts from its own pavement, as shopfronts do.
   const kerb = [0.2, 0.5, 0.8].map((u) => groundAt([a[0] + (b[0] - a[0]) * u + out[0] / l, a[1] + (b[1] - a[1]) * u + out[2] / l]) - lift).sort((p, q) => p - q)[1];
   const base = (role === 'front' || role === 'street') && Math.abs(kerb) > 0.2 && l > 2.5 && H > 2.8 ? Math.max(-2, Math.min(0.8, kerb)) : 0, L = S.wallLayout(f, l, H - base, role);
-  drawn.push({ a, b, l, out: [out[0] / l, out[2] / l], role, above, base, lift, low, plinth: L.plinth, storey: L.storey, bays: L.bays, ground: L.kind[2], special: L.extra[0], first: L.extra[1] });
-  const add = (corners, look, v) => {
+  drawn.push({ a, b, l, out: [out[0] / l, out[2] / l], role, above, base, lift, low, plinth: L.plinth, storey: L.storey, bays: L.bays, storeys: L.storeys, ground: L.kind[2], special: L.extra[0], first: L.extra[1] });
+  const add = (corners, look, v, colour = f.wallCol) => {
     const w = t.wall, n = corners.length;
     for (let j = 1; j < n - 1; j++) for (const q of [0, j, j + 1]) {
       const [along, y] = corners[q], p = [a[0] + (b[0] - a[0]) * along, a[1] + (b[1] - a[1]) * along], c = y < base + 0.01 ? 0.8 : 1;
-      w.pos.push(p[0], y + lift, p[1]); w.col.push(...f.wallCol.map((x) => x * light * c)); w.spot.push(along * look.bays, v(y)); w.size.push(...look.size); w.kind.push(...look.kind, light * 255); w.extra.push(...look.extra);
+      w.pos.push(p[0], y + lift, p[1]); w.col.push(...colour.map((x) => x * light * c)); w.spot.push(along * look.bays, v(y)); w.size.push(...look.size); w.kind.push(...look.kind, light * 255); w.extra.push(...look.extra); w.trim.push(...look.trim);
     }
   };
   const v = (y) => (y - base - L.plinth) / L.storey + 1, gabled = Math.max(ya, yb, ym) > low + 0.02;
   const first = above > 0 ? Math.max(1, Math.ceil((above - base - L.plinth) / L.storey - 0.1)) : 99, W = first < L.size[2] ? S.wallLayout(f, l, H - base, 'side') : null;      // the first storey with windows over a lower part
   // Where the ground falls away from the floor, the plinth goes down to it.
   const deep = Math.min(groundAt(a), groundAt(b), groundAt(G.mid(a, b))) - lift - 0.12;
-  if (deep < base) add([[1, deep], [0, deep], [0, base], [1, base]], { ...L, kind: [L.kind[0] | 16, 0, 0], extra: [0, 0, 0, L.extra[3]] }, (y) => (y - deep) / (base - deep) * 0.8 + 0.05);
+  if (deep < base) add([[1, deep], [0, deep], [0, base], [1, base]], { ...L, kind: [L.kind[0] | 16, 0, 0], extra: [0, 0, 0, L.extra[3]], trim: S.bareTrim(f) }, (y) => (y - deep) / (base - deep) * 0.8 + 0.05);
   if (gabled) L.kind[0] += 16;                               // no line under the eaves where the wall goes on
   if (W) {
     const cut = base + L.plinth + first * L.storey; if (gabled) W.kind[0] += 16;
     add([[1, base], [0, base], [0, cut], [1, cut]], { ...L, kind: [L.kind[0] | 16, 0, 0] }, v); add([[1, cut], [0, cut], [0, low], [1, low]], W, v);
+  } else if (L.under && low - H > -0.05) {                   // a low storey under the eaves, or a mansard: a steep roof with dormers
+    const cut = low - L.under.size[1] * 0.05, steep = f.under === 'mansard' && eaves, U = { ...L.under, bays: L.bays, kind: L.under.kind.slice() }; L.kind[0] |= 16; if (gabled) U.kind[0] |= 16; if (steep) U.kind = [S.mansard + (U.kind[0] & 16), 0, 0];
+    add([[1, base], [0, base], [0, cut], [1, cut]], L, v); add([[1, cut], [0, cut], [0, low], [1, low]], U, (y) => (y - cut) / (low - cut) + 1, steep ? eaves.colour : f.wallCol);
   } else add([[1, base], [0, base], [0, low], [1, low]], L, v);
+  if (eaves && !gabled && !f.parapet && role !== 'blind' && l > 1.5 && low > 2.2 && f.trim.eaves !== 'line') overhang(t, a, b, low, [out[0] / l, out[2] / l], f);
   if (gabled) {
     const g = S.gableLayout(f, l, Math.max(ya, yb, ym) - low, ridge ? role : 'blind'), up = [[1, low], [0, low]];
     if (ya > low + 0.01) up.push([0, ya]); if (ridge) up.push([G.dist(a, ridge) / l, ym]); if (yb > low + 0.01) up.push([1, yb]);
     if (up.length > 2) add(up, g, (y) => (y - low) / g.storey + 1);
   }
   count.walls++;
+}
+
+// The roof goes on over the wall, and ends in a gutter. It gets flatter there, as most roofs in the town do.
+const GUTTER = [[126, 128, 128], [88, 66, 58], [150, 148, 142]];
+function overhang(t, a, b, y, n, f) {
+  const d = f.use === 'small' || f.use === 'terrace' ? 0.42 : 0.28, drop = d * Math.min(0.35, eaves.slope), edge = GUTTER[f.seed % 3], dim = edge.map((v) => v * 0.5);
+  const l = G.dist(a, b), on = eaves.round ? d : 0, way = [(b[0] - a[0]) / l * on, (b[1] - a[1]) / l * on], A = [a[0] + n[0] * d - way[0], a[1] + n[1] * d - way[1]], B = [b[0] + n[0] * d + way[0], b[1] + n[1] * d + way[1]];      // where it goes round the corner, two of them meet in a mitre
+  face(t, [at(a, y + 0.01), at(b, y + 0.01), at(B, y - drop), at(A, y - drop)], Array(4).fill(eaves.colour), UP);
+  face(t, [at(A, y - drop), at(B, y - drop), at(B, y - drop - 0.12), at(A, y - drop - 0.12)], Array(4).fill(edge), [n[0], 0, n[1]]);
+  face(t, [at(A, y - drop - 0.12), at(B, y - drop - 0.12), at(b, y - 0.03), at(a, y - 0.03)], Array(4).fill(dim), DOWN);
+  if (!eaves.round) for (const [p, P, q] of [[a, A, b], [b, B, a]]) face(t, [at(p, y), at(P, y - drop), at(P, y - drop - 0.12), at(p, y - 0.03)], Array(4).fill(dim), [p[0] - q[0], 0, p[1] - q[1]]);
+  count.eaves = (count.eaves ?? 0) + 1;
 }
 
 function lid(t, poly, y, colour, towards = UP) {
@@ -391,16 +429,26 @@ function collide(a, b) {
   for (let i = 0; i < p.length - 1; i++) tileAt(G.mid(p[i], p[i + 1])).walls.push([p[i], p[i + 1]]);
 }
 
+// The walls as they are drawn, put together again where a shop has cut them.
+function whole(walls) {
+  const out = []; for (const w of walls) { const o = out.find((q) => q.out[0] * w.out[0] + q.out[1] * w.out[1] > 0.999 && (G.dist(q.b, w.a) < 0.05 || G.dist(q.a, w.b) < 0.05)); if (!o) { out.push({ ...w }); continue; } if (G.dist(o.b, w.a) < 0.05) o.b = w.b; else o.a = w.a; o.l = G.dist(o.a, o.b); }
+  return out;
+}
+
 // One part of a building with a measured roof. The height of the roof is a
 // plane, or two that meet in the ridge, so any outline can carry it: the walls
 // simply reach up to it, and the gables come by themselves.
 function addPart(t, rings, part, f, roofCol, edges, siblings) {
   const { wall: H, rise } = part, [along, across] = G.axes(rings[0]), dot = (p, n) => p[0] * n[0] + p[1] * n[1];
   const range = (n) => { const d = rings[0].map((p) => dot(p, n)); return [Math.min(...d), Math.max(...d)]; };
-  const walls = (rs, top, eaves = H, ridgeOf = () => null) => { for (const r of rs) r.forEach((a, i) => { const b = r[(i + 1) % r.length]; const { role, above, shop } = roleOf(edges, a, b, siblings, part); facadeWall(t, a, b, eaves, top, ridgeOf(a, b), f, role, above, shop); }); };
+  const walls = (rs, top, eave = H, ridgeOf = () => null) => { for (const r of rs) r.forEach((a, i) => { const b = r[(i + 1) % r.length]; const { role, above, shop, axes } = roleOf(edges, a, b, siblings, part); facadeWall(t, a, b, eave, top, ridgeOf(a, b), f, role, above, shop, axes); }); };
   const roof = (rs, top) => { for (const tri of triangles({ outer: rs[0], holes: rs.slice(1) })) face(t, tri.map((p) => at(p, top(p))), [roofCol, roofCol, roofCol], UP); };
+  eaves = rise > 0.5 && /^(gable|across|hip)$/.test(part.roof) ? { slope: 0.6, colour: roofCol, round: part.roof === 'hip' } : null;
   if (part.roof === 'gable' || part.roof === 'across') {
-    const n = part.roof === 'gable' ? across : along, [lo, hi] = range(n), mid = (lo + hi) / 2, half = (hi - lo) / 2 || 1, top = (p) => H + rise * Math.max(0, 1 - Math.abs(dot(p, n) - mid) / half);
+    const n = part.roof === 'gable' ? across : along, [lo, hi] = range(n), mid = (lo + hi) / 2, half = (hi - lo) / 2 || 1, slope = (p) => H + rise * Math.max(0, 1 - Math.abs(dot(p, n) - mid) / half), level = new Set();
+    // No outline is quite in line with its ridge. The wall under the eaves is level all the same, and the roof takes up the difference.
+    for (const r of rings) r.forEach((a, i) => { const b = r[(i + 1) % r.length], up = [slope(a) - H, slope(b) - H]; if (Math.max(...up) < 0.35 * rise && Math.abs(up[0] - up[1]) < 0.15 * G.dist(a, b)) level.add(`${a}`).add(`${b}`); });
+    const top = (p) => (level.has(`${p}`) ? H : slope(p));
     // Where the ridge meets a wall, the wall gets a point.
     const ridgeOf = (a, b) => { const da = dot(a, n) - mid, db = dot(b, n) - mid; return da * db < 0 && Math.abs(da) > 1e-3 && Math.abs(db) > 1e-3 ? [a[0] + (b[0] - a[0]) * da / (da - db), a[1] + (b[1] - a[1]) * da / (da - db)] : null; };
     walls(rings, top, H, ridgeOf); for (const piece of G.cutPolygon(rings, n, mid)) roof(piece, top);
@@ -479,8 +527,9 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
     return;
   }
   if (!house.byHand) shopWalls(house, faces, known);
+  countWindows(house, faces);
   if (faces.some((e) => e.role === 'front')) count.doors++;
-  lift = house.byHand ? 0 : floorOf(outer, faces); drawn = house.drawn;
+  lift = house.byHand ? 0 : floorOf(outer, faces); drawn = house.drawn; frontEnds = faces.filter((e) => !faces.some((o) => o !== e && G.dist(o.b, e.a) < 0.05 && o.out[0] * e.out[0] + o.out[1] * e.out[1] > 0.97)).map((e) => e.a);
   if (CINEMA?.building === house.id) handmade.push(buildCinema(CINEMA, { shadeOf, base: groundAt([CINEMA.at[0], CINEMA.at[1]]) }));
   if (LANDMARKS.hotel?.building === house.id) { const hotel = buildHotel(LANDMARKS.hotel, outer, { groundAt, shadeOf }); handmade.push(hotel); laser = { parts: hotel.parts(lift) }; }
   if (laser) {
@@ -491,10 +540,12 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
       const rings = part.rings ? part.rings.map((r) => G.cleanRing(r)).filter((r) => r.length >= 3) : [outer, ...holes];
       if (rings.length) addPart(t, rings, part, f, flatCol, faces, laser.parts);              // a sliver can have nothing left
     }
+    for (const told of house.told ?? []) if (told.balustrade || told.quoins || told.dormers || told.turret || told.gablets) { const own = drawn.filter((w) => (w.role === 'front' || w.role === 'street') && w.above === 0 && w.l > 4), high = Math.max(...own.map((w) => w.low)); placeFaces(ornaments(told, { walls: whole(own.filter((w) => w.low > high - 1.5)), base: lift, H: told.attic === 'mansard' ? own[0].plinth + own[0].storey * 2 : high, wallCol: f.wallCol, shadeOf })); count.ornate = (count.ornate ?? 0) + 1; }
     count.measured++; return;
   }
   for (const { a, b } of faces) if (s.collide) collide(a, b);
-  const plain = () => { for (const { a, b, role, shop } of faces) facadeWall(t, a, b, H, () => H, null, f, role, 0, shop); };
+  const tan0 = Math.tan(s.pitch * Math.PI / 180);
+  const plain = () => { for (const { a, b, role, shop, axes } of faces) facadeWall(t, a, b, H, () => H, null, f, role, 0, shop, axes); }; eaves = s.roof === 'flat' ? null : { slope: tan0, colour: s.roofCol, round: s.roof !== 'gable' || outer.length !== 4 };
 
   const len = edges(outer).map(([a, b]) => G.dist(a, b)), widest = Math.max(...len);
   const box = outer.length === 4 && !holes.length && Math.abs(len[0] - len[2]) < 0.25 * widest && Math.abs(len[1] - len[3]) < 0.25 * widest;
@@ -505,7 +556,7 @@ function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
     const eave = (q) => at(q, H);
     face(t, [eave(p[0]), eave(p[1]), r1, r0], Array(4).fill(s.roofCol), UP);
     face(t, [eave(p[2]), eave(p[3]), r0, r1], Array(4).fill(s.roofCol), UP);
-    for (const { a, b, role, shop } of faces) { const end = G.dist(G.mid(a, b), [r1[0], r1[2]]) < 0.05 ? r1 : G.dist(G.mid(a, b), [r0[0], r0[2]]) < 0.05 ? r0 : null, m = end && [end[0], end[2]]; facadeWall(t, a, b, H, (q) => (q === m ? H + rise : H), m, f, role, 0, shop); }
+    for (const { a, b, role, shop, axes } of faces) { const end = G.dist(G.mid(a, b), [r1[0], r1[2]]) < 0.05 ? r1 : G.dist(G.mid(a, b), [r0[0], r0[2]]) < 0.05 ? r0 : null, m = end && [end[0], end[2]]; facadeWall(t, a, b, H, (q) => (q === m ? H + rise : H), m, f, role, 0, shop, axes); }
     count.gabled++;
   } else if (s.roof !== 'flat' && !holes.length && area < 450) {
     // Not a real hip roof: the outline shrunk towards its middle and lifted.
@@ -561,7 +612,7 @@ function stretches(id, line) {
 const toEdge = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - a[0] - dx * u, p[1] - a[1] - dz * u); };
 function nameStreet(line, name) {
   const p = G.subdivide(line, 60);
-  for (let i = 0; i < p.length - 1; i++) { const t = tileAt(G.mid(p[i], p[i + 1])); if (!t.names.includes(name)) t.names.push(name); t.streets.push([p[i], p[i + 1], t.names.indexOf(name)]); }
+  for (let i = 0; i < p.length - 1; i++) { const t = tileAt(G.mid(p[i], p[i + 1])); if (!t.names.includes(name)) t.names.push(name); t.streets.push([p[i], p[i + 1], t.names.indexOf(name)]); const low = name.toLowerCase(); if (!named.has(low)) named.set(low, []); named.get(low).push([p[i], p[i + 1]]); }
 }
 const substations = [];
 const tracks = [];                                           // laid when all the roads are known
@@ -867,7 +918,7 @@ function blob(t) {
     const w = t.wall, byte = (v) => Math.max(0, Math.min(255, Math.round(v)));
     add('wallPos', Int16Array.from(w.pos, (v, n) => cm(v - (n % 3 === 0 ? cx : n % 3 === 2 ? cz : 0), 'wall'))); add('wallCol', Uint8Array.from(w.col, byte));
     add('wallSpot', Uint16Array.from(w.spot, (v, n) => { const q = Math.round(v * (n % 2 ? 1024 : 256)); if (q < 0 || q > 65535) throw new Error(`tile ${t.i},${t.k}: a wall with ${v} bays or storeys`); return q; }));
-    for (const name of ['size', 'kind', 'extra']) add(`wall${name[0].toUpperCase()}${name.slice(1)}`, Uint8Array.from(w[name], byte));
+    for (const name of ['size', 'kind', 'extra', 'trim']) add(`wall${name[0].toUpperCase()}${name.slice(1)}`, Uint8Array.from(w[name], byte));
   }
   const seg = (list, extra) => Int16Array.from(list.flatMap((s) => [cm(s[0][0] - cx, 'wall'), cm(s[0][1] - cz, 'wall'), cm(s[1][0] - cx, 'wall'), cm(s[1][1] - cz, 'wall'), ...(extra ? [s[2]] : [])]));
   add('walls', seg(t.walls, false));
@@ -948,6 +999,8 @@ if (ABOUT.researched) {
   save(`${OUT}/places.json`, JSON.stringify(tellPlaces(YEAR, { marks: shown.marks, places, answers, named })));
   console.log(`  Confidence Score ${page.town[0]} of 100: ${page.questions.map((q, n) => `${q} ${page.town[n + 1]}`).join(', ')}`);
   save('data/work/features.json', JSON.stringify({ bounds, ...features }));
+  const rows = standing.filter((h) => h.told?.length === 1 && h.told[0].storeys && h.drawn?.length).map((h) => [h.id, h.told[0].storeys, Math.max(...h.drawn.filter((w) => w.above === 0 && (w.role === 'front' || w.role === 'street')).map((w) => w.storeys))]);
+  save('data/work/fronts.json', JSON.stringify({ fronts, rows }));
   save('data/work/things.json', JSON.stringify({ lamps: (shown.lamps ?? []).map((l) => [...l.at.map((v) => Math.round(v * 100) / 100), l.h, l.kind, l.state]), things: shown.things, roofs: standing.filter((h) => h.canopy).map((h) => ({ id: h.id, at: h.c, under: h.canopy.under + h.canopy.lift })) }));
 }
 

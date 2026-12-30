@@ -76,12 +76,12 @@ export class World {
     Object.assign(t, { cx, cz, room: data.room, line: data.line, cover: data.cover });
     if (this.renderer) fronts(t, data.wall);
     const mesh = (name) => {
-      const { pos, col, spot, size, kind, extra } = data[name] ?? {};
+      const { pos, col, spot, size, kind, extra, trim } = data[name] ?? {};
       if (!pos?.length) return null;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
-      if (spot) { g.setAttribute('spot', new THREE.BufferAttribute(spot, 2)); for (const [n, a] of Object.entries({ size, kind, extra })) g.setAttribute(n, new THREE.BufferAttribute(a, 4)); }
+      if (spot) { g.setAttribute('spot', new THREE.BufferAttribute(spot, 2)); for (const [n, a] of Object.entries({ size, kind, extra, trim })) g.setAttribute(n, new THREE.BufferAttribute(a, 4)); }
       g.computeBoundingSphere();
       const m = new THREE.Mesh(g, this.materials[name]); m.scale.setScalar(0.01);
       return m;

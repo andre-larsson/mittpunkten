@@ -4,7 +4,7 @@
 // about one building in six and real heights for almost none.
 
 import { hash01 } from './geo.mjs';
-import { material, bay } from '../src/looks.js';
+import { material, bay, trimBytes } from '../src/looks.js';
 
 export const GROUND = [98, 96, 76];              // where the map says nothing: open fields
 
@@ -122,15 +122,15 @@ export function buildingStyle(tags, id, area, corners, seen) {
 
 // ---------------------------------------------------------------- walls
 //
-// Types of houses, not portraits: what a house of this use, age and size often
-// looks like in a town in Skåne. Brick leads, as the county describes the
-// town. `built` is 1 before 1957, 2 until 1973, 3 later, and 0 where nobody has
-// looked. Every line is [share, material, colour].
+// What a house of this use, age and size often looks like in this town. `built` is 1 before 1957, 2 until 1973, 3 later,
+// and 0 where nobody has looked. Every line is [share, material, colour]. The shares of the oldest houses are counted
+// in the plan of 1984: of 124 town houses 69% are brick and 22% plaster, of 97 villas 78% plaster and 21% brick. It
+// chose houses worth keeping, so the shares are pulled a little towards the rest of the town. The others are guesses.
 const FACES = {
-  small: { 1: [[34, 'brick', 'redBrick'], [8, 'brick', 'darkRed'], [14, 'brick', 'yellowBrick'], [14, 'plaster', 'plaster'], [10, 'plaster', 'cream'], [8, 'plaster', 'ochre'], [5, 'plaster', 'rose'], [4, 'plaster', 'sage'], [3, 'wood', 'whiteWood']],
+  small: { 1: [[24, 'brick', 'redBrick'], [4, 'brick', 'darkRed'], [5, 'brick', 'yellowBrick'], [26, 'plaster', 'plaster'], [16, 'plaster', 'cream'], [9, 'plaster', 'ochre'], [4, 'plaster', 'ash'], [4, 'plaster', 'rose'], [4, 'plaster', 'sage'], [4, 'wood', 'whiteWood']],
     2: [[34, 'brick', 'yellowBrick'], [30, 'brick', 'redBrick'], [14, 'brick', 'brownBrick'], [14, 'brick', 'whiteBrick'], [8, 'plaster', 'plaster']],
     3: [[36, 'brick', 'redBrick'], [16, 'brick', 'brownBrick'], [16, 'brick', 'yellowBrick'], [8, 'wood', 'wood'], [8, 'wood', 'whiteWood'], [6, 'wood', 'yellowWood'], [4, 'wood', 'greyWood'], [6, 'plaster', 'plaster']] },
-  block: { 1: [[32, 'brick', 'redBrick'], [16, 'brick', 'darkRed'], [16, 'brick', 'yellowBrick'], [14, 'plaster', 'cream'], [8, 'plaster', 'plaster'], [9, 'plaster', 'ochre'], [5, 'plaster', 'sage']],
+  block: { 1: [[54, 'brick', 'redBrick'], [5, 'brick', 'darkRed'], [11, 'brick', 'yellowBrick'], [3, 'brick', 'whiteBrick'], [12, 'plaster', 'plaster'], [6, 'plaster', 'cream'], [3, 'plaster', 'ash'], [2, 'plaster', 'ochre'], [2, 'plaster', 'sage'], [2, 'plaster', 'rose']],
     2: [[48, 'brick', 'yellowBrick'], [28, 'brick', 'redBrick'], [12, 'plaster', 'ash'], [12, 'brick', 'whiteBrick']],
     3: [[44, 'brick', 'redBrick'], [22, 'brick', 'yellowBrick'], [20, 'plaster', 'cream'], [14, 'plaster', 'rose']] },
   industry: { 1: [[70, 'brick', 'redBrick'], [30, 'plaster', 'pale']], 2: [[34, 'brick', 'yellowBrick'], [26, 'concrete', 'concrete'], [40, 'sheet', 'sheet']], 3: [[40, 'sheet', 'sheet'], [22, 'sheet', 'blueSheet'], [22, 'sheet', 'tanSheet'], [16, 'concrete', 'concrete']] },
@@ -141,9 +141,40 @@ const LIKE = { terrace: 'small', shop: 'public', school: 'public', church: 'publ
 const KIND_USE = { house: 'small', detached: 'small', semi: 'terrace', semidetached_house: 'terrace', bungalow: 'small', farm: 'small', cabin: 'shed', terrace: 'terrace', garage: 'shed', garages: 'shed', shed: 'shed', carport: 'shed', hut: 'shed', service: 'shed', farm_auxiliary: 'industry',
   apartments: 'block', residential: 'block', industrial: 'industry', warehouse: 'industry', hangar: 'industry', retail: 'shop', commercial: 'shop', office: 'public', school: 'school', kindergarten: 'school', church: 'church', chapel: 'church', train_station: 'station', hotel: 'block', fire_station: 'public' };
 
+// The colour of the window frames. The first line is counted in the plan of 1984, the others are guesses.
+const FRAMES = { 1: [[48, 'white'], [36, 'brown'], [6, 'lightBrown'], [6, 'green'], [2, 'blueGrey'], [2, 'greyBlack']], 2: [[72, 'white'], [28, 'brown']], 3: [[46, 'white'], [48, 'brown'], [6, 'blue']] };
+const draw = (list, u) => { let at = u * list.reduce((n, l) => n + l[0], 0); return (list.find((l) => (at -= l[0]) < 0) ?? list[0])[1]; };
+
+// What the front is trimmed with: arches or frames round the windows, courses between the floors, what is under the
+// eaves, the plinth. That old brick houses have arches, courses and a corbelled eave, and plastered ones frames and a
+// moulded eave, is what photos of the town show (see "Fronts" in README.md). Which house has which is drawn by lot,
+// unless `told.trim` says what a photo shows.
+function trimming(f, colour, roll, told) {
+  const brick = f.stuff === 'brick', plaster = f.stuff === 'plaster', old = f.age === 1, town = /^(block|public|shop|school)$/.test(f.use), before = told?.built ? told.built < 1912 : roll(21) < (town ? 0.7 : 0.35);
+  const t = { frame: draw(FRAMES[f.age], roll(20)), accent: 'own', head: 'none', band: 0, eaves: 'line', base: draw([[5, 'grey'], [3, 'granite'], [2, 'dark']], roll(22)), cellar: false, pipe: false, piers: false };
+  if (f.use === 'shed' || f.use === 'industry' || f.use === 'church' || f.use === 'station') { if (f.use === 'industry' && old && brick) t.eaves = 'corbel'; if (f.use === 'station') t.frame = 'white'; return t; }
+  t.pipe = true;
+  if (old && brick) {
+    t.accent = colour === 'yellowBrick' ? draw([[6, 'darkBrick'], [4, 'redBrick']], roll(23)) : colour === 'whiteBrick' ? 'redBrick' : draw([[55, 'own'], [20, 'darkBrick'], [12, 'yellowBrick'], [13, 'white']], roll(23));
+    t.head = before ? draw([[8, 'arch'], [2, 'lintel']], roll(24)) : draw([[6, 'lintel'], [4, 'none']], roll(24));
+    t.band = town ? draw(before ? [[35, 1], [40, 2], [25, 3]] : [[6, 0], [4, 1]], roll(25)) : 0; t.eaves = before || town ? 'corbel' : 'boards';
+  } else if (old && plaster) {
+    t.accent = draw([[7, 'white'], [2, 'cream'], [1, 'grey']], roll(23)); t.head = town ? draw(before ? [[5, 'surround'], [3, 'hood'], [2, 'none']] : [[3, 'surround'], [7, 'none']], roll(24)) : draw([[3, 'surround'], [7, 'none']], roll(24));
+    t.band = town && roll(25) < 0.7 ? 1 : 0; t.eaves = town ? 'moulded' : 'boards'; t.base = draw([[4, 'grey'], [3, 'brown'], [2, 'dark'], [1, 'tar']], roll(22));
+  } else if (f.stuff === 'timber') Object.assign(t, { frame: 'natural', base: 'granite', eaves: 'line' });
+  else if (f.stuff === 'wood') Object.assign(t, { accent: colour === 'whiteWood' ? 'own' : 'white', head: 'surround', eaves: 'boards' });
+  else if (!town) Object.assign(t, { accent: f.age === 3 ? draw([[6, 'redBrown'], [4, 'white']], roll(23)) : 'white', eaves: 'boards' });
+  if (old) t.cellar = f.plinth >= 0.5 && (told?.cellar || roll(26) < (town ? 0.5 : 0.6));
+  t.piers = f.age === 1 && roll(27) < 0.6;                    // the others have had a new shopfront, as wide as the house
+  return t;
+}
+
 // What the walls of one building are made of and what is in them. `known` is [use, built] from tools/facades.py.
 // `family` is the same number for houses that were built as one estate, so that they look alike.
 // `told` is what the plan of 1984 says about this very house, see 1998-plan84.json. It wins over the lot.
+// Town houses from before 1957 are 4.4 m a storey and 0.8 m more up to the eaves: that fits 74 of the 98 houses in the
+// plan whose height has been measured. A storey itself is 4 m at most, and what is left over is bare wall.
+const OLD = { storey: 4.4, eaves0: 0.8, cap: 4, plinth: 0.6 }, FORMS = [[52, 'tall'], [24, 'twin'], [18, 'single'], [6, 'transom']];      // forms of windows, as counted there
 export function facade(tags, id, area, H, known, family, told) {
   let [use, built] = known ?? ['other', 0]; if (told?.built) built = told.built < 1957 ? 1 : told.built < 1973 ? 2 : 3; const kind = tags.building, roll = (salt) => hash01(family, salt);
   if (use === 'other' || (use === 'shed' && area > 250)) use = KIND_USE[kind] ?? (area < 60 ? 'shed' : area < 260 && H < 5.5 ? 'small' : H < 5.5 || area > 900 ? 'industry' : 'block');
@@ -152,23 +183,27 @@ export function facade(tags, id, area, H, known, family, told) {
   if (use === 'small' && H > 8 && area > 250) use = 'block';
   const age = built || (use === 'block' || use === 'industry' ? 2 : 1 + Math.floor(roll(11) * 3)), all = FACES[LIKE[use] ?? use][age], same = told?.wall && !told.wall[1] ? all.filter((l) => l[1] === told.wall[0]) : [], list = same.length ? same : all;
   let at = roll(12) * list.reduce((n, l) => n + l[0], 0); const [, stuff, colour] = list.find((l) => (at -= l[0]) < 0) ?? list[0];
-  const f = { use, age, shop: false, stuff, wallCol: WALLS[colour], storey: 2.8, plinth: 0.3, wide: 2.9, upper: 'casement', ground: 'casement', door: 'door', every: 0, balcony: false, attic: 'attic', seed: Math.floor(roll(13) * 250) };
-  if (use === 'small' || use === 'terrace') { if (age >= 2) Object.assign(f, { upper: roll(14) < 0.5 ? 'picture' : 'triple', wide: 3.6 }); f.ground = f.upper; }
-  else if (use === 'block') Object.assign(f, age === 1 ? { upper: 'tall', ground: 'tall', wide: 2.5, storey: 3.1, plinth: 0.6, door: 'maindoor', every: 9 } : { upper: 'triple', ground: 'triple', wide: 3.2, plinth: 0.5, door: 'stairdoor', every: 6, balcony: true });
+  const f = { use, age, shop: false, stuff, wallCol: WALLS[colour], storey: 2.8, cap: Infinity, plinth: 0.3, wide: 2.9, upper: 'casement', ground: 'casement', door: 'door', every: 0, balcony: false, attic: 'attic', seed: Math.floor(roll(13) * 250) };
+  if (use === 'small' || use === 'terrace') { if (age >= 2) Object.assign(f, { upper: roll(14) < 0.5 ? 'picture' : 'triple', wide: 3.6 }); else Object.assign(f, { plinth: 0.5, storey: 3.1, eaves0: 1 }); f.ground = f.upper; f.cap = 3.2; }
+  else if (use === 'block') Object.assign(f, age === 1 ? { upper: draw(FORMS, roll(15)), wide: 2.6, ...OLD, door: 'maindoor', every: 9 } : { upper: 'triple', ground: 'triple', wide: 3.2, plinth: 0.5, door: 'stairdoor', every: 6, balcony: true });
   else if (use === 'industry') Object.assign(f, { upper: 'high', ground: 'high', wide: 4.5, storey: 5.5, plinth: 0.3, door: 'gate', every: 5, attic: 'none' });
   else if (use === 'shed') Object.assign(f, { upper: 'small', ground: 'small', wide: 2.8, plinth: 0.1, door: area >= 15 && H >= 2 ? 'garage' : 'sheddoor', every: area > 45 ? 1 : 0, attic: 'none' });
   else if (use === 'church') Object.assign(f, { upper: 'arch', ground: 'arch', wide: 3.8, storey: 12, plinth: 0.6, door: 'none', attic: 'none' });
   else if (use === 'station') Object.assign(f, { upper: 'arch', ground: 'arch', wide: 3.2, storey: 4.6, plinth: 0.8, door: 'maindoor', every: 7 });
-  else Object.assign(f, age === 1 ? { upper: 'tall', ground: 'tall', wide: 2.6, storey: 3.4, plinth: 0.7, door: 'maindoor' } : { upper: 'ribbon', ground: 'ribbon', wide: 3.2, storey: 3.2, plinth: 0.3, door: 'stairdoor' });
-  if (use === 'shop') Object.assign(f, area > 900 ? { ground: 'high', upper: 'high', wide: 4, storey: 3.6 } : { ground: 'ribbon', upper: 'ribbon', wide: 3.2, storey: 3.4 });      // any kind of business
+  else Object.assign(f, age === 1 ? { upper: draw(FORMS, roll(15)), wide: 2.6, ...OLD, door: 'maindoor' } : { upper: 'ribbon', ground: 'ribbon', wide: 3.2, storey: 3.2, plinth: 0.3, door: 'stairdoor' });
+  if (f.eaves0 !== undefined) f.ground = f.upper;
+  if (use === 'shop' && (age > 1 || area > 900)) Object.assign(f, area > 900 ? { ground: 'high', upper: 'high', wide: 4, storey: 3.6 } : { ground: 'ribbon', upper: 'ribbon', wide: 3.2, storey: 3.4 });      // any kind of business
   if (kind === 'greenhouse') Object.assign(f, { stuff: 'sheet', wallCol: WALLS.sheet, upper: 'glass', ground: 'glass', door: 'none', plinth: 0.1, storey: 2.6, attic: 'none' });
   if (told?.wall) { if (told.wall[1]) Object.assign(f, { stuff: told.wall[0], wallCol: WALLS[told.wall[1]] }); else if (f.stuff !== told.wall[0]) Object.assign(f, { stuff: told.wall[0], wallCol: WALLS[{ brick: 'redBrick', wood: 'whiteWood', timber: 'redBrick' }[told.wall[0]] ?? 'plaster'] }); }
   if (told?.window) Object.assign(f, { upper: told.window, ground: told.window });
   if (told?.bays) f.wide = told.bays;
   if (told?.cellar) f.plinth = 1.1;
-  if (told?.storeys) for (const n of [told.storeys, told.storeys + 1]) { const h = (H - f.plinth) / n; if (h > 2.4 && h < 4.4) { f.storey = h; break; } }      // the plan does not count a storey under the eaves
+  if (told?.storeys) Object.assign(f, { storeys: told.storeys, tall: H, cap: 4 });      // the lower parts of the house, as the wings in the yard, get as many as fit
   if (told?.storey) f.storey = told.storey;
+  if (told?.high) f.cap = told.high;
+  if (told?.fascia !== undefined) f.seed += told.fascia - f.seed % 4;      // the colour of the band over the shop windows
   if (tags.name && WALLS_OF[tags.name]) { const w = { ...WALLS_OF[tags.name] }; if (w.colour) w.wallCol = WALLS[w.colour]; Object.assign(f, w); }
+  f.trim = { ...trimming(f, Object.keys(WALLS).find((name) => WALLS[name] === f.wallCol), roll, told), ...(told?.frame ? { frame: told.frame } : {}), ...told?.trim }; if (told?.attic) f.under = told.attic; if (told?.balustrade) f.parapet = true;
   return f;
 }
 
@@ -180,10 +215,15 @@ const WALLS_OF = {
   'Sten Stensson Sten': { use: 'public', stuff: 'concrete', colour: 'concrete', upper: 'ribbon', ground: 'ribbon', storey: 3.8, balcony: false },      // the older part, for the white one see landmarks.mjs
 };
 
+// The trim of a piece of wall that goes down into the ground, and the material of a mansard.
+export const bareTrim = (f) => trimBytes({ base: f.trim.base }), mansard = material('sheet');
+
 // How one wall is divided. `role` is 'street' (faces a street), 'front' (the wall with the door), 'back', 'side' or 'blind'.
 // Returns what the shader needs, see README.md, and the number of bays.
 export function wallLayout(f, length, H, role) {
-  const plinth = Math.min(f.plinth, H * 0.2), storeys = Math.max(1, Math.min(60, Math.round((H - plinth) / f.storey))), storey = (H - plinth) / storeys;
+  // As many storeys as the plan says, or as fit. What is left under the eaves is bare, or if it is high enough a low storey with small windows, which the plan does not count.
+  const plinth = Math.min(f.plinth, H * 0.2), fits = Math.max(1, Math.min(60, Math.round((H - (f.eaves0 ?? plinth)) / f.storey))), storeys = f.storeys ? Math.min(f.storeys, H < f.tall * 0.8 ? fits : Math.max(1, Math.floor((H - plinth) / 2.4))) : fits;
+  const storey = Math.min(f.cap, (H - plinth) / storeys), over = H - plinth - storeys * storey, attic = f.under !== 'none' && over > (f.under ? 0.8 : 2.05) ? over : 0, left = attic ? 0 : over;
   const bare = role === 'blind' || length < 1.9, bays = bare ? Math.max(1, Math.round(length / 3)) : Math.max(1, Math.round(length / f.wide)), size = length / bays;
   let upper = bare ? 'none' : f.upper, ground = bare ? 'none' : f.ground, special = 'none', first = 0, every = 0;
   if (!bare) {
@@ -192,14 +232,16 @@ export function wallLayout(f, length, H, role) {
     else if (role === 'back' && f.balcony && length > 11 && storeys > 1) { special = 'balcony'; first = 1; every = 3; }
     else if (f.use === 'shed' && length < 4) ground = 'none';
   }
-  return { bays, storey, plinth, size: [Math.round(Math.min(255, size / 0.02)), Math.round(Math.min(255, storey / 0.05)), storeys, Math.round(plinth / 0.02)], kind: [material(f.stuff), bay(upper), bay(ground)], extra: [bay(special), first, Math.min(255, every), f.seed] };
+  const trim = trimBytes({ ...f.trim, pipe: f.trim.pipe && (role === 'front' || role === 'street') }, left), small = bare || upper === 'none' ? 0 : bay(over < 2.6 ? 'small' : 'attic');
+  return { bays, storey, plinth, attic, storeys, trim, size: [Math.round(Math.min(255, size / 0.02)), Math.round(Math.min(255, storey / 0.05)), storeys, Math.round(plinth / 0.02)], kind: [material(f.stuff), bay(upper), bay(ground)], extra: [bay(special), first, Math.min(255, every), f.seed],
+    under: attic && { size: [Math.round(Math.min(255, size / 0.02)), Math.round(attic / 0.05), 1, 0], kind: [material(f.stuff), small, small], extra: [0, 0, 0, f.seed], trim: trimBytes({ ...f.trim, band: 0, head: 'none', pipe: false }) } };
 }
 
 // The gable over a wall: one or two windows in the middle if there is room for them.
 export function gableLayout(f, length, rise, role) {
   const wide = (h) => length * (1 - h / rise), storey = 2.5, roomy = f.attic !== 'none' && role !== 'blind' && rise > 2.4;
   const two = roomy && wide(1.9) > 5.5, one = roomy && !two && wide(1.9) > 1.4; let bays = Math.max(1, Math.round(length / 2.6)); if (bays % 2 === (two ? 1 : 0)) bays++;
-  return { bays, storey, size: [Math.round(Math.min(255, length / bays / 0.02)), 50, 1, 0], kind: [material(f.stuff) + 16, 0, 0], extra: one || two ? [bay(f.attic), two ? bays / 2 - 1 : (bays - 1) / 2, two ? 1 : 0, f.seed] : [0, 0, 0, f.seed], two };
+  return { bays, storey, trim: trimBytes({ ...f.trim, band: 0, pipe: false }), size: [Math.round(Math.min(255, length / bays / 0.02)), 50, 1, 0], kind: [material(f.stuff) + 16, 0, 0], extra: one || two ? [bay(f.attic), two ? bays / 2 - 1 : (bays - 1) / 2, two ? 1 : 0, f.seed] : [0, 0, 0, f.seed], two };
 }
 
 // Places with a number key in the viewer, by their name on the map.

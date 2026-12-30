@@ -19,7 +19,7 @@ const SKIP = new Set(['gravestone', 'shop without a sign', 'shop to let']);     
 
 // `town` has houses [{ id, kind, rings }], roads [{ id, kind, width, line }], things [[kind, x, z]] and yards, as they are built. `use` gives the use of a house.
 export function scoreTown(year, town) {
-  const read = (name) => JSON.parse(readFileSync(`data/years/${year}${name}.json`)), layer = read(''), agents = read('-agents'), heights = read('-heights').buildings, plan84 = read('-plan84'), then = read('-shapes'), closer = read('-closer'), looked = read('-looked').states, roofs = read('-roofs').roofs, hand = read('-confidence');
+  const read = (name) => JSON.parse(readFileSync(`data/years/${year}${name}.json`)), layer = read(''), agents = read('-agents'), heights = read('-heights').buildings, plan84 = read('-plan84'), photos = read('-fronts').houses, then = read('-shapes'), closer = read('-closer'), looked = read('-looked').states, roofs = read('-roofs').roofs, hand = read('-confidence');
   const sheds = new Map(read('-outbuildings').buildings.map((b) => [b.id, b.sure])), first = (v) => (Array.isArray(v) ? v[0] : v), unsettled = new Set([...agents.split.map(first), ...agents.cant_tell.map(first), ...Object.keys(layer.check)]), against = new Set([...Object.keys(agents.against_a_person), ...Object.keys(closer.ask)]);
   const redrawn = (id) => id in layer.shapes || id in then.shapes || id in closer.shapes;
 
@@ -44,6 +44,7 @@ export function scoreTown(year, town) {
   }
   function lookOf(id) {
     const told = plan84.houses[id];
+    if (photos[id]) return told ? [3, 'The plan of 1984 and a photo with a free licence agree on the front.'] : [2, 'The front follows a photo that is later than 1998.'];
     if (told?.some((t) => t.storeys || t.bays)) return [2, 'Walls, roof and windows as the plan of 1984 describes them.'];
     if (told) return [1, 'The walls are from the plan of 1984. The windows are made up by rule.'];
     return [0, id in roofs ? 'Walls and windows are made up by rule. Only the roof follows the aerial photos.' : 'Walls, roof and windows are made up by rule.'];

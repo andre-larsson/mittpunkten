@@ -16,7 +16,7 @@ import { KINDS, ORDER, SYMBOLS, readForecast, windWords, blows } from '../src/fo
 import { Gate } from '../src/gates.js';
 import { walkAll, nearestIn, R } from './check-walks.mjs';
 
-import { MATERIALS, BAYS } from '../src/looks.js';
+import { MATERIALS, BAYS, FRAMES, ACCENTS, HEADS, EAVES } from '../src/looks.js';
 import { WORDS } from '../src/roomlooks.js';
 let failed = 0;
 const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++; };
@@ -27,15 +27,17 @@ const keys = Object.keys(pack.tiles);
 const starts = [pack.spawn, ...pack.places], walking = walkAll(starts);      // begun now, looked at further down
 check(keys.length > 500, `${keys.length} tiles in the pack`);
 
-let triangles = 0, walls = 0, streets = 0, bad = 0, strange = 0, corners = 0; const seen = new Set(['stairwindow']);      // the shader puts that one above every stair door
+let triangles = 0, walls = 0, streets = 0, bad = 0, strange = 0, corners = 0; const trims = [new Set(), new Set(), new Set()], seen = new Set(['stairwindow']);      // the shader puts that one above every stair door
 for (const key of keys) {
   const [i, k] = key.split(',').map(Number), t = pack.tile(i, k);
   for (const m of [t.area, t.line, t.solid]) { if (m.pos.length % 9 || m.col.length !== m.pos.length) bad++; triangles += m.pos.length / 9; }
   if (t.wall) {                                              // every wall must point at things that exist, and have bays of a human size
     const w = t.wall, n = w.pos.length / 3; triangles += n / 3; corners += n;
-    if (n % 3 || w.col.length !== n * 3 || w.spot.length !== n * 2 || [w.size, w.kind, w.extra].some((a) => a.length !== n * 4)) bad++;
+    if (n % 3 || w.col.length !== n * 3 || w.spot.length !== n * 2 || [w.size, w.kind, w.extra, w.trim].some((a) => a.length !== n * 4)) bad++;
     for (let c = 0; c < n * 4; c += 4) {
       if (w.kind[c] % 16 >= MATERIALS.length || w.kind[c + 1] >= BAYS.length || w.kind[c + 2] >= BAYS.length || w.extra[c] >= BAYS.length || !w.size[c] || !w.size[c + 1] || !w.size[c + 2]) strange++;
+      const [frame, accent, head, eaves] = [w.trim[c] % 16, w.trim[c] >> 4, w.trim[c + 1] % 8, w.trim[c + 1] >> 5]; if (frame >= Object.keys(FRAMES).length || accent >= Object.keys(ACCENTS).length || head >= HEADS.length || eaves >= EAVES.length) strange++;
+      trims[0].add(frame); trims[1].add(head); trims[2].add(eaves);
       seen.add(BAYS[w.kind[c + 1]]).add(BAYS[w.kind[c + 2]]).add(BAYS[w.extra[c]]);
     }
   }
@@ -46,6 +48,18 @@ for (const key of keys) {
 check(bad === 0, 'every tile has whole triangles, walls and street names');
 check(strange === 0 && corners > 100000 && BAYS.every((b) => seen.has(b)), `${corners / 3} wall triangles with a known material, and all ${BAYS.length} kinds of bays in use${BAYS.every((b) => seen.has(b)) ? '' : ', except ' + BAYS.filter((b) => !seen.has(b))}`);
 check(triangles > 150000, `${triangles} triangles, ${walls} collision walls, ${streets} named street pieces`);
+
+check(trims[0].size > 6 && trims[1].size === HEADS.length && trims[2].size === EAVES.length, `the fronts have ${trims[0].size} colours of window frames, ${trims[1].size - 1} ways to trim a window and ${trims[2].size} kinds of eaves`);
+
+// The fronts that the plan of 1984 counted have as many windows and storeys as it says, and what a photo shows is told with its source.
+{
+  const { fronts, rows } = JSON.parse(readFileSync('data/work/fronts.json')), off = fronts.filter((f) => f.off), wrong = fronts.filter((f) => !f.off && f.got !== f.want), tall = rows.filter(([, want, got]) => got !== want);
+  check(fronts.length > 90 && off.length <= 10 && !wrong.length, `${fronts.length - off.length - wrong.length} street fronts have the number of windows that was counted in 1984, ${off.length} no longer have the outline they had then${wrong.map((f) => ` ${f.house} ${f.street} ${f.got} for ${f.want}`)}`);
+  check(rows.length > 90 && tall.length <= 1, `${rows.length - tall.length} of ${rows.length} houses in the plan have as many storeys as it says`);
+  const { houses, sources } = JSON.parse(readFileSync('data/years/1998-fronts.json')), names = { head: HEADS, eaves: EAVES, frame: Object.keys(FRAMES), accent: Object.keys(ACCENTS) }, all = Object.entries(houses).flatMap(([id, list]) => list.map((h) => [id, h]));
+  const loose = all.filter(([, h]) => !h.seen || !h.from?.length || h.from.some((name) => !sources[name]) || Object.entries(names).some(([key, list]) => h.trim?.[key] && !list.includes(h.trim[key])));
+  check(all.length > 5 && !loose.length, `${all.length} fronts follow photos, each with a source${loose.map(([id]) => ` not ${id}`)}`);
+}
 
 let mapped = 0, odd = 0, trees = 0, bushes = 0;
 for (const key of keys) {

@@ -3,6 +3,7 @@
 //
 // 1998 is the year that has been looked into, so most is told once, for 1998, and holds for every year:
 //   data/years/1998.json, 1998-*.json   the town of 1998, and what each house looks like
+//   data/years/1998-fronts.json         what photos show of single house fronts. It is laid over the plan of 1984
 //   data/years/lives.json               when houses, streets, woods and the like came and went, and the ones that are on no map of today
 //   data/years/1998-ages.json           the same for what stands outside the centre, as tools/ages.py found it. lives.json wins over it
 //   data/years/<year>-*.json            what was measured or read for another year. It wins over the file of 1998 with the same name
@@ -38,12 +39,20 @@ export function loadYear(year) {
 
   return {
     about, layer, gone, parts, uses, came, past: year < BASE,
-    roofs: both('roofs', 'roofs'), plan84: both('plan84', 'houses'), measured: both('heights', 'buildings'),
+    roofs: both('roofs', 'roofs'), plan84: seen(both('plan84', 'houses'), standing(base('fronts'), there).houses), measured: both('heights', 'buildings'),
     covers: covers(year), relief: relief(year), plants: plants(own),
     crossings: standing(base('crossings'), there), station: standing(base('station'), there), landmarks: standing(base('landmarks'), there), things: things(base('things'), there),
     shops: own('shops', { shops: [] }).shops.length ? own('shops').shops : base('shops').shops.map(([, ...where]) => [null, ...where]),      // where there were shops later is the best guess for where the windows were, but not for what they sold
     graves: standing(base('graves').yards, there), sheds: base('outbuildings').buildings,
   };
+}
+
+// What photos show of a front (1998-fronts.json) laid over what the plan of 1984 says of the same house. A house that was
+// built after the plan, or that is not in it, has only the photo.
+function seen(plan, fronts) {
+  const out = { ...plan };
+  for (const [id, list] of Object.entries(fronts)) for (const front of list) { const same = (e) => !front.built || e.built === front.built, now = (out[id] ?? []).some(same); out[id] = now ? out[id].map((e) => (same(e) ? { ...e, ...front } : e)) : [front]; }
+  return out;
 }
 
 // A file without the parts that had not come yet or were gone, however deep in it they are.

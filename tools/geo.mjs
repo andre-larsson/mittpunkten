@@ -34,8 +34,9 @@ export function centroid(ring) {
 // An open list of points without the closing copy, without repeats and
 // without points that lie on a straight line between their neighbours.
 export function cleanRing(points, straight = 0.02) {
-  let r = points.filter((p, i) => i === 0 || dist(p, points[i - 1]) > 0.01);
-  if (r.length > 1 && dist(r[0], r[r.length - 1]) <= 0.01) r.pop();
+  // Measured outlines are in whole centimetres, so one corner can be written twice, a centimetre apart. Both would look straight below, and the corner be lost.
+  let r = points.filter((p, i) => i === 0 || dist(p, points[i - 1]) > 0.03);
+  if (r.length > 1 && dist(r[0], r[r.length - 1]) <= 0.03) r.pop();
   for (let pass = 0; pass < 2; pass++) {
     r = r.filter((p, i) => {
       const a = r[(i + r.length - 1) % r.length], b = r[(i + 1) % r.length];

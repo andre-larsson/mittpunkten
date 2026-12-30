@@ -94,6 +94,10 @@ for both the appearance and the placement of each object.
 - [ ] Check entrances, recesses, shopfront widths, window proportions and
   spacing, brickwork, roofs, chimneys, gutters, balconies, basement windows
   and exterior stairs. Identify renovations made after 1998.
+  Done so far, for the whole centre: window proportions, spacing and frames,
+  brickwork, gutters and basement windows, from the plan of 1984 and a few
+  photos (README, "Fronts"). Left: entrances, recesses, exterior stairs, and
+  a photo from the 1990s of each house along the walk.
 - [ ] Build a small set of period street objects. Look for telephone booths,
   postboxes, newspaper dispensers, bus shelters, printed timetables, bicycle
   stands, bicycles, parking meters, electrical cabinets and recycling bins.

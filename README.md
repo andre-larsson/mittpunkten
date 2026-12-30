@@ -173,7 +173,8 @@ the station, facing east. It can carry a year too: `#year=1973&x=120&z=-40`.
     data/years/                  what differed in each year, see "The years"
     src/                         the page: three.js, no other libraries
     src/walls.js                 draws brick, windows, doors and shopfronts, and the shader for the walls
-    src/looks.js                 the names of those, shared with the map build
+    src/looks.js                 the names of those, and of the trim and the frames, shared with the map build
+    tools/fronts.mjs             what stands out from a front: a balustrade, dormers, a turret, small gables
 
 The ground plane is x east and z south, in metres from the station. It is a
 local projection, not SWEREF 99 TM.
@@ -508,6 +509,30 @@ door (long, and towards the nearest street), the other street walls, the back, a
 the walls against the house next door, which stay bare. The windows are not
 geometry: the shader divides each wall into bays and storeys and puts a 64 pixel
 picture in each. All pictures are drawn in `src/walls.js`, none comes from a photo.
+A window keeps its own width, and a wide bay has more wall beside it.
+
+### Fronts
+
+Round the windows and between the storeys a front has trim: arches, frames or a row of upright bricks,
+courses, what is under the eaves, a plinth with cellar windows, a downpipe where one house meets the next, and piers
+between the shop windows. The shader draws all of it from four bytes, `wallTrim`. The gutter is geometry.
+What a front looks like is decided in this order:
+
+1. **A photo.** `data/years/1998-fronts.json` has nine map outlines (eight houses) that a photo with a free licence shows, with
+   the source and what is seen in words. The photos were looked at and not copied. Storgatan 1 and 22 also have
+   a photo from before 1998, the other six only later ones, so there the paint can have changed since. The names of the photos are in the file.
+2. **The plan of 1984**, see below: material, storeys, form and colour of the windows, and how many there are on each street.
+   95 street fronts have the number that was counted. 10 more were counted, but the outline of today is not
+   that of the house in the plan, and there the windows are set by rule. 113 of 114 houses have the storeys it says. `npm test` checks both.
+3. **By lot**, with shares counted in the plan for houses from before 1957: 69% of the town houses in it are brick and 22% plaster, 78% of
+   the villas are plaster, and four frames in ten are brown. The plan chose houses worth keeping, so the shares are pulled a little towards the rest of
+   the town. For later houses the shares are guesses.
+
+That old brick houses have arches, courses and teeth of brick under the eaves, and plastered ones frames and a
+moulding, is what the photos of the centre show. Which of the other houses has which is drawn by lot.
+
+An old town house is 4.4 m a storey and 0.8 m more. That fits 74 of the 98 houses in the plan whose height is measured;
+the rule before it fitted 41, and drew a row of windows too many on 43 of them. What is left over is bare wall under the eaves, or a low storey with small windows.
 
 ### What the plan of 1984 says
 
@@ -517,7 +542,7 @@ page and tied to our buildings by the house numbers on its street maps, which we
 outlines, and by address. The result is `data/years/1998-plan84.json`.
 
 - 208 buildings use it, and it wins over what is drawn by lot. Shops, flats, public buildings and
-  industry get everything, villas and terraced homes only their material and year: private homes are
+  industry get everything, with the colour of the window frames (`frame`) and the windows on each street (`axes`). Villas and terraced homes get only their material and year: private homes are
   types, not portraits (André, 2026-12-27: "let private homes stay generic").
 - It is fourteen years older than the game. A house can have been painted or lost its shop since.
 - Where another house stands on the plot now, the entry is kept in `register` but not used.
@@ -626,6 +651,7 @@ to four bytes:
 | `wallSize` | Uint8 × 4 per corner | width of a bay in 2 cm, height of a storey in 5 cm, storeys, height of the plinth in 2 cm |
 | `wallKind` | Uint8 × 4 per corner | material (+ 16: no line under the eaves), bay of the upper floors, bay of the ground floor, light |
 | `wallExtra` | Uint8 × 4 per corner | a special bay (door, balcony), the first one, one in how many (0: once), a number for the luck of the house |
+| `wallTrim` | Uint8 × 4 per corner | colour of the window frames + 16 x colour of the trim, what is round the windows + 8 x courses + 32 x eaves, plinth + 8 x (1 cellar windows, 2 downpipe, 4 piers between shop windows), bare wall under the eaves in 2 cm |
 | `walls` | Int16 × 4 | collision walls: x, z, x, z |
 | `streets` | Int16 × 5 | pieces of named streets: x, z, x, z, index into `names` |
 | `plants` | Int16 × 5 each | x and z from the middle of the tile, height and radius in cm, then 0 for a tree and 1 for a bush. Only where there are any |
@@ -645,8 +671,9 @@ to four bytes:
 - Measured, in the centre (I10 to R19): walls and roofs of 1,750 buildings, trees and
   the ground, see "More than photos". The two halves of a square or a yard can still
   differ in colour where the stone does, as on Stora torg.
-- Not real: the walls. What a house was used for and about when it was built is read from
-  sources in the centre, but its brick, colour, windows and doors are drawn by lot, and the shops
+- Partly real: the walls. About 200 older houses follow the plan of 1984, and eight of them photos, see "Fronts". For the
+  others, what a house was used for and about when it was built is read from
+  sources in the centre, but its brick, colour, windows, trim and doors are drawn by lot. The shops
   are where the register has them today, with blank signs. Outside the centre the age is
   drawn by lot too. The station (red brick, granite, arched windows, tiled roof) follows the county's
   description, and a few houses are made by hand, see "The houses that everybody knows".

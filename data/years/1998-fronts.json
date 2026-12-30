@@ -1,0 +1,257 @@
+{
+ "about": "What photos show of single house fronts, so that these look as they did and not as drawn by lot. Every photo has a free licence or none (public domain), was looked at and not copied, and is named in \"sources\". \"houses\" is map id -> what is seen. It is laid over what the plan of 1984 says (1998-plan84.json, the entry with the same \"built\"), and wins. \"from\" names the photos and \"seen\" what they show, in words. \"trim\" takes the names in src/looks.js: \"head\" what is round the windows, \"accent\" the colour of that and of the courses, \"band\" how many courses, \"eaves\" what is under the roof, \"frame\" the window frames. \"high\" is metres a storey, \"attic\" what is over the top storey the plan counts: \"none\" for bare wall, \"mansard\" for a steep roof with dormers. \"fascia\" is which of the four colours in src/walls.js the band over the shops has. \"balustrade\", \"quoins\", \"dormers\", \"turret\" and \"gablets\" are built by tools/fronts.mjs. Storgatan 1 and 22 also have a photo from before 1998, the other houses only later ones: that the fronts looked the same then is likely for brick and stone, and a guess for paint.",
+ "sources": {
+  "square2006": [
+   "Stora torg, 6 May 2006. Wikimedia Commons, public domain",
+   "https://commons.wikimedia.org/wiki/File:060506TorgmusikKusk.jpg"
+  ],
+  "square2020": [
+   "Stora torg with the hotel, 17 May 2020. News Øresund, CC BY 2.0",
+   "https://commons.wikimedia.org/wiki/File:20200517_Hotell_vid_Stora_Torg_i_Eslov_002_(49913524892).jpg"
+  ],
+  "station2018": [
+   "The bus stop at the station, 5 September 2018. News Øresund, CC BY 2.0",
+   "https://commons.wikimedia.org/wiki/File:20180905_Esl%C3%B6v_Stationsmilj%C3%B8_(44268093715).jpg"
+  ],
+  "corner2018": [
+   "A corner house in Eslöv, 5 September 2018. News Øresund, CC BY 2.0",
+   "https://commons.wikimedia.org/wiki/File:20180905_Lejlighed_Esl%C3%B6v_(44268103505).jpg"
+  ],
+  "storgatan1950": [
+   "Storgatan about 1950. Järnvägsmuseet, public domain",
+   "http://kulturarvsdata.se/S-JVM/photo/JvmKCAC00388"
+  ],
+  "timber2010": [
+   "Storgatan 1 in 1943 and 2010. Riksantikvarieämbetet, public domain and CC BY 2.5",
+   "https://commons.wikimedia.org/wiki/File:Esl%C3%B6v_-_KMB_-_16001000321224.jpg"
+  ]
+ },
+ "houses": {
+  "w265558075": [
+   {
+    "built": 1905,
+    "from": [
+     "square2020"
+    ],
+    "seen": "Köpmansgatan 1. Yellow brick with flat arches over the windows, thin dark courses at the sills and the arches, a stronger one between the floors, small teeth under the eaves, dark brown frames, brick piers beside the shop.",
+    "trim": {
+     "head": "arch",
+     "accent": "darkBrick",
+     "band": 3,
+     "eaves": "corbel",
+     "frame": "brown",
+     "piers": true
+    }
+   }
+  ],
+  "w265558038": [
+   {
+    "built": 1897,
+    "from": [
+     "square2020"
+    ],
+    "seen": "Stora torg 17. One row of tall windows over the shop, and above it a deep frieze of red-brown brick with pale lozenges, on corbels. Thin dark courses.",
+    "high": 4.2,
+    "attic": "none",
+    "trim": {
+     "head": "none",
+     "accent": "redBrown",
+     "band": 3,
+     "eaves": "frieze"
+    }
+   }
+  ],
+  "w265561766": [
+   {
+    "built": 1880,
+    "from": [
+     "square2006"
+    ],
+    "seen": "Stora torg 6. Red brick with white frames round the windows, white corners and a white moulding, and a red mansard roof with three white arched windows in a wide dormer, and narrow ones between them.",
+    "high": 3.6,
+    "dormers": 3,
+    "attic": "mansard",
+    "quoins": true,
+    "trim": {
+     "head": "hood",
+     "accent": "white",
+     "band": 1,
+     "eaves": "moulded",
+     "frame": "white"
+    }
+   }
+  ],
+  "w265561771": [
+   {
+    "from": [
+     "square2006"
+    ],
+    "seen": "The block of flats beside Stora torg 6. Plain brown-red brick, four storeys of windows with two lights and pale frames in even rows, a dark band over all the shop windows.",
+    "wall": [
+     "brick",
+     "brownBrick"
+    ],
+    "fascia": 2,
+    "storeys": 4,
+    "window": "twin",
+    "trim": {
+     "head": "none",
+     "band": 0,
+     "eaves": "line",
+     "frame": "white",
+     "cellar": false,
+     "piers": false
+    }
+   }
+  ],
+  "w265560587": [
+   {
+    "built": 1860,
+    "from": [
+     "station2018",
+     "storgatan1950"
+    ],
+    "seen": "Storgatan 22. Smooth plaster with a moulding over the ground floor and one under the roof, both red-brown, and a balustrade in front of the roof. White frames.",
+    "attic": "none",
+    "high": 4.75,
+    "balustrade": 0.9,
+    "trim": {
+     "head": "none",
+     "accent": "terracotta",
+     "band": 1,
+     "eaves": "moulded",
+     "frame": "white"
+    }
+   }
+  ],
+  "w265560600": [
+   {
+    "stood": [
+     1987,
+     null
+    ],
+    "from": [
+     "station2018"
+    ],
+    "seen": "Bryggaregatan 6, new in 1987. Red brick, dark green frames with two lights, flat pale arches over the windows and pale courses.",
+    "built": 1987,
+    "wall": [
+     "brick",
+     "redBrick"
+    ],
+    "roof": "brown",
+    "window": "twin",
+    "trim": {
+     "head": "lintel",
+     "accent": "sandstone",
+     "band": 1,
+     "eaves": "moulded",
+     "frame": "green",
+     "piers": true
+    }
+   }
+  ],
+  "w1434479665": [
+   {
+    "built": 1899,
+    "from": [
+     "corner2018"
+    ],
+    "seen": "Östergatan 9, the wing along Östergatan. Yellow brick with red brick round the windows and red courses, brown frames, teeth under the eaves, a turret with a red onion dome at the corner and a small gable on each side of it. The photo names no street: the corner, the light, the roof and the number of windows fit only this house in the plan.",
+    "axes": {
+     "Östergatan": 9,
+     "Kvarngatan": 4
+    },
+    "axesSay": "The plan counts 11 windows along Kvarngatan. The map has that front as two houses: 4 windows on this one and 7 on the next are 2.9 m each, as along Östergatan.",
+    "trim": {
+     "head": "toothed",
+     "accent": "redBrick",
+     "band": 3,
+     "eaves": "corbel",
+     "frame": "brown"
+    },
+    "turret": {
+     "corner": [
+      144.87,
+      -178.13
+     ],
+     "inward": [
+      131.7,
+      -187.0
+     ],
+     "in": 1.3,
+     "r": 2.15,
+     "wall": 13.0,
+     "storeys": 3
+    },
+    "gablets": [
+     {
+      "at": [
+       139.4,
+       -178.8
+      ],
+      "wide": 4.2,
+      "high": 3.1
+     },
+     {
+      "at": [
+       145.75,
+       -182.6
+      ],
+      "wide": 4.2,
+      "high": 3.1
+     }
+    ]
+   }
+  ],
+  "w1434479664": [
+   {
+    "built": 1899,
+    "from": [
+     "corner2018"
+    ],
+    "seen": "Östergatan 9, the wing along Kvarngatan. The same house as the one at the corner.",
+    "wall": [
+     "brick",
+     "yellowBrick"
+    ],
+    "roof": "tile",
+    "storeys": 3,
+    "window": "tall",
+    "axes": {
+     "Kvarngatan": 7
+    },
+    "trim": {
+     "head": "toothed",
+     "accent": "redBrick",
+     "band": 3,
+     "eaves": "corbel",
+     "frame": "brown"
+    },
+    "gablets": [
+     {
+      "at": [
+       153.5,
+       -206.2
+      ],
+      "wide": 4.2,
+      "high": 3.1
+     }
+    ]
+   }
+  ],
+  "w265558060": [
+   {
+    "built": 1860,
+    "from": [
+     "timber2010"
+    ],
+    "seen": "Storgatan 1. Black timber with red brick between, two storeys, dark frames with small panes in rows of two and three.",
+    "trim": {
+     "frame": "natural",
+     "base": "granite"
+    }
+   }
+  ]
+ }
+}
