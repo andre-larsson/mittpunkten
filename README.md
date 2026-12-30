@@ -147,6 +147,7 @@ on the pin. `http://localhost:5198/#comment-3` opens at a comment.
 | O | lay an aerial photo on the ground, then the next year, then none |
 | H | hide or show the readout |
 | R | back to the start |
+| I | show or hide the list of keys. One can walk on while it is open |
 
 Fast travel and flying are there to look around the town while it is being built. Who flies
 goes through walls and roofs, but not into the ground, and lands outside the walls. From high up,

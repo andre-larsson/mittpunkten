@@ -188,6 +188,8 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyN') player.ghost = !player.ghost;
   else if (e.code === 'KeyH') { settings.hud = !settings.hud; $('hud').hidden = $('when').hidden = !settings.hud; }
   else if (e.code === 'KeyR') player.place(pack.spawn);
+  else if (e.code === 'KeyI' && !e.ctrlKey && !e.metaKey) $('help').hidden = !$('help').hidden;
+  else if (e.code === 'Escape') $('help').hidden = true;
   else if (e.code === 'KeyG' && $('start').hidden && !e.ctrlKey && !e.metaKey) {
     e.preventDefault(); document.exitPointerLock?.(); player.keys.clear();
     settings.hud = true; $('hud').hidden = $('when').hidden = false; $('goto').hidden = false; $('goto').focus(); $('goto').select();
@@ -219,6 +221,7 @@ async function start(saved = {}) {
   $('credit').textContent = credit = 'Map data © OpenStreetMap contributors, ODbL · Aerial photos, laser scans and building register © Lantmäteriet, CC BY 4.0';
   const photos = await fetch('./map/photos.json').then((r) => r.json()).catch(() => []);
   sheets = new TownMap(photos, { map: $('map'), sheet: $('sheet'), mini: $('mini'), years: $('years'), go: $('mapgo'), under: $('mapunder'), note: $('mapnote'), score: $('mapscore'), card: $('mapplace') }, () => player, (x, z) => { world.update(x, z, 250); const [a, b] = world.openSpot(x, z); player.place({ x: a, z: b, yaw: player.yaw }); });
+  $('help').append($('start').querySelector('table').cloneNode(true));      // the keys, to look at on the way
   settle(town); for (const id of ['when', 'whenever']) travel.buttons($(id), travelTo); travel.mark(town.about);
   for (const [id, light] of [['go', 0], ['gonight', 1], ['gonow', 'real']]) { $(id).disabled = false; $(id).addEventListener('click', (e) => { if (light === 'real') { year.follow(true); night.follow(true); followWeather(true); } else night.want = light; night.wake(); $('start').hidden = true; $('hud').hidden = $('when').hidden = !settings.hud; $('mini').hidden = !map; if (e.pointerType !== 'touch') player.capture(); }); }
   window.kp = { get pack() { return pack; }, travel, travelTo, light: LIGHT, world, player, settings, setFog, resize, renderer, camera, goTo, night, weather, year, shadows, get map() { return map; }, nextPhoto };

@@ -52,6 +52,8 @@ button:disabled { background: none; color: #f2f0e880; border-color: #f2f0e850; c
 table { margin: 20px 0 8px; border-collapse: collapse; font-size: 13px; }
 td { padding: 2px 14px 2px 0; vertical-align: top; }
 td:first-child { opacity: 0.75; white-space: nowrap; }
+#help { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); box-sizing: border-box; max-width: calc(100vw - 24px); padding: 12px 18px; background: #1c2022e6; border-radius: 3px; pointer-events: none; } #help[hidden] { display: none; }
+#help table { width: max-content; max-width: 100%; margin: 0; font-size: min(13px, 2.1vh); }      /* all of it fits in a low window: it does not scroll */
 .small { font-size: 12px; opacity: 0.7; margin: 6px 0 0; }
 #flash { position: fixed; left: 0; right: 0; top: 34px; text-align: center; text-shadow: 0 1px 2px #000, 0 0 6px #0008; pointer-events: none; }
 @media (max-width: 700px) { #credit { left: 12px; } #when { top: 56px; } #flash { top: 96px; } }      /* the credit takes three lines there */
