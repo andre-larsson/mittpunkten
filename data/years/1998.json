@@ -3080,25 +3080,26 @@
    "kind": "yes",
    "outer": [
     [
-     924.2,
+     922.0,
      -302.9
     ],
     [
-     943.5,
+     941.2,
      -309.4
     ],
     [
-     954.2,
+     952.0,
      -279.9
     ],
     [
-     934.9,
+     932.6,
      -273.6
     ]
    ],
    "what": "old north part of the building, before the annex",
    "today": true,
-   "from": "photo check"
+   "from": "photo check",
+   "moved": "to where the laser scans of 2018 and 2025 have it"
   },
   {
    "id": 1016,
@@ -7273,25 +7274,26 @@
    "kind": "yes",
    "outer": [
     [
-     23.5,
-     603.5
+     22.2,
+     605.0
     ],
     [
-     30.2,
-     604.5
+     28.9,
+     606.0
     ],
     [
-     29,
-     617
+     27.8,
+     618.5
     ],
     [
-     22.3,
-     616
+     21.1,
+     617.5
     ]
    ],
    "what": "small building at the street",
    "today": true,
-   "from": "photo check"
+   "from": "photo check",
+   "moved": "to where the laser scans of 2018 and 2025 have it"
   },
   {
    "id": 1187,
@@ -7898,25 +7900,26 @@
    "kind": "yes",
    "outer": [
     [
-     418.5,
-     -939.4
+     417.8,
+     -937.1
     ],
     [
-     430,
-     -942
+     429.2,
+     -939.8
     ],
     [
-     430.8,
-     -935.7
+     430.1,
+     -933.5
     ],
     [
-     419,
-     -933
+     418.2,
+     -930.8
     ]
    ],
    "what": "small shed in the yard north of no. 3",
    "today": true,
-   "from": "photo check"
+   "from": "photo check",
+   "moved": "to where the laser scans of 2018 and 2025 have it"
   },
   {
    "id": 1212,
@@ -10027,25 +10030,26 @@
    "kind": "yes",
    "outer": [
     [
-     -249.8,
-     -850.2
+     -250.6,
+     -848.0
     ],
     [
-     -241.5,
-     -851.8
+     -242.2,
+     -849.5
     ],
     [
-     -240,
-     -846.6
+     -240.8,
+     -844.4
     ],
     [
-     -247.4,
-     -843.8
+     -248.2,
+     -841.5
     ]
    ],
    "what": "small outbuilding",
    "today": true,
-   "from": "photo check"
+   "from": "photo check",
+   "moved": "to where the laser scans of 2018 and 2025 have it"
   },
   {
    "id": 1298,

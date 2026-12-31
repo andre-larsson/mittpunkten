@@ -205,7 +205,7 @@ if (pack.year) {
     const up = walk([V(m, -4), V(m, front - 0.2), V(m, front + 1.5), V((a + b) / 2, (front + back) / 2)], null, 900), held = [[[1.5, -4], [1.5, 3]], [[a - 4, 4], [3, 4]], [[4, back + 4], [4, 4]], [[b + 6, 3], [b - 2, 3]]].map((p) => walk(p.map((q) => V(...q)), null, 400).stuck);
     check(!up.stuck && Math.abs(up.out.at(-1) - up.out[0] - D.floor) < 0.35 && held.every(Boolean), `the stage by Trollsjön: ${up.stuck ? `NO way up, stuck at ${up.stuck.map((v) => v.toFixed(1))}` : `one can walk up the steps on to it, ${(up.out.at(-1) - up.out[0]).toFixed(2)} m`}, and ${held.filter(Boolean).length} of ${held.length} other ways are shut`); }
   check(!pack.places.some((p) => /bibliotek|museum/i.test(p.name)) && !JSON.parse(readFileSync('public/map/1998/plan.json')).marks.some(([word]) => /museum|bibliotek/i.test(word)), 'no library and no museum yet: both opened in 2000');
-  for (const { name, at: [x, z] } of L.sculptures) {
+  for (const { name, at: [x, z] } of L.sculptures.filter(({ stood: [from, to] }) => from <= pack.year && pack.year <= (to ?? 9999))) {
     world.update(x, z, 60); const on = (r, n) => [x + Math.cos(n * Math.PI / 6) * r, z + Math.sin(n * Math.PI / 6) * r], ring = walk([...Array(13)].map((_, n) => on(4.2, n)), null, 700), through = [0, 3, 6, 9].map((n) => walk([on(4.2, n), [x, z]], null, 120).stuck);
     check(!ring.stuck && through.every(Boolean), `${name}: ${ring.stuck ? `NO way round it, stuck at ${ring.stuck.map((v) => v.toFixed(1))}` : 'one can walk round it'}, and ${through.filter(Boolean).length} of 4 walks end at it`);
   }

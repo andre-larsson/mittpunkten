@@ -38,7 +38,7 @@ export function loadYear(year) {
   const parts = new Map(today ? [] : Object.entries(then.parts).filter(([id]) => !then.decided[id]));
 
   return {
-    about, layer, gone, parts, uses, came, past: year < BASE,
+    about, layer, gone, parts, uses, came, past: year < BASE, moved: read('moved.json').moved,
     roofs: both('roofs', 'roofs'), plan84: seen(both('plan84', 'houses'), standing(base('fronts'), there).houses), measured: both('heights', 'buildings'),
     covers: covers(year), relief: relief(year), plants: plants(own),
     crossings: standing(base('crossings'), there), station: standing(base('station'), there), landmarks: standing(base('landmarks'), there), things: things(base('things'), there),

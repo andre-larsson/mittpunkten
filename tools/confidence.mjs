@@ -21,6 +21,7 @@ const SKIP = new Set(['gravestone', 'shop without a sign', 'shop to let']);     
 export function scoreTown(year, town) {
   const read = (name) => JSON.parse(readFileSync(`data/years/${year}${name}.json`)), layer = read(''), agents = read('-agents'), heights = read('-heights').buildings, plan84 = read('-plan84'), photos = read('-fronts').houses, then = read('-shapes'), closer = read('-closer'), looked = read('-looked').states, roofs = read('-roofs').roofs, hand = read('-confidence');
   const sheds = new Map(read('-outbuildings').buildings.map((b) => [b.id, b.sure])), first = (v) => (Array.isArray(v) ? v[0] : v), unsettled = new Set([...agents.split.map(first), ...agents.cant_tell.map(first), ...Object.keys(layer.check)]), against = new Set([...Object.keys(agents.against_a_person), ...Object.keys(closer.ask)]);
+  const moved = JSON.parse(readFileSync('data/years/moved.json')).moved;
   const redrawn = (id) => id in layer.shapes || id in then.shapes || id in closer.shapes;
 
   function wasThere(id) {
@@ -40,6 +41,7 @@ export function scoreTown(year, town) {
     if (sure && redrawn(id)) return [2, 'Drawn from the photo of 1998, with heights from the laser scans of 2018 and 2025.'];
     if (sure === 2) return [3, 'Laser scans of 2018 and 2025 agree. A change before 2018 would not show.'];
     if (sure) return [2, 'Measured by laser, but in one scan only or with a rough fit.'];
+    if (id in moved) return [2, 'The map of today has it in the wrong place. The building register and the photos of 1998 and 2026 have it here. The height is a guess from the kind of house.'];
     return [1, redrawn(id) || id.startsWith('added-') ? 'Drawn from the photo of 1998, good to 1 to 3 m. The height is a guess from the kind of house.' : 'The outline is that of today. The height is a guess from the kind of house.'];
   }
   function lookOf(id) {

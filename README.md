@@ -274,10 +274,9 @@ descriptions and photos that were looked at and not copied.
 The sizes of windows, doors and buttresses are read off photos, good to about half a metre. One cannot go inside.
 
 `tools/sculptures.mjs` makes five sculptures and fountains that stood on the squares: Snäckfågel, Leda och svanen,
-Vattenlek, Äventyret and Granitblomman. The first two follow a photo loosely. Granitblomman is measured in photos from
-two directions, and its height and its spot come from the laser scans. The other two are stand-ins, because
-only their names, makers and squares are known. Their spots are read off the aerial photos, and those of Snäckfågel
-and Äventyret are guesses.
+Vattenlek, Äventyret and Granitblomman. Leda och svanen follows a photo loosely. Granitblomman is measured in photos from
+two directions, the other three in one photo each on the municipality's pages, so that their backs are guesses. The laser scans
+have all of them but Leda och svanen. Snäckfågel stands in another part of Stora torg in 2026, and Vattenlek is in store then.
 
 ### What places are for
 
@@ -385,6 +384,7 @@ are made from it, so most things are written down once:
 |---|---|
 | `index.json` | which years there are, and where the game begins |
 | `1998.json`, `1998-*.json` | the town of 1998. It holds for every year, unless one of the files below says something else |
+| `moved.json` | houses that the map of today has in the wrong place, how far to move them, and what shows it. It holds for all years |
 | `lives.json` | when things came and went. `first`: the first photo that shows a thing which stood in 1998. `houses`, `roads`, `tracks`, `areas` (woods, ponds and fields): what is on no map of today, drawn from the photos. `grounds`: sand pitches and courts that the programs took for a lawn |
 | `1998-ages.json` | the same as `first` for what stands outside the centre, as `tools/ages.py` found it. `lives.json` wins over it |
 | `<year>-*.json`, `<year>-*.gz` | what was measured or read for that year alone. It wins over the file of 1998 with the same name |

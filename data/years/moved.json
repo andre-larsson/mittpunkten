@@ -1,0 +1,31 @@
+{
+  "about": "Houses that the map of today has in the wrong place, for all years: how many metres to move them to the east and to the south. tools/years.mjs reads it and tools/build-map.mjs moves the outline before anything else is done with it. Found on 2026-12-31 by laying every outline of the map over the laser scans and over the building register, and then looking at each one that was 2 m or more off. Rerun tools/heights.py after a change here, because it measures inside the outline. Left as they are: houses in a row where the test only slid along the row, and the farms in the north-west (w26855...), where the register says 2 to 4 m but the photos of 1998 and 2026 say that the map is right.",
+  "seenSays": "\"laser\": the roof stands there in both scans, of 2018 and 2025. \"register\": the building register has a house of the same size and shape there, and the photos of 1998 and 2026 show the roof there.",
+  "moved": {
+    "w1086174110": { "by": [1.25, -3.75], "seen": "laser" },
+    "w192576669": { "by": [-2, 0], "seen": "laser" },
+    "w268366914": { "by": [2, 1], "seen": "laser" },
+    "w1086174109": { "by": [2.5, -2.25], "seen": "laser" },
+    "w268253294": { "by": [3.75, 0.5], "seen": "laser" },
+    "w268366942": { "by": [2, 0.5], "seen": "laser" },
+    "w265561754": { "by": [-1.75, -1.5], "seen": "laser" },
+    "w1086174105": { "by": [2.5, -1.5], "seen": "laser" },
+    "w265583586": { "by": [-1.5, -1.5], "seen": "laser" },
+    "w268330960": { "by": [-1, 3.5], "seen": "laser" },
+    "w266859685": { "by": [-0.5, -2.5], "seen": "laser" },
+    "w1086174108": { "by": [1.5, -2.5], "seen": "laser" },
+    "w1086056639": { "by": [1, -3], "seen": "laser" },
+    "w1435857384": { "by": [-2.5, -1.5], "seen": "laser" },
+    "w266597128": { "by": [-3.6, 4.9], "seen": "register" },
+    "w266597168": { "by": [-2.3, 5.5], "seen": "register" },
+    "w266597155": { "by": [-4.1, 4.4], "seen": "register" },
+    "w266597140": { "by": [-0.3, 5.5], "seen": "register" },
+    "w267197265": { "by": [-2.7, 2.2], "seen": "register" },
+    "w267197277": { "by": [-2.8, 2], "seen": "register" },
+    "w267197280": { "by": [-2.7, 1.9], "seen": "register" },
+    "w267197284": { "by": [-2.6, 2.4], "seen": "register" },
+    "w267197287": { "by": [-3, 1.9], "seen": "register" },
+    "w268221172": { "by": [-3, 0.3], "seen": "register" },
+    "w1361752507": { "by": [-2.4, 0.6], "seen": "register" }
+  }
+}

@@ -49,7 +49,7 @@ const raw = JSON.parse(gunzipSync(readFileSync('data/raw/eslov.osm.json.gz')));
 const project = G.projector(ORIGIN.lat, ORIGIN.lon);
 const pts = (geometry) => geometry.filter(Boolean).map((g) => project(g.lat, g.lon));
 // What is known about the year: what to leave out of today's map, what to put back, and how it looked. See tools/years.mjs.
-const { about: ABOUT, came, layer, gone, parts, roofs, plan84: PLAN84, measured, covers, uses, relief, plants, past, crossings, station: STATION, landmarks: LANDMARKS, things: THINGS, shops: SHOPS, graves, sheds } = loadYear(YEAR);
+const { about: ABOUT, came, layer, gone, parts, roofs, plan84: PLAN84, measured, covers, uses, relief, plants, past, crossings, station: STATION, landmarks: LANDMARKS, things: THINGS, shops: SHOPS, graves, sheds, moved } = loadYear(YEAR);
 const coverAt = (x, z) => { for (const c of covers) { const i = Math.floor(x - c.x), k = Math.floor(z - c.z); if (i >= 0 && k >= 0 && i < c.width && k < c.height) return c.cells[k * c.width + i]; } return 0; };
 // Ground that somebody has looked at and found to be another kind than the squares say. `over` is which kinds it goes over: only paving, if nothing else is said.
 for (const { outer, holes = [], cover, over = [4] } of layer.grounds) for (const c of covers) for (let k = 0; k < c.height; k++) for (let i = 0; i < c.width; i++) if (over.includes(c.cells[k * c.width + i]) && G.pointInRing([c.x + i + 0.5, c.z + k + 0.5], outer) && !holes.some((h) => G.pointInRing([c.x + i + 0.5, c.z + k + 0.5], h))) c.cells[k * c.width + i] = cover;
@@ -161,7 +161,7 @@ function relationPolys(e) {
 function polysOf(e) {
   if (e.type === 'relation') return relationPolys(e);
   if (!closed(e)) return [];
-  const outer = G.cleanRing(pts(e.geometry));
+  const [dx, dz] = moved[key(e)]?.by ?? [0, 0], outer = G.cleanRing(pts(e.geometry)).map(([x, z]) => [x + dx, z + dz]);      // some houses stand in the wrong place on the map of today
   return outer.length >= 3 ? [{ outer, holes: [] }] : [];
 }
 
