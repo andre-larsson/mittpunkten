@@ -1,5 +1,5 @@
 {
- "about": "When things came and went, for every year that is not 1998. `first` is the first year whose photo shows a thing that stood in 1998: it wins over the ages in 1998-uses.json and 1998-ages.json, which programs found, and it is the only place that knows about parks, ponds, parking lots, fences and hedges. `houses`, `roads`, `tracks` and `areas` (woods, ponds and fields) are on no map of today: they are drawn from the photos. Fields are listed for 1998 only, because tools/cover-year.py finds those of the older years in the photo itself. `stood` is the first and the last photo that shows them, and they are built for every year from the one to the other. `grounds` is ground that the programs took for something else, such as a sand pitch that they took for a lawn. `cover` is the kind that it is, by its number in tools/cover.py: 4 is paving, 6 is gravel and sand. Trees and houses on it stay, bushes go. `shapes` is things that had another outline in an old year than in 1998.",
+ "about": "When things came and went, for every year that is not 1998. `first` is the first year whose photo shows a thing that stood in 1998: it wins over the ages in 1998-uses.json and 1998-ages.json, which programs found, and it is the only place that knows about parks, ponds, parking lots, fences and hedges. `last` is the last year that shows a house which the map of today still has, though it is gone: neither the laser scan of 2025 nor the photo of 2026 has it. 0 is a house that is in no photo at all. `houses`, `roads`, `tracks` and `areas` (woods, ponds and fields) are on no map of today: they are drawn from the photos. Fields are listed for 1998 only, because tools/cover-year.py finds those of the older years in the photo itself. `stood` is the first and the last photo that shows them, and they are built for every year from the one to the other. `grounds` is ground that the programs took for something else, such as a sand pitch that they took for a lawn. `cover` is the kind that it is, by its number in tools/cover.py: 4 is paving, 6 is gravel and sand. Trees and houses on it stay, bushes go. `shapes` is things that had another outline in an old year than in 1998.",
  "first": {
   "Esl\u00f6vs Stadshus": 1998, "Esl\u00f6vshallen": 1973, "Nya Vattentornet": 1973, "added-1012": 1973, "added-1014": 1998, "added-1017": 1998, "added-1047": 1998, "added-1050": 1998,
   "added-1061": 1998, "added-1087": 1973, "added-1123": 1998, "added-1131": 1998, "added-1165": 1998, "added-1181": 1957, "added-1185": 1957, "added-1230": 1973,
@@ -215,6 +215,11 @@
   "w94342098": 1998, "w94342102": 1973, "w94343621": 1973, "w94343631": 1973, "w94343634": 1973, "w94343645": 1973, "w94343648": 1998, "w94343655": 1973,
   "w94343656": 1973, "w94343661": 1998, "w94343662": 1998, "w94343665": 1998, "w94344427": 1998, "w94369068": 1998, "w94372857": 1998, "w94508249": 1998,
   "w94508252": 1998, "w94510851": 1957, "w94510854": 1957, "w94510857": 1998, "w94510859": 1998
+ },
+ "last": {
+  "w1442316379": 0, "w1445295603": 0, "w267000178": 1998, "w268330966": 1998, "w267260565": 1998, "w267260580": 1998, "w265194115": 1998, "w268330964": 1998,
+  "b366797648": 1998, "b3747885683": 1998, "w266465869": 1998, "w268253321": 2018, "w268078982": 2018, "w268253284": 2018, "w268078970": 2018, "w268330963": 2018,
+  "w268330971": 2018, "w268210998": 2018, "w268546886": 2018, "w1363864216": 2018, "w268548198": 2018, "w265575348": 2018, "w266155963": 2018, "b429252416": 2018
  },
  "houses": [
   {"id": 9001, "kind": "house", "use": "small", "outer": [[-795.7, -860.3], [-764.9, -861.2], [-764.8, -856.8], [-795.6, -856.0]], "stood": [1973, 1973]},

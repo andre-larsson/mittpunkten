@@ -161,7 +161,7 @@ function relationPolys(e) {
 function polysOf(e) {
   if (e.type === 'relation') return relationPolys(e);
   if (!closed(e)) return [];
-  const [dx, dz] = moved[key(e)]?.by ?? [0, 0], outer = G.cleanRing(pts(e.geometry)).map(([x, z]) => [x + dx, z + dz]);      // some houses stand in the wrong place on the map of today
+  const [dx, dz] = moved[key(e)]?.by ?? [0, 0], outer = moved[key(e)]?.outer ?? G.cleanRing(pts(e.geometry)).map(([x, z]) => [x + dx, z + dz]);      // some houses stand in the wrong place on the map of today
   return outer.length >= 3 ? [{ outer, holes: [] }] : [];
 }
 
@@ -507,7 +507,7 @@ function addBuilding(e, poly) {
 // The second half waits until every building and street is known.
 function build(e, house, t, s, H, laser, known, outer, holes, area, c, edges) {
   if (s.roof === 'slab') {                                   // a roof on posts: petrol stations, carports
-    const fuel = THINGS.fuel.some((f) => f.canopy === house.id), top = laser?.parts[0].wall ?? H, under = top - (fuel ? 0.75 : 0.3); lift = floorOf(outer, []);
+    const fuel = THINGS.fuel.some((f) => f.canopy === house.id), top = laser ? laser.parts[0].wall + laser.parts[0].rise / 2 : H, under = top - (fuel ? 0.75 : 0.3); lift = floorOf(outer, []);
     for (const [a, b] of edges(outer)) wall(t, a, b, under, top, fuel ? [214, 212, 204] : s.wallCol);
     lid(t, { outer, holes: [] }, top, s.roofCol); lid(t, { outer, holes: [] }, under, fuel ? [206, 204, 196] : dark(s.wallCol, 0.8), DOWN);
     house.canopy = { H: top, under, lift }; return;

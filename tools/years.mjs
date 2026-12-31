@@ -29,6 +29,7 @@ export function loadYear(year) {
   const first = (id) => lives.first[id] ?? ages[id] ?? [0, 0, 1973, BASE][uses[id]?.[1] ?? 0], came = (id) => first(id) <= year, today = year > BASE;
   const gone = new Set(today ? [] : [...then.gone.buildings, ...then.gone.ways, ...then.gone.areas]);
   if (year < BASE) for (const id of new Set([...Object.keys(uses), ...Object.keys(ages), ...Object.keys(lives.first)])) if (!came(id)) gone.add(id);
+  for (const [id, last] of Object.entries(lives.last)) if (last < year) gone.add(id);      // the map of today still has some houses that are gone
   if (!today) for (const h of lives.houses) uses[`added-${h.id}`] = [h.use, h.stood[0] <= 1957 ? 1 : 2];
   const layer = {
     added: today ? [] : [...then.added.filter((b) => came(`added-${b.id}`)), ...lives.houses.filter(there)],

@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Measures the buildings of an area from the laser scans of 2018 and 2025.
+"""Measures the buildings of the town from the laser scans of 2018 and 2025.
 
-    python3 tools/heights.py            (after npm run detail, tools/guess.py and tools/build-map.mjs)
+    python3 tools/heights.py            (after npm run detail, npm run laser, tools/guess.py and tools/build-map.mjs)
+
+It takes every part of the town that has laser scans in data/raw/detail, the centre first.
 
 Out: data/years/1998-heights.json       map id -> parts and sure
      parts  one, or several for a building with wings or steps, which then have their own outline (rings):
@@ -12,7 +14,7 @@ Out: data/years/1998-heights.json       map id -> parts and sure
      sure   2: both flights agree; 1: only one flight, or a rough fit
 Buildings that both flights missed (torn down before 2018) are not in the list.
 """
-import json, os
+import glob, json, os
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
@@ -246,22 +248,47 @@ def work(job):
     return i, {k: measure(x, ring, holes, church) for k, x in p.items()}
 
 
+CENTRE = 'i10_to_r19'
+
+
+def treetop(i, m):
+    """A shed or a garage of the building register (their ids begin with b) that seems to be higher than any of them is: the laser hit the tree above it."""
+    return i[0] == 'b' and max(q['wall'] for q in m['parts']) > 4.5
+
+
+def parts_of_town():
+    """The folders with laser scans. They overlap by 60 m, so a building is taken from the first one that has all of it."""
+    names = sorted({os.path.basename(os.path.dirname(p)) for p in glob.glob('data/raw/detail/*/laser-*.json')}); return sorted(names, key=lambda n: n != CENTRE)
+
+
 def main():
-    os.makedirs('data/work/detail', exist_ok=True); A = Area(); g = A.ground(); flights = {k: Points(A, A.laser(k, g)) for k in ('18', '25')}
+    os.makedirs('data/work/detail', exist_ok=True); raw, over, seen = {}, set(), set()
+    for name in parts_of_town(): measure_part(name, raw, over, seen)
+    write(raw, over, seen)
+
+
+def measure_part(name, raw, over, seen):
+    A = Area(name); g = A.ground(); flights = {k: Points(A, A.laser(k, g)) for k in ('18', '25')}
     f = json.load(open('data/work/features.json')); gone = set(json.load(open('data/years/1998.json'))['gone']['buildings']); newer = [np.array(b['outer'], float) for b in f['buildings'] if b['id'] in gone]
-    x1, z1 = A.x0 + A.w * A.step, A.z0 + A.h * A.step; jobs, over, seen = [], [], 0
+    x1, z1 = A.x0 + A.w * A.step, A.z0 + A.h * A.step; jobs = []
     for i, ring, holes, b in buildings():
         lo, hi = ring.min(0), ring.max(0)
-        if lo[0] < A.x0 or lo[1] < A.z0 or hi[0] > x1 or hi[1] > z1: continue
-        seen += 1; holes = [np.array(h, float) for h in holes]
-        if i.startswith('added') and (not b.get('today') or replaced(ring, newer)): over.append(i); continue      # what the laser saw there is something else
+        if i in seen or lo[0] < A.x0 or lo[1] < A.z0 or hi[0] > x1 or hi[1] > z1: continue
+        seen.add(i); holes = [np.array(h, float) for h in holes]
+        if i.startswith('added') and (not b.get('today') or replaced(ring, newer)): over.add(i); continue      # what the laser saw there is something else
         jobs.append((i, ring, holes, b.get('kind') in ('church', 'chapel') or 'kyrka' in (b.get('name') or '').lower(), {k: x.within([ring] + holes) for k, x in flights.items()}))
-    with ProcessPoolExecutor(8) as ex: raw = dict(ex.map(work, jobs, chunksize=12))
-    out = {}
+    with ProcessPoolExecutor(12) as ex: raw.update(ex.map(work, jobs, chunksize=12))
+    print(name, len(jobs), 'buildings', flush=True)
+
+
+def write(raw, over, seen):
+    out, hidden = {}, 0
     for i, m in raw.items():
         a, c = m['18'], m['25']
         if not a and not c: continue
         agree = bool(a and c and abs(a['height'] - c['height']) < 0.6)
+        if not (agree and min(a['err'], c['err']) < 0.5): a, c = (k if k and not treetop(i, k) else None for k in (a, c)); agree = agree and bool(a and c)
+        if not a and not c: hidden += 1; continue
         best = min((a, c), key=lambda k: k['err']) if agree else (a or c)                  # when they differ, the older flight is nearer to 1998
         best = next((k for k in (a, c) if k and k['hut']), best); parts = []
         for q in best['parts']:
@@ -273,7 +300,7 @@ def main():
         out[i] = dict(parts=parts, sure=2 if agree and best['err'] < 0.5 else 1)
     json.dump({'about': 'Measured from the laser scans of 2018 and 2025 (© Lantmäteriet, CC BY 4.0) by tools/heights.py. Metres.', 'buildings': out}, open('data/years/1998-heights.json', 'w'), separators=(',', ':'))
     json.dump(raw, open('data/work/detail/heights-raw.json', 'w')); kinds = Counter(p['roof'] for b in out.values() for p in b['parts'])
-    print(f"{seen} buildings in the area, {len(out)} measured ({sum(b['sure'] == 2 for b in out.values())} sure), {len(over)} known to be gone today, {seen - len(out) - len(over)} not found | {sum(len(b['parts']) > 1 for b in out.values())} in several parts, {sum(kinds.values())} roofs:", dict(kinds))
+    print(f"{len(seen)} buildings, {len(out)} measured ({sum(b['sure'] == 2 for b in out.values())} sure), {len(over)} known to be gone today, {hidden} sheds under trees left out, {len(seen) - len(out) - len(over) - hidden} not found | {sum(len(b['parts']) > 1 for b in out.values())} in several parts, {sum(kinds.values())} roofs:", dict(kinds))
 
 
 if __name__ == '__main__': main()

@@ -74,8 +74,8 @@ login, and names the products that the account has no access to yet.
 `npm run laser` fetches only the laser scans and the ground heights, for the eight parts of the town grid round
 the centre: about 1.2 GB on the disk, the parts with the most houses first. It can be stopped and run again, and
 what is done is kept. `npm run laser -- --list` says what there is and what is here already, without a login,
-and `npm run laser -- "A10 to H19"` takes one part. No other tool reads these parts yet: they are for checking
-where the houses outside the centre stand, and how high they are.
+and `npm run laser -- "A10 to H19"` takes one part. `tools/heights.py` and `tools/newer.py`
+measure the houses of every part that is here. The trees and the ground outside the centre are not measured yet.
 
 It lands in `data/raw/detail/<area>/` (not in git). `.pts` is 8 bytes a point: x and
 y from the south-west corner in steps of 4 cm, height in cm above `base` (uint16
@@ -86,7 +86,7 @@ The laser reader is `tools/laser.mjs`.
 200 MB. They are the same photos as in the table (Ortofoto Nedladdning), it asks for the same login, and
 they land in `data/raw/old/` (not in git). A file that is finished is not fetched again.
 
-`npm run measure` turns it into the 1998 town (so far the centre only):
+`npm run measure` turns it into the 1998 town (the heights of houses for every part of the town that has laser scans, the rest for the centre only):
 
 - `tools/heights.py` fits walls and a roof to the laser points over every building of
   the 1998 layer, and cuts a building with wings or steps into parts. Out:
@@ -288,7 +288,7 @@ descriptions and photos that were looked at and not copied.
 - **Solglöd**, the painted gable at the corner of Kanalgatan and Västergatan (L13), from 1986: drawn anew and much simpler than the real one.
 - **Trollsjögården** (H14), the care home: three wings of red brick with two floors round a courtyard with a pond. It is built like
   all other houses, from the data file; the dark red window bays and the roofs over the doors are made by hand. Its shape is from the
-  aerial photos and its looks from a later photo of the courtyard. The sides to the street are a guess.
+  aerial photos, its heights from the laser scans and its looks from a later photo of the courtyard. The sides to the street are a guess.
   In 1973 its forerunner stands on the same ground: eleven houses and links, read off the photo of that year, with heights from their
   shadows. The yellow brick, the windows and the doors are a guess.
 
@@ -410,8 +410,8 @@ are made from it, so most things are written down once:
 |---|---|
 | `index.json` | which years there are, and where the game begins |
 | `1998.json`, `1998-*.json` | the town of 1998. It holds for every year, unless one of the files below says something else |
-| `moved.json` | houses that the map of today has in the wrong place, how far to move them, and what shows it. It holds for all years |
-| `lives.json` | when things came and went. `first`: the first photo that shows a thing which stood in 1998. `houses`, `roads`, `tracks`, `areas` (woods, ponds and fields): what is on no map of today, drawn from the photos. `grounds`: sand pitches and courts that the programs took for a lawn |
+| `moved.json` | houses that the map of today has in the wrong place, how far to move them or the right outline, and what shows it. It holds for all years |
+| `lives.json` | when things came and went. `first`: the first photo that shows a thing which stood in 1998. `last`: the last one that shows a house which the map of today still has, though it is gone. `houses`, `roads`, `tracks`, `areas` (woods, ponds and fields): what is on no map of today, drawn from the photos. `grounds`: sand pitches and courts that the programs took for a lawn |
 | `1998-ages.json` | the same as `first` for what stands outside the centre, as `tools/ages.py` found it. `lives.json` wins over it |
 | `<year>-*.json`, `<year>-*.gz` | what was measured or read for that year alone. It wins over the file of 1998 with the same name |
 
@@ -440,7 +440,7 @@ To make the files of a year again:
     python3 tools/terrain.py 1957           # the heights of the ground. 1973 has the same, 2026 has its own
     python3 tools/outer-trees.py            # 1998 and 2026 together: the trees outside the centre. `test` says how good it is
     python3 tools/outer-ground.py           # 1998 and 2026 together, after the trees: the ground outside the centre. It has a `test` too
-    python3 tools/newer.py                  # 2026 only: heights, roofs and use of the houses built after 1998
+    python3 tools/newer.py                  # 2026 only: heights and roofs of the houses built after 1998, and their use in the centre
     python3 tools/shops.py 2026             # 2026 only: the shops of today
     node tools/build-map.mjs                # once more, with the new ground
 
@@ -729,8 +729,8 @@ to four bytes:
 
 ## Known gaps
 
-- Outside the centre there are no measured heights: Harjagersvägen, Ellingevägen,
-  Trollenäsvägen and Östra vägen still cross the railway on the level.
+- Outside the centre the houses are measured, but not where a road dips under the railway: Harjagersvägen, Ellingevägen,
+  Trollenäsvägen and Östra vägen still cross it on the level.
 - What the shops sold is known from 2013 at the earliest. The petrol prices and the parked cars are made up.
 - The luggage tunnel under the station is a closed door. Where it stood is a guess.
 - The waiting room, the ticket office and the other rooms of the station are doors too.
