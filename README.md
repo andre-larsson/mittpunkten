@@ -706,6 +706,8 @@ to four bytes:
 - Disused and abandoned tracks are left out.
 - Outside the centre, the trees of 1998 and 2026 are read from the photos by a program. Woods, parks, rows and hedgerows
   are mostly right, a single tree in a garden is often missed or made up, and heights are guesses. There are no bushes there.
+  In the centre the laser finds the trees of 2026, also the bare ones. The files of the outskirts were learned from an older list, which lacked the bare trees. Learned from the
+  new one, `tools/outer-trees.py` finds more of the trees but is wrong more often, so they were left as they are.
 - The ground there is read by a program too. In a test in the centre it was right for nine of ten square metres of grass and of paving.
   Gravel and asphalt are told apart by the colours of 2026, so in 1998 that is a guess where something has been built since.
 - `tools/cover.py` takes it for granted that a pitch is a lawn. The sand pitches of the centre are put right by hand, in `grounds` in

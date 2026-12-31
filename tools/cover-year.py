@@ -12,7 +12,7 @@ photo of the year clearly shows something else. Where they did not stand, only t
 What a street, a lawn and a tree look like in the photo is learned from the streets of that year and from the lawns and trees of 1998.
 Outside the centre nothing is known of the ground in 1998. There the photo is read with what was learned in the centre, land that no house is near
 is a field, however light or dark it is, and a tree must stand out from the ground around it.
-For 2026 the laser of 2025 knows the trees. For the old years a tree was lower than in 1998, and how much is worked out from how trees grow.
+For 2026 the laser of 2025 alone knows the trees, because the photo is from April and most of them are bare in it. For the old years a tree was lower than in 1998, and how much is worked out from how trees grow.
 """
 import glob, gzip, json, sys
 import numpy as np
@@ -99,12 +99,15 @@ def old_trees(s, points):
     return out
 
 
-def new_trees(s, points):
-    """Trees of today: what the laser of 2025 finds high and the photo finds green."""
+def new_trees(s):
+    """Trees of today: what the laser of 2025 finds high and can see into. A crown lets a part of nearly every pulse through, also without its leaves, and
+    a roof does not: of the sure trees 98 in 100 do so for more than 0.8 of the points, and of the roofs 98 in 100 for less than 0.2. The photo has no say.
+    It is from April, and most trees are bare in it."""
     fine = Area(AREA); p = fine.laser('25', fine.ground()); p = p[p[:, 3] != 17]; r, c = s.A.cell(p[:, 0], p[:, 1]); s.top = np.zeros(s.shape, np.float32); np.maximum.at(s.top, (r, c), p[:, 2])
+    high = p[:, 2] > 2; hits, through = (np.bincount(r[k] * s.shape[1] + c[k], minlength=s.top.size).reshape(s.shape) for k in (high, high & (p[:, 4] == 0)))
     tall = np.where(~grow(s.houses, 1) & ~grow(s.rails, 3), s.top, 0); mask = grow(shrink(tall > 2.8, 1), 1) & (tall > 2); h = np.where(mask, tall, 0)
-    tops = peaks(h, 3.2, lambda t: min(6, 1.6 + 0.2 * t)); own = crowns(tops, h, mask, lambda t: min(9, 2.2 + 0.32 * t)); k = own >= 0; n = np.bincount(own[k], minlength=len(tops)); sure = np.bincount(own[k], points[k], len(tops)) / np.maximum(n, 1)
-    return [[round(float(s.A.x0 + j + .5), 1), round(float(s.A.z0 + i + .5), 1), round(float(h[i, j]), 1), round(float(min(8, max(0.8, np.sqrt(m / np.pi)))), 1), 'laser'] for (i, j), m, q in zip(tops, n, sure) if m >= 5 and q > -0.5]
+    tops = peaks(h, 3.2, lambda t: min(6, 1.6 + 0.2 * t)); own = crowns(tops, h, mask, lambda t: min(9, 2.2 + 0.32 * t)); k = own >= 0; n = np.bincount(own[k], minlength=len(tops)); open_ = np.bincount(own[k], through[k], len(tops)) / np.maximum(np.bincount(own[k], hits[k], len(tops)), 1)
+    return [[round(float(s.A.x0 + j + .5), 1), round(float(s.A.z0 + i + .5), 1), round(float(h[i, j]), 1), round(float(min(8, max(0.8, np.sqrt(m / np.pi)))), 1), 'laser'] for (i, j), m, q in zip(tops, n, open_) if m >= 5 and q > 0.5]
 
 
 def big(m, least):
@@ -151,7 +154,7 @@ def ground(s, plants, trees):
 
 
 def main(year):
-    s = Year(year); points = s.trees(); trees = old_trees(s, points) if s.old else new_trees(s, points); c = ground(s, s.plants(), trees); A = s.A
+    s = Year(year); trees = old_trees(s, s.trees()) if s.old else new_trees(s); c = ground(s, s.plants(), trees); A = s.A
     if s.old: bushes = [[x, z, h] for x, z, h in json.load(open('data/years/1998-trees.json'))['bushes'] if s.inside(x, z) and s.same[int(z - A.z0), int(x - A.x0)] and c[int(z - A.z0), int(x - A.x0)] == SHRUB]
     else: low = np.where(c == SHRUB, np.minimum(s.top, 3), 0); bushes = [[round(float(A.x0 + j + .5), 1), round(float(A.z0 + i + .5), 1), round(float(low[max(0, i - 1):i + 2, max(0, j - 1):j + 2].max()), 1)] for i, j in peaks(low, 0.5, lambda t: 1.6)]
     out = c[M:-M, M:-M]; x0, z0 = A.x0 + M, A.z0 + M
