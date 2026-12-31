@@ -1,5 +1,6 @@
 // More houses that people in Eslöv know, made by hand: Rådhuset, the old cinema at Norregatan, the two
-// chapels of brick, Sjöhusgården by the lake, the gables of the folk high school and the pools of Karlsrobadet.
+// chapels of brick, Sjöhusgården by the lake, the gables of the folk high school, the pools of Karlsrobadet, the shallow
+// pool at Gröna torg and the stage by Trollsjön.
 //
 // data/years/1998-landmarks.json says where they stand and how anyone knows. Heights are metres over the
 // ground at the house, s and o its own directions, as in tools/portraits.mjs.
@@ -175,4 +176,36 @@ export function buildPool(D, has) {
   for (let i = 1; i <= (D.lanes ?? 0); i++) { const o = -b + (i - 0.5) * 2 * b / D.lanes; sheet('plain', [[-a + 1, y + 0.01, o - 0.12], [a - 1, y + 0.01, o - 0.12], [a - 1, y + 0.01, o + 0.12], [-a + 1, y + 0.01, o + 0.12]], WATER.map((v) => v * 0.72), [0, 1, 0]); box('plain', a + 0.05, a + 0.5, 0.05, 0.6, o - 0.25, o + 0.25, [176, 174, 166]); }
   if (D.lanes) for (const k of both) for (const s of [-a + 1.5, a - 1.5]) for (const e of both) { const o = k * b; beam('plain', [s + e * 0.25, -0.3, o - k * 0.08], [s + e * 0.25, 0.85, o - k * 0.08], 0.05, 0.05, [170, 174, 176]); beam('plain', [s + e * 0.25, 0.85, o - k * 0.08], [s + e * 0.25, 0.85, o + k * 0.55], 0.05, 0.05, [170, 174, 176]); beam('plain', [s + e * 0.25, 0.85, o + k * 0.55], [s + e * 0.25, 0, o + k * 0.55], 0.05, 0.05, [170, 174, 176]); }
   const made = close(rect([-a - 0.1, a + 0.1], [-b - 0.1, b + 0.1]), D.name); made.keep = []; for (let s = -a; s <= a; s += Math.min(b, 4)) made.keep.push([...out.spot(s, 0), b + 1.5]); return made;
+}
+
+// ---------------------------------------------------------------- a shallow pool with a rim of stones that one can step over, dry when nobody fills it
+
+export function buildBasin(D, has) {
+  const H = house(D, has), { out, sheet, lid, walls, opening, floor, close } = H, STONE = [126, 134, 146], SETTS = [98, 104, 114], WATER = [58, 70, 72];
+  // The rim is known by the line along its middle: half its width to each side of that. The line goes round clockwise as seen from above.
+  const side = (d) => D.rim.map((p, i, r) => { const a = r[(i + r.length - 1) % r.length], b = r[(i + 1) % r.length], n = [[p, a], [b, p]].map(([u, v]) => { const l = Math.hypot(u[0] - v[0], u[1] - v[1]); return [(u[1] - v[1]) / l, (v[0] - u[0]) / l]; }), m = [n[0][0] + n[1][0], n[0][1] + n[1][1]], k = 2 * d / (m[0] ** 2 + m[1] ** 2); return out.local([p[0] + m[0] * k, p[1] + m[1] * k]); });
+  const outer = side(D.wide / 2), inner = side(-D.wide / 2), at = (ring, y) => ring.map(([s, o]) => [s, y + has.base, o]);
+  opening(outer); walls('tile', outer, -0.8, D.high, STONE); lid('tile', outer, D.high, STONE, [inner]);
+  inner.forEach((p, i) => { const q = inner[(i + 1) % inner.length]; sheet('tile', [[p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], D.high, q[1]], [p[0], D.high, p[1]]], STONE.map((v) => v * 0.85), [p[1] - q[1], 0, q[0] - p[0]]); });      // these look into the pool
+  if (D.water) lid('plain', inner, D.water.deep, WATER); else lid('tile', inner, 0, SETTS);
+  floor(at(outer, D.high), 0, [at(inner, D.high)]); floor(at(inner, 0));
+  const made = close(outer, null); made.mark = null; made.solid = []; made.keep = D.keep; return made;
+}
+
+// ---------------------------------------------------------------- the open-air stage in the park: s goes south, o west. The front is open and looks east
+
+export function buildStage(D, has) {
+  const H = house(D, has), { out, sheet, box, floor, bar, close } = H, [a, b, front, back] = D.body, [w, l] = D.roof, F = D.floor, T = 0.22, WHITE = [206, 204, 196], BASE = [128, 116, 102], WOOD = [150, 134, 108], GREY = [122, 126, 124], under = (o) => lerp(D.under[0], D.under[1], o / l), level = has.base;
+  box('stone', a, b, LOW, F - 0.1, front, back, BASE); box('plain', a - 0.04, b + 0.04, F - 0.1, F, front - 0.06, back, WHITE); sheet('boards', rect([a + T, b - T], [front, back - T]).map(([s, o]) => [s, F + 0.01, o]), WOOD, [0, 1, 0]);
+  const side = (s, k, colour) => sheet('plaster', [[s, F, front], [s, F, back], [s, under(back), back], [s, under(front), front]], colour, [k, 0, 0]);
+  side(a, -1, WHITE); side(a + T, 1, GREY); side(b, 1, WHITE); side(b - T, -1, GREY); for (const s of [a, b - T]) sheet('plain', [[s, F, front], [s + T, F, front], [s + T, under(front), front], [s, under(front), front]], WHITE, [0, 0, -1]);
+  sheet('plaster', [[a, F, back], [b, F, back], [b, under(back), back], [a, under(back), back]], WHITE, [0, 0, 1]); sheet('panel', [[a + T, F, back - T], [b - T, F, back - T], [b - T, under(back - T), back - T], [a + T, under(back - T), back - T]], GREY, [0, 0, -1]);
+  // The roof rises towards the front, with a white edge all round. From below one sees its boards.
+  const roof = (h, way, name, colour) => sheet(name, rect([0, w], [0, l]).map(([s, o]) => [s, under(o) + h, o]), colour, [0, way, 0]); roof(0, -1, 'boards', WOOD); roof(D.edge, 1, 'plain', [128, 130, 128]);
+  for (const [p, q, n] of [[[0, 0], [w, 0], [0, 0, -1]], [[w, 0], [w, l], [1, 0, 0]], [[w, l], [0, l], [0, 0, 1]], [[0, l], [0, 0], [-1, 0, 0]]]) sheet('plain', [[p[0], under(p[1]), p[1]], [q[0], under(q[1]), q[1]], [q[0], under(q[1]) + D.edge, q[1]], [p[0], under(p[1]) + D.edge, p[1]]], WHITE, n);
+  // The low house beside it, and the step in front.
+  const [c, d, near, far, top] = D.annex, [u, v] = D.steps; box('plaster', c, d, LOW, top, near, far, WHITE); box('plain', c, d + 0.3, top, top + 0.3, near - 0.3, far + 0.2, WHITE, [128, 130, 128]); box('stone', u, v, LOW, F / 2, front - 0.45, front, BASE);
+  const flat = (y, s, o) => floor(rect(s, o).map(([p, q]) => [p, y + level, q])); flat(F, [a, b], [front, back]); flat(F / 2, [u, v], [front - 0.45, front]);
+  const wall = (...p) => bar(...p, level - 1, level + 4); wall(a, front, a, back); wall(a, back, b, back); wall(b, back, b, front); wall(b, near, d, near); wall(d, near, d, far); wall(d, far, b, far);
+  const made = close(rect([0, d], [-4, l]), null); made.mark = null; made.solid = []; made.keep = [[...out.spot(w / 2, l / 2), 6.5], [...out.spot(w / 2, -2.5), 5]]; return made;
 }

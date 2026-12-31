@@ -263,11 +263,15 @@ descriptions and photos that were looked at and not copied.
 - **Folkhögskolan** (K15): red brick under pale tiles, with the yard to the west still open. It is built like all other
   houses, from the data file. Only the groups of windows in its two gables are made by hand.
 - **The outdoor pools of Karlsrobadet** (I12): 50 m, 25 m and one to paddle in, with the ground made level round them.
+- **The pool at Gröna torg**, round Granitblomman: a shallow pool with a low rim of stones that one can step over. The rim and
+  the floor are measured by laser. It has water in 1998 and is dry in 2026. That it was filled in 1998 is a guess: it was in 2004 and 2007.
+- **The stage by Trollsjön**: open to the east, where the benches stand, and one can walk up on it. Its place is from the aerial
+  photos, its looks and heights from a photo of 2017.
 
 The sizes of windows, doors and buttresses are read off photos, good to about half a metre. One cannot go inside.
 
 `tools/sculptures.mjs` makes five sculptures and fountains that stood on the squares: Snäckfågel, Leda och svanen,
-Vattenlek, Äventyret and Granitblomma. The first two follow a photo loosely. Granitblomma is measured in photos from
+Vattenlek, Äventyret and Granitblomman. The first two follow a photo loosely. Granitblomman is measured in photos from
 two directions, and its height and its spot come from the laser scans. The other two are stand-ins, because
 only their names, makers and squares are known. Their spots are read off the aerial photos, and those of Snäckfågel
 and Äventyret are guesses.

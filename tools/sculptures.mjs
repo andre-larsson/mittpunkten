@@ -1,12 +1,12 @@
 // The sculptures and fountains that stood on the squares in 1998. Snäckfågeln and Leda follow a photo
-// loosely, and Granitblomma is measured in two. Of the others the name, the maker and the square are known, and
+// loosely, and Granitblomman is measured in two. Of the others the name, the maker and the square are known, and
 // their shape is a stand-in. data/years/1998-landmarks.json says which is which.
 
 import { house } from './portraits.mjs';
 
 const BRONZE = [92, 122, 106], DEEP = [58, 76, 68], GRANITE = [150, 142, 134], PINK = [158, 126, 116], WATER = [50, 60, 60];
 
-// Granitblomma, from the foot to the crown: rings of [s, height over the block, o], s to the east and o to the south. Each ring
+// Granitblomman, from the foot to the crown: rings of [s, height over the block, o], s to the east and o to the south. Each ring
 // begins in the north and goes round by the west: spine, shoulder, rim, four in the hollow, the south-west edge, the south
 // side, the south-east edge and three in the east. Measured from two directions in photos, good to about 5 cm; the east side is a guess.
 const BLOCK = 0.8, PALE = [186, 182, 170], ROUGH = [160, 154, 142], FLOWER = [
