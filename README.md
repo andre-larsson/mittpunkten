@@ -276,6 +276,8 @@ descriptions and photos that were looked at and not copied.
 - **Trollsjögården** (H14), the care home: three wings of red brick with two floors round a courtyard with a pond. It is built like
   all other houses, from the data file; the dark red window bays and the roofs over the doors are made by hand. Its shape is from the
   aerial photos and its looks from a later photo of the courtyard. The sides to the street are a guess.
+  In 1973 its forerunner stands on the same ground: eleven houses and links, read off the photo of that year, with heights from their
+  shadows. The yellow brick, the windows and the doors are a guess.
 
 The sizes of windows, doors and buttresses are read off photos, good to about half a metre. One cannot go inside.
 
