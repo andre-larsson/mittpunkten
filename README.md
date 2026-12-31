@@ -7,6 +7,9 @@ recognisable and if walking it feels right. One can also travel in time, to the 
 
 Play it at https://a403.space/mittpunkten/. A push to `main` puts out a new version.
 
+The [working story bible](STORY.md) collects the premise, characters, scenes and
+open questions for the game. It contains spoilers, including possible endings.
+
 ## Run
 
     npm install
