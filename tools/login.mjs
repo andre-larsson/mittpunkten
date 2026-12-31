@@ -24,7 +24,7 @@ export async function logIn(href) {
   const login = `${user}:${process.env.KP_LM_PASS || await ask('Password: ', true)}`;
   const { status } = await fetch(href, { headers: { Authorization: `Basic ${Buffer.from(login).toString('base64')}`, Range: 'bytes=0-15' } });
   if (status === 401 || status === 403) {
-    console.error(`The login was refused (${status}). Is the password right, and the access to Ortofoto Nedladdning active?${user === kept ? `\nTo use another username, delete ${FILE}` : ''}`);
+    console.error(`The login was refused (${status}). Is the password right, and the access to the products in Geotorget active?${user === kept ? `\nTo use another username, delete ${FILE}` : ''}`);
     process.exit(1);
   }
   if (user !== kept && !process.env.KP_LM_USER) { mkdirSync(path.dirname(FILE), { recursive: true }); writeFileSync(FILE, `${user}\n`, { mode: 0o600 }); }
