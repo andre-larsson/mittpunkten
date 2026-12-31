@@ -1,10 +1,10 @@
-// The sculptures and fountains that stood on the squares in 1998. Leda follows a photo loosely. Snäckfågeln, Vattenlek
-// and Äventyret are measured in one photo each, so that their backs are guesses, and Granitblomman in two.
+// The sculptures and fountains that stood in the town in 1998. Leda follows a photo loosely. Granitblomman is measured in
+// two photos and all the others in one photo each, so that their backs are guesses.
 // data/years/1998-landmarks.json says what their places and their shapes rest on.
 
 import { house } from './portraits.mjs';
 
-const BRONZE = [92, 122, 106], DEEP = [58, 76, 68], PINK = [158, 126, 116], WATER = [50, 60, 60], BROWN = [152, 118, 100], IRON = [62, 72, 66], CONCRETE = [178, 176, 166], MARBLE = [198, 188, 162], OCHRE = [172, 142, 88];
+const BRONZE = [92, 122, 106], DEEP = [58, 76, 68], PINK = [158, 126, 116], WATER = [50, 60, 60], BROWN = [152, 118, 100], IRON = [62, 72, 66], CONCRETE = [178, 176, 166], MARBLE = [198, 188, 162], OCHRE = [172, 142, 88], STEEL = [166, 170, 172], GRANITE = [150, 146, 138], NAVY = [46, 54, 78], GLASS = [74, 150, 196];
 
 // Granitblomman, from the foot to the crown: rings of [s, height over the block, o], s to the east and o to the south. Each ring
 // begins in the north and goes round by the west: spine, shoulder, rim, four in the hollow, the south-west edge, the south
@@ -31,7 +31,7 @@ const BLOCK = 0.8, PALE = [186, 182, 170], ROUGH = [160, 154, 142], FLOWER = [
 ];
 
 export function buildSculpture(D, has) {
-  const { sub, sheet, box, walls, lid, ringOf, square, close } = house({ ...D, along: [Math.cos(D.turn * Math.PI / 180), Math.sin(D.turn * Math.PI / 180)] }, has), LOW = -0.5;
+  const { sub, sheet, box, beam, walls, lid, ringOf, square, close } = house({ ...D, along: [Math.cos(D.turn * Math.PI / 180), Math.sin(D.turn * Math.PI / 180)] }, has), LOW = -0.5;
   // A body turned round an axis that may lean: rings at [s, y, o, radius].
   const turned = (name, rings, colour, n = 8) => {
     const at = ([s, y, o, r], i) => { const a = i * 2 * Math.PI / n; return [s + Math.cos(a) * r, y, o + Math.sin(a) * r]; };
@@ -59,6 +59,9 @@ export function buildSculpture(D, has) {
   const person = (s, y, o, h, sway = 0.05) => { turned('plain', [[s, y, o, 0.09 * h], [s + sway, y + 0.25 * h, o, 0.1 * h], [s + sway, y + 0.47 * h, o, 0.14 * h], [s, y + 0.6 * h, o, 0.1 * h], [s - sway, y + 0.76 * h, o, 0.14 * h], [s - sway, y + 0.82 * h, o, 0.06 * h]], BRONZE); turned('plain', [[s - sway, y + 0.82 * h, o, 0.045 * h], [s - sway * 1.4, y + 0.9 * h, o, 0.075 * h], [s - sway * 1.4, y + h, o, 0.035 * h]], BRONZE); };
   // One face of the flower. Its corners run round the stone against the clock as seen from above, and that says which side is out.
   const skin = (...p) => { const [a, b, c] = p.map(([s, y, o]) => [s, y + BLOCK, o]), u = sub(b, a), v = sub(c, a), way = [u[2] * v[1] - u[1] * v[2], u[0] * v[2] - u[2] * v[0], u[1] * v[0] - u[0] * v[1]].map((x) => -x); if (Math.hypot(...way) > 1e-5) sheet('plain', [a, b, c], PALE, way); };
+  // Something flat that is seen from both sides, and a ball.
+  const leaf = (ring, colour, way) => { sheet('plain', ring, colour, way); sheet('plain', ring, colour, way.map((v) => -v)); };
+  const ball = (s, y, o, r, colour, n = 8) => turned('plain', [[s, y - r * 0.95, o, r * 0.3], [s, y - r * 0.6, o, r * 0.8], [s, y, o, r], [s, y + r * 0.6, o, r * 0.8], [s, y + r * 0.95, o, r * 0.3]], colour, n);
   const kinds = {
     // A bird that is also a shell: three legs, two folded wings like a mussel that opens, and a tall neck between them. s and the height are
     // read off the photo, how thick it is from front to back is a guess.
@@ -108,6 +111,81 @@ export function buildSculpture(D, has) {
       const top = FLOWER.at(-1); top.forEach((p, i) => skin(p, top[(i + 1) % top.length], [0.14, 2.4, 0.04]));
       return 0.62;
     },
+    // A column of steel on a block of granite: five wide bands, and between them narrow ones that stand on their corner. How deep the bands are is a guess.
+    column: () => {
+      box('stone', -1.15, 1.15, LOW, 0.5, -1.15, 1.15, GRANITE); const wide = ringOf(16, 1).map(([s, o]) => [s * 1.1, o * 0.75]);
+      for (let k = 0; k < 5; k++) { const y = 0.5 + k * 1.2; walls('plain', ringOf(4, 0.48), y, y + 0.6, STEEL.map((v) => v * 0.86)); walls('plain', wide, y + 0.6, y + 1.2, STEEL); lid('plain', wide, y + 1.2, STEEL); lid('plain', wide, y + 0.6, STEEL, [], -1); }
+      return 1.62;
+    },
+    // Four people who have grown together, of rough blocks of bronze, on a round slab with six sides under it. Blocks: [s, s, y, y, o, o], the height over the slab.
+    crossroads: () => {
+      walls('stone', ringOf(6, 0.4, 0, 0, 30), LOW, 1.32, GRANITE); walls('stone', ringOf(16, 0.45), 1.3, 1.5, GRANITE); lid('stone', ringOf(16, 0.45), 1.5, GRANITE);
+      for (const [a, b, c, d, e, f] of [[-0.29, 0.3, 0, 0.21, -0.22, 0.16], [-0.27, -0.1, 0.2, 0.46, -0.14, 0.2], [-0.29, -0.08, 0.44, 0.56, -0.16, 0.21], [-0.27, -0.06, 0.56, 0.94, -0.14, 0.2], [-0.25, -0.07, 0.94, 1.14, -0.1, 0.16], [-0.25, -0.07, 1.14, 1.29, -0.1, 0.22],
+        [-0.36, -0.25, 0.64, 0.9, -0.16, 0.04], [-0.06, 0.25, 0.94, 1.13, -0.12, 0.16], [-0.06, 0.35, 0.82, 0.95, -0.16, 0.2], [-0.06, 0.04, 0.98, 1.15, 0.02, 0.24], [0.18, 0.31, 0.38, 0.84, -0.18, 0.1], [0.03, 0.37, 0.2, 0.36, -0.1, 0.22], [0.15, 0.25, 0, 0.22, 0, 0.2], [0.25, 0.33, 0.9, 1.1, -0.12, 0.1], [0.19, 0.27, 1.1, 1.2, -0.12, 0.06], [-0.1, 0.24, 0.3, 0.9, -0.24, -0.1]]) box('plain', a, b, c + 1.5, d + 1.5, e, f, a < -0.2 ? DEEP : [74, 94, 84]);
+      tube([[0.1, 2.3, 0.1, 0.1], [0.02, 2.08, 0.18, 0.09], [-0.04, 1.86, 0.12, 0.07]], [74, 94, 84], 4); tube([[0.12, 2.6, 0.02, 0.06], [0.13, 2.68, 0.03, 0.09], [0.13, 2.76, 0.03, 0.09], [0.12, 2.83, 0.02, 0.05]], BRONZE, 7); ball(-0.31, 2.48, -0.06, 0.09, DEEP, 7);
+      return 0.55;
+    },
+    // A mare and her foal behind her, on a long block of rough granite. They look towards s.
+    mare: () => {
+      box('stone', -0.8, 0.8, LOW, 0.54, -0.42, 0.42, GRANITE); box('plain', -0.64, 0.64, 0.54, 0.58, -0.32, 0.3, IRON); const at = (o) => (p) => [p[0], p[1], o + (p[3] ?? 0), p[2]], A = at(0.1), B = at(-0.2);
+      for (const [colour, make, n, lines] of [[IRON, A, 8, [[[-0.62, 1.46, 0.08], [-0.46, 1.49, 0.18], [-0.09, 1.47, 0.195], [0.27, 1.49, 0.2], [0.46, 1.57, 0.12]], [[0.33, 1.56, 0.16], [0.57, 1.85, 0.11], [0.74, 1.99, 0.08]], [[0.69, 1.98, 0.08], [0.91, 1.86, 0.065], [1.13, 1.72, 0.038]]]],
+        [IRON, A, 5, [[[-0.62, 1.58, 0.05], [-0.68, 1.42, 0.04], [-0.61, 1.22, 0.02]], [[0.735, 2.02, 0.025], [0.745, 2.12, 0.006]], [[-0.49, 1.36, 0.12, 0.08], [-0.55, 0.98, 0.045, 0.09], [-0.53, 0.57, 0.035, 0.09]], [[-0.33, 1.34, 0.11, -0.08], [-0.27, 0.95, 0.045, -0.08], [-0.17, 0.57, 0.035, -0.08]], [[0.34, 1.38, 0.1, 0.08], [0.385, 0.98, 0.04, 0.09], [0.42, 0.57, 0.035, 0.09]], [[0.24, 1.36, 0.09, -0.06], [0.18, 0.95, 0.04, -0.07], [0.2, 0.57, 0.035, -0.07]]]],
+        [DEEP, B, 6, [[[0, 1.18, 0.08], [0.1, 1.18, 0.11], [0.3, 1.17, 0.115], [0.5, 1.23, 0.1], [0.58, 1.3, 0.06]], [[0.51, 1.27, 0.085], [0.73, 1.53, 0.05]], [[0.7, 1.555, 0.052], [0.98, 1.57, 0.024]], [[0.74, 1.58, 0.02], [0.76, 1.68, 0.005]]]],
+        [DEEP, B, 4, [[[0.07, 1.15, 0.06, 0.05], [0.04, 0.86, 0.026, 0.05], [0.075, 0.57, 0.022, 0.05]], [[0.1, 1.15, 0.06, -0.05], [0.12, 0.86, 0.026, -0.05], [0.16, 0.57, 0.022, -0.05]], [[0.48, 1.2, 0.06, 0.05], [0.53, 0.88, 0.026, 0.05], [0.52, 0.57, 0.022, 0.05]], [[0.5, 1.2, 0.06, -0.05], [0.57, 0.88, 0.026, -0.05], [0.59, 0.57, 0.022, -0.05]]]]]) for (const l of lines) tube(l.map(make), colour, n);
+      return 0.98;
+    },
+    // Two boys who jump for a ball. They face each other along s.
+    ballboys: () => {
+      box('stone', -0.4, 0.4, LOW, 0.5, -0.4, 0.4, [172, 156, 146]); box('plain', -0.33, 0.33, 0.5, 0.6, -0.33, 0.33, DEEP);
+      for (const [n, line] of [[7, [[-0.22, 1.18, 0, 0.09], [-0.23, 1.28, 0, 0.095], [-0.26, 1.46, 0, 0.075], [-0.22, 1.64, 0, 0.1], [-0.25, 1.72, 0, 0.05], [-0.3, 1.8, 0, 0.038]]], [6, [[-0.22, 1.22, 0.05, 0.075], [-0.1, 0.96, 0.08, 0.055], [-0.15, 0.62, 0.06, 0.035]]], [5, [[-0.16, 0.63, 0.06, 0.035], [-0.04, 0.615, 0.12, 0.022]]],
+        [6, [[-0.24, 1.2, -0.05, 0.075], [-0.18, 0.95, -0.1, 0.05], [-0.32, 0.74, -0.14, 0.032], [-0.23, 0.62, -0.12, 0.022]]], [5, [[-0.24, 1.67, 0.08, 0.04], [-0.185, 1.93, 0.1, 0.03], [-0.05, 2.17, 0.06, 0.02]]], [5, [[-0.18, 1.67, -0.08, 0.04], [-0.09, 1.89, -0.1, 0.03], [-0.19, 2.13, -0.06, 0.02]]],
+        [7, [[0.27, 1.18, 0, 0.09], [0.28, 1.28, 0, 0.095], [0.29, 1.5, 0, 0.078], [0.31, 1.68, 0, 0.1], [0.34, 1.76, 0, 0.05], [0.38, 1.82, 0, 0.038]]], [6, [[0.24, 1.22, 0.05, 0.075], [0.127, 0.98, 0.07, 0.05], [0.1, 0.62, 0.06, 0.035], [-0.02, 0.615, 0.08, 0.022]]], [6, [[0.31, 1.2, -0.05, 0.075], [0.31, 0.96, -0.08, 0.05], [0.52, 0.72, -0.1, 0.03], [0.5, 0.58, -0.1, 0.022]]],
+        [5, [[0.26, 1.69, 0.08, 0.04], [0.25, 1.9, 0.08, 0.03], [0.34, 2.1, 0.03, 0.02]]], [5, [[0.24, 1.62, -0.08, 0.04], [0.11, 1.54, -0.1, 0.03], [-0.05, 1.65, -0.08, 0.02]]]]) tube(line, IRON, n);
+      ball(-0.34, 1.88, 0, 0.09, IRON); ball(0.4, 1.89, 0, 0.09, IRON); ball(0.34, 2.21, 0.02, 0.113, BRONZE, 10);
+      return 0.55;
+    },
+    // A slender woman who holds one hand to her breast.
+    spring: () => {
+      box('stone', -0.28, 0.28, LOW, 0.35, -0.28, 0.28, GRANITE);
+      for (const k of [-1, 1]) tube([[0.055 * k, 0.35, 0.02 * k, 0.04], [0.06 * k, 0.75, 0.02 * k, 0.055], [0.06 * k, 1.04, 0, 0.085]], BRONZE); tube([[0, 0.98, 0, 0.12], [0, 1.08, 0, 0.13], [0, 1.23, 0, 0.09], [0, 1.4, 0.01, 0.12], [0, 1.5, 0, 0.09], [0.01, 1.62, 0.01, 0.035]], BRONZE, 8); ball(0.02, 1.69, 0.02, 0.085, BRONZE);
+      tube([[-0.13, 1.48, 0, 0.035], [-0.2, 1.22, -0.01, 0.028], [-0.19, 0.98, 0.03, 0.022]], BRONZE, 5); tube([[0.13, 1.48, 0, 0.035], [0.22, 1.25, 0.03, 0.028], [0.08, 1.34, 0.14, 0.022]], BRONZE, 5);
+      return 0.5;
+    },
+    // A little girl who sits on a block with her knee drawn up, and looks down at what she holds by her foot.
+    girl: () => {
+      box('stone', -0.38, 0.38, LOW, 0.55, -0.38, 0.38, [176, 172, 160]);
+      tube([[-0.14, 0.58, -0.04, 0.12], [-0.13, 0.7, -0.03, 0.12], [-0.07, 0.9, 0.01, 0.095], [-0.03, 0.98, 0.03, 0.05], [0, 1.04, 0.05, 0.035]], DEEP, 8); ball(0.01, 1.14, 0.06, 0.105, DEEP); tube([[-0.1, 1.22, 0.01, 0.05], [-0.1, 1.08, 0, 0.05], [-0.06, 1.0, 0, 0.03]], DEEP, 5);
+      tube([[-0.1, 0.65, 0.05, 0.075], [0.1, 0.85, 0.09, 0.05], [0.18, 0.7, 0.1, 0.038], [0.23, 0.57, 0.12, 0.028], [0.31, 0.565, 0.14, 0.02]], DEEP); tube([[-0.1, 0.62, 0.1, 0.07], [0.08, 0.62, 0.26, 0.048], [0.24, 0.59, 0.2, 0.026]], DEEP);
+      for (const k of [-1, 1]) tube([[-0.04 + 0.03 * k, 0.92, 0.03 + 0.08 * k, 0.034], [0.09, 0.79, 0.08 + 0.09 * k, 0.026], [0.22, 0.66, 0.14 + 0.03 * k, 0.018]], DEEP, 5); ball(0.25, 0.64, 0.15, 0.035, BRONZE, 6);
+      return 0.55;
+    },
+    // The head of a child that comes out of a rough block of granite.
+    head: () => {
+      box('stone', -0.24, 0.24, LOW, 0.62, -0.22, 0.22, [112, 110, 106]); box('stone', -0.34, 0.34, 0.62, 0.74, -0.3, 0.3, GRANITE); turned('stone', [[0, 0.74, 0, 0.26], [0, 0.92, 0, 0.265], [0, 1.06, 0, 0.22], [0, 1.14, 0, 0.13]], [136, 134, 130], 7);
+      turned('plain', [[0, 1.08, 0.02, 0.1], [0, 1.17, 0.03, 0.17], [0, 1.32, 0.02, 0.2], [0, 1.46, 0, 0.17], [0, 1.55, -0.02, 0.07]], [146, 144, 140], 10); for (const k of [-1, 1]) { turned('stone', [[0.17 * k, 1.05, -0.02, 0.05], [0.185 * k, 1.16, -0.02, 0.09], [0.17 * k, 1.36, -0.02, 0.09], [0.1 * k, 1.5, -0.02, 0.06]], [128, 126, 122], 7); box('plain', 0.07 * k - 0.028, 0.07 * k + 0.028, 1.315, 1.335, 0.19, 0.212, [92, 92, 90]); }
+      box('plain', -0.02, 0.02, 1.25, 1.32, 0.2, 0.245, [146, 144, 140]); box('plain', -0.045, 0.045, 1.185, 1.2, 0.18, 0.208, [100, 98, 96]);
+      return 0.45;
+    },
+    // A dragonfly over the water of a round pool. The pool and the rod that holds it are guesses: it hangs indoors today.
+    dragonfly: () => {
+      basin(ringOf(24, 1.9), ringOf(24, 1.65), 0.35, CONCRETE, 0.12, 'concrete'); tube([[0, 0, 0, 0.03], [0, 1.35, 0, 0.03]], IRON, 6); const Y = 1.4;
+      tube([[-0.36, Y - 0.02, 0, 0.09], [-0.28, Y, 0, 0.14], [-0.14, Y + 0.03, 0, 0.16], [0.02, Y, 0, 0.12], [0.12, Y - 0.04, 0, 0.06], ...[0, 1, 2, 3, 4, 5].flatMap((k) => [[0.18 + k * 0.13, Y - 0.05 - k * 0.035, 0, 0.055 - k * 0.004], [0.28 + k * 0.13, Y - 0.08 - k * 0.035, 0, 0.042 - k * 0.004]])], BRONZE, 8);
+      for (const k of [-1, 1]) {
+        for (const [root, tip, w] of [[[-0.16, Y + 0.14, 0.07], [-0.5, Y + 0.34, 1.05], 0.13], [[-0.02, Y + 0.1, 0.07], [0.22, Y + 0.24, 1.0], 0.12]]) { const d = sub(tip, root), l = Math.hypot(d[0], d[2]), e = [d[2] / l, 0, -d[0] / l], P = [[0, 0.25], [0.45, 0.6], [0.8, 1], [0.95, 0.7], [1, 0], [0.95, -0.7], [0.8, -1], [0.45, -0.6], [0, -0.25]].map(([t, u]) => [root[0] + d[0] * t + e[0] * u * w, root[1] + d[1] * t, (root[2] + d[2] * t + e[2] * u * w) * k]); leaf(P, [104, 92, 78], [0, 1, 0]); }
+        tube([[0.94, Y - 0.27, 0, 0.02], [1.04, Y - 0.32, 0.06 * k, 0.008]], BRONZE, 4); for (const s of [-0.24, -0.12, 0]) tube([[s, Y - 0.1, 0.06 * k, 0.012], [s - 0.03, Y - 0.24, 0.16 * k, 0.01], [s + 0.04, Y - 0.3, 0.12 * k, 0.008]], DEEP, 4);
+      }
+      return 2;
+    },
+    // A spaceship cut out of steel plate, on a pole: two rings, a hall in the middle, decks to both sides and four discs of blue glass. The word on its
+    // sign and the small people on the decks are left out. How big it is and how high it sits are guesses.
+    spaceship: () => {
+      const Y = 4.75, bar = (a, b, w = 0.05) => beam('plain', [a[0], Y + a[1], 0], [b[0], Y + b[1], 0], 0.03, w, NAVY); box('plain', -0.07, 0.07, LOW, Y - 0.4, -0.07, 0.07, [58, 60, 62]); box('plain', -0.11, 0.11, Y - 0.62, Y - 0.5, -0.11, 0.11, NAVY);
+      for (const [r, from, to] of [[1.15, 0, 28], [0.8, 3, 21]]) for (let k = from; k < to; k++) { const [a, b] = [k, k + 1].map((n) => [Math.cos(n * Math.PI / 15) * r, Math.sin(n * Math.PI / 15) * r]); bar(a, b, 0.06); }
+      for (const [y, a, b] of [[0.34, -1.55, 0.4], [0.2, 0.4, 1.2], [-0.02, -1.55, 1.25], [-0.16, -1.5, -0.4], [-0.3, -1.55, 1.15]]) bar([a, y], [b, y]); for (const s of [-1.35, -0.9, 0.75, 0.98]) bar([s, -0.3], [s, 0.34], 0.025);
+      for (const k of [-1, 1]) { bar([0.42 * k, -0.42], [0.42 * k, 0.42], 0.11); bar([-0.45, 0.39 * k], [0.45, 0.39 * k], 0.1); leaf([[0.5 * k, Y - 0.28, 0.02], [0.55 * k, Y - 0.28, 0.02], [0.55 * k, Y + 0.3, 0.02], [0.5 * k, Y + 0.3, 0.02]], GLASS, [0, 0, 1]); for (const j of [-1, 1]) { bar([0.42 * k, 0.39 * j], [0.95 * k, 0.86 * j]); leaf(ringOf(12, 0.14).map(([s, y]) => [1.02 * k + s, Y + 0.93 * j + y, 0]), GLASS, [0, 0, 1]); } }
+      box('plain', -2, -1.52, Y - 0.42, Y + 0.44, -0.015, 0.015, NAVY); bar([-0.12, 0.4], [-0.12, 1.2], 0.13); leaf([[-0.17, Y, 0], [0.17, Y, 0], [0.17, Y + 0.17, 0], [-0.17, Y + 0.17, 0]], NAVY, [0, 0, 1]); for (let k = 0; k < 7; k++) leaf(ringOf(6, 0.045).map(([s, y]) => [-0.3 + k * 0.1 + s, Y - 0.27 + y, 0]), NAVY, [0, 0, 1]);
+      return 0.35;
+    },
   };
-  const reach = kinds[D.kind](), out = close(ringOf(8, reach, 0, 0, 22.5), D.name); out.keep = [[...D.at, reach + 1.2]]; return out;
+  const reach = kinds[D.kind](), out = close(ringOf(8, reach, 0, 0, 22.5), D.name); out.keep = [[...D.at, reach + 1.2]]; if (!D.name) out.mark = null; return out;
 }

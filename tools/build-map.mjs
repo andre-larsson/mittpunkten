@@ -23,7 +23,7 @@ import { buildSculpture } from './sculptures.mjs';
 import { gaps, layGraves } from './graves.mjs';
 import { scoreTown } from './confidence.mjs';
 import { tellPlaces } from './places.mjs';
-import { buildBasin, buildEastChapel, buildLakeFarm, buildOldCinema, buildPool, buildSchoolGables, buildStage, buildTownHall, buildWestChapel } from './houses.mjs';
+import { buildBasin, buildEastChapel, buildLakeFarm, buildMural, buildOldCinema, buildPavilion, buildPool, buildSchoolGables, buildStage, buildTownHall, buildWestChapel } from './houses.mjs';
 import { buildThings } from './things.mjs';
 import { ornaments } from './fronts.mjs';
 import { placeLamps, LOW, BARE } from './lamps.mjs';
@@ -56,7 +56,7 @@ for (const { outer, holes = [], cover, over = [4] } of layer.grounds) for (const
 const covered = (t) => covers.some((c) => t.i * TILE >= c.x && t.k * TILE >= c.z && (t.i + 1) * TILE <= c.x + c.width && (t.k + 1) * TILE <= c.z + c.height);
 // Houses that everybody knows are made by hand, by tools/portraits.mjs, tools/towers.mjs and tools/houses.mjs: map id -> what it is called in the file, and who makes it.
 const PORTRAITS = new Map([['church', buildChurch], ['civicHall', buildCivicHall], ['oldTower', buildOldTower], ['newTower', buildNewTower], ['silo', buildSilo], ['lostSilo', buildSilo], ['lagerhus', buildLagerhus],
-  ['townHall', buildTownHall], ['oldCinema', buildOldCinema], ['eastChapel', buildEastChapel], ['westChapel', buildWestChapel], ['lakeFarm', buildLakeFarm], ['stage', buildStage]].filter(([name]) => LANDMARKS[name]).map(([name, make]) => [LANDMARKS[name].building, [LANDMARKS[name], make]]));
+  ['townHall', buildTownHall], ['oldCinema', buildOldCinema], ['eastChapel', buildEastChapel], ['westChapel', buildWestChapel], ['lakeFarm', buildLakeFarm], ['stage', buildStage], ['pavilion', buildPavilion]].filter(([name]) => LANDMARKS[name]).map(([name, make]) => [LANDMARKS[name].building, [LANDMARKS[name], make]]));
 const SPIRITS = LANDMARKS.spirits; for (const id of SPIRITS?.replaces ?? []) gone.add(id);
 const OLDEST = 2013;      // the year of the oldest map with shops. One that is first known later gets a window, but no word on its sign.
 // The cemeteries, quarter by quarter.
@@ -70,8 +70,8 @@ if (CINEMA) {
   shapes.set(CINEMA.building, { outer: CINEMA.outline.map(there) }); measured[CINEMA.building] = { parts: CINEMA.parts.map(({ ring, ...part }) => ({ ...part, rings: [ring.map(there)] })) };
   for (const id of CINEMA.newer) if (!PLAN84[id]?.some((e) => e.built === 1987)) PLAN84[id] = [{ built: 1987, wall: ['brick', 'redBrick'], roof: 'brown' }];
 }
-// Two of them are on no map of today, and some houses beside them are built like all others but known better than the map tells.
-const placed = (D) => ([s, o]) => [D.at[0] + D.along[0] * s - D.along[1] * o, D.at[1] + D.along[1] * s + D.along[0] * o], BACK = [LANDMARKS.oldCinema, LANDMARKS.lakeFarm].filter(Boolean), ORDINARY = LANDMARKS.ordinary;
+// Three of them are on no map of today, and some houses beside them are built like all others but known better than the map tells.
+const placed = (D) => ([s, o]) => [D.at[0] + D.along[0] * s - D.along[1] * o, D.at[1] + D.along[1] * s + D.along[0] * o], BACK = [LANDMARKS.oldCinema, LANDMARKS.lakeFarm, LANDMARKS.pavilion].filter(Boolean), ORDINARY = LANDMARKS.ordinary;
 for (const D of [...BACK, ...ORDINARY.houses]) for (const id of D.replaces ?? []) gone.add(id);
 if (LANDMARKS.stage) { const { building, body: [a, b, front, back] } = LANDMARKS.stage; shapes.set(building, { outer: [[a, front], [b, front], [b, back], [a, back]].map(placed(LANDMARKS.stage)) }); }      // the map of today has it four metres off
 for (const h of ORDINARY.houses) { measured[h.id] = { parts: h.parts.map(({ ring, ...part }) => ({ ...part, rings: [ring.map(placed(h))] })) }; uses[h.id] = h.use; PLAN84[h.id] = h.plan; }
@@ -694,8 +694,8 @@ for (const [n, h] of (SPIRITS?.houses ?? []).entries()) {
 for (const [n, D] of [...BACK, ...ORDINARY.houses].entries()) { addBuilding({ id: 92e10 + n, tags: { building: 'yes' }, seen: D.id ?? D.building }, { outer: G.cleanRing(D.outline.map(placed(D))), holes: [] }); count.added++; }
 families(standing);
 for (const f of raise) f();
-// Its yard, the sculptures, the pools and the gables of the folk high school: made by hand, and no houses.
-for (const [D, make] of [[SPIRITS, buildYard], [LANDMARKS.school, buildSchoolGables], ...LANDMARKS.pools.map((d) => [d, buildPool]), ...LANDMARKS.basins.map((d) => [d, buildBasin]), ...LANDMARKS.sculptures.map((d) => [d, buildSculpture])]) {
+// Its yard, the sculptures, the pools, a painted gable and the gables of the folk high school: made by hand, and no houses.
+for (const [D, make] of [[SPIRITS, buildYard], [LANDMARKS.school, buildSchoolGables], ...LANDMARKS.pools.map((d) => [d, buildPool]), ...LANDMARKS.basins.map((d) => [d, buildBasin]), ...LANDMARKS.sculptures.map((d) => [d, buildSculpture]), ...LANDMARKS.murals.map((d) => [d, buildMural])]) {
   if (!D) continue;
   const made = make(D, { shadeOf, base: groundAt(D.ground ?? D.at) }); handmade.push(made); made.solid.forEach((p, i) => collide(p, made.solid[(i + 1) % made.solid.length]));
 }

@@ -1,6 +1,6 @@
 // More houses that people in Eslöv know, made by hand: Rådhuset, the old cinema at Norregatan, the two
 // chapels of brick, Sjöhusgården by the lake, the gables of the folk high school, the pools of Karlsrobadet, the shallow
-// pool at Gröna torg and the stage by Trollsjön.
+// pool at Gröna torg, the stage by Trollsjön, the painted gable at Kanalgatan and the pavilion on Föreningstorget.
 //
 // data/years/1998-landmarks.json says where they stand and how anyone knows. Heights are metres over the
 // ground at the house, s and o its own directions, as in tools/portraits.mjs.
@@ -208,4 +208,33 @@ export function buildStage(D, has) {
   const flat = (y, s, o) => floor(rect(s, o).map(([p, q]) => [p, y + level, q])); flat(F, [a, b], [front, back]); flat(F / 2, [u, v], [front - 0.45, front]);
   const wall = (...p) => bar(...p, level - 1, level + 4); wall(a, front, a, back); wall(a, back, b, back); wall(b, back, b, front); wall(b, near, d, near); wall(d, near, d, far); wall(d, far, b, far);
   const made = close(rect([0, d], [-4, l]), null); made.mark = null; made.solid = []; made.keep = [[...out.spot(w / 2, l / 2), 6.5], [...out.spot(w / 2, -2.5), 5]]; return made;
+}
+
+// ---------------------------------------------------------------- a painted gable: a sun whose rays fill the wall, two small planets, an airship and five pyramids. o is out from the wall
+
+export function buildMural(D, has) {
+  const H = house(D, has), h = D.half, W = wallOf(H, [-h, 0], [h, 0]), S = D.sun, wall = [[-h, D.foot], [h, D.foot], [h, D.wall], [0, D.ridge], [-h, D.wall]], paint = (ring, colour, d) => W.poly('plaster', ring.map(([s, y]) => [s + h, y]), colour, d);
+  // Where a ray from the sun meets the edge of the wall, and how far round the edge that is.
+  const meet = (deg) => { const a = deg * Math.PI / 180, d = [Math.cos(a), Math.sin(a)]; for (let i = 0; i < wall.length; i++) { const p = wall[i], q = wall[(i + 1) % wall.length], e = [q[0] - p[0], q[1] - p[1]], w = d[0] * e[1] - d[1] * e[0], t = ((p[0] - S[0]) * e[1] - (p[1] - S[1]) * e[0]) / w, u = ((p[0] - S[0]) * d[1] - (p[1] - S[1]) * d[0]) / w; if (t > 0 && u >= 0 && u < 1) return { at: [S[0] + d[0] * t, S[1] + d[1] * t], edge: i + u }; } return null; };
+  D.rays.forEach(([from, colour], n) => { const a = meet(from), b = meet(D.rays[(n + 1) % D.rays.length][0]), end = b.edge < a.edge ? b.edge + wall.length : b.edge, ring = [S, a.at]; for (let i = Math.floor(a.edge) + 1; i <= end; i++) ring.push(wall[i % wall.length]); ring.push(b.at); paint(ring, colour, 0.05); });
+  const disc = (s, y, r, colour, d, from = 0, to = 360) => paint([...Array(19)].map((_, i) => { const a = (from + (to - from) * i / 18) * Math.PI / 180; return [s + Math.cos(a) * r, y + Math.sin(a) * r]; }), colour, d);
+  disc(...S, D.size, [222, 192, 172], 0.06); disc(...S, D.size, [190, 92, 84], 0.07, -125, 55);
+  D.orbit.slice(1).forEach((q, i) => { const p = D.orbit[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(p[1] - q[1]) / l * 0.05, (q[0] - p[0]) / l * 0.05]; paint([[p[0] - n[0], p[1] - n[1]], [q[0] - n[0], q[1] - n[1]], [q[0] + n[0], q[1] + n[1]], [p[0] + n[0], p[1] + n[1]]], [206, 168, 84], 0.06); }); for (const p of [D.orbit[0], D.orbit.at(-1)]) disc(...p, 0.38, [218, 178, 150], 0.07);
+  for (const [s, top, wide] of D.pyramids) { paint([[s - wide, D.foot], [s + wide, D.foot], [s, top]], [176, 116, 74], 0.06); paint([[s + wide * 0.3, D.foot], [s + wide, D.foot], [s, top]], [136, 88, 62], 0.07); }
+  { const [s, y] = D.airship, oval = [...Array(16)].map((_, i) => [s + Math.cos(i * Math.PI / 8) * 1.2, y + Math.sin(i * Math.PI / 8) * 0.32]); paint(oval, [196, 196, 188], 0.06); paint([[s - 1.25, y - 0.35], [s - 0.75, y - 0.1], [s - 0.75, y + 0.1], [s - 1.25, y + 0.35]], [172, 172, 168], 0.07); paint([[s - 0.3, y - 0.45], [s + 0.25, y - 0.45], [s + 0.3, y - 0.28], [s - 0.35, y - 0.28]], [150, 150, 148], 0.07); }
+  for (const [s, y, w, t] of D.strips) paint([[s - w / 2, y], [s + w / 2, y], [s + w / 2, y + t], [s - w / 2, y + t]], [104, 116, 152], 0.06); for (const [s, y, w, t] of D.windows) W.pic('sash', s + h, y, w, t, undefined, 0.07);
+  const made = H.close([], null); return Object.assign(made, { mark: null, tree: (p) => p, bush: () => true });
+}
+
+// ---------------------------------------------------------------- the pavilion on Föreningstorget: a low hall with its corners cut, a dark roof and a raised part in the middle
+
+export function buildPavilion(D, has) {
+  const H = house(D, has), { sheet, walls, lid, close } = H, [a, b] = D.half, [c, d] = D.lantern, E = D.eaves, WOOD = [120, 88, 64], ROOF = [62, 60, 58], PALE = [170, 164, 150], cut = (s, o, k) => [[-s + k, -o], [s - k, -o], [s, -o + k], [s, o - k], [s - k, o], [-s + k, o], [-s, o - k], [-s, -o + k]];
+  const low = cut(a, b, D.cut), foot = cut(a - D.over, b - D.over, D.cut - D.over * 0.3), top = cut(c, d, 0.05); walls('boards', foot, LOW, E, WOOD); walls('stone', cut(a - D.over + 0.05, b - D.over + 0.05, D.cut - D.over * 0.3), LOW, 0.4, [138, 132, 124]);
+  lid('boards', low, E - 0.12, WOOD, [], -1); walls('plain', low, E - 0.14, E + 0.08, ROOF); H.round('seams', low, E + 0.08, top, D.middle[0], ROOF); walls('panel', top, D.middle[0] - 0.05, D.middle[1], PALE); lid('plain', cut(c + 0.25, d + 0.25, 0.1), D.middle[1], ROOF, [], -1); walls('plain', cut(c + 0.25, d + 0.25, 0.1), D.middle[1], D.middle[1] + 0.14, ROOF);
+  { const e = cut(c + 0.25, d + 0.25, 0.1), r = [[0, D.top, -d * 0.5], [0, D.top, d * 0.5]], y = D.middle[1] + 0.14; e.forEach((p, i) => { const q = e[(i + 1) % 8], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], end = (v) => r[v[1] < 0 ? 0 : 1], P = [p[0], y, p[1]], Q = [q[0], y, q[1]]; sheet('seams', end(p) === end(q) ? [P, Q, end(p)] : [P, Q, end(q), end(p)], ROOF, [m[0], 2, m[1]]); }); }
+  // Windows all round, a door to the south and one to the north, and a band of glass in the raised part.
+  foot.forEach((p, i) => { const q = foot[(i + 1) % 8], W = wallOf(H, q, p), n = Math.max(1, Math.round((W.l - 0.3) / 1.7)), step = W.l / n; for (let k = 0; k < n; k++) { const door = (i === 0 || i === 4) && k === Math.floor(n / 2); W.pic(door ? 'door' : 'sash', (k + 0.5) * step, door ? 0 : 0.95, door ? 1.1 : Math.min(1.35, step - 0.3), door ? 2.15 : 1.4); } });
+  top.forEach((p, i) => { const q = top[(i + 1) % 8], W = wallOf(H, q, p); if (W.l < 1) return; const n = Math.round(W.l / 1.1); for (let k = 0; k < n; k++) W.pic('sash', (k + 0.5) * W.l / n, D.middle[0] + 0.12, W.l / n - 0.12, D.middle[1] - D.middle[0] - 0.24); });
+  const made = close(foot, null); made.mark = null; made.keep = [[...D.at, b + 1]]; return made;
 }

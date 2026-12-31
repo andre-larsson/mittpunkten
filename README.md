@@ -270,13 +270,21 @@ descriptions and photos that were looked at and not copied.
   the floor are measured by laser. It has water in 1998 and is dry in 2026. That it was filled in 1998 is a guess: it was in 2004 and 2007.
 - **The stage by Trollsjön**: open to the east, where the benches stand, and one can walk up on it. Its place is from the aerial
   photos, its looks and heights from a photo of 2017.
+- **The pavilion on Föreningstorget** (M12): a low hall with its corners cut and a raised part in the middle, measured in the laser
+  scan of 2018. It came after 1973 and was gone in 2025. What it was is not known, and its walls, windows and doors are guesses.
+- **The painted gable** at the corner of Kanalgatan and Västergatan (L13), from 1986: drawn anew and much simpler than the real one.
 
 The sizes of windows, doors and buttresses are read off photos, good to about half a metre. One cannot go inside.
 
-`tools/sculptures.mjs` makes five sculptures and fountains that stood on the squares: Snäckfågel, Leda och svanen,
+`tools/sculptures.mjs` makes fourteen sculptures and fountains. Five stood on the squares: Snäckfågel, Leda och svanen,
 Vattenlek, Äventyret and Granitblomman. Leda och svanen follows a photo loosely. Granitblomman is measured in photos from
-two directions, the other three in one photo each on the municipality's pages, so that their backs are guesses. The laser scans
-have all of them but Leda och svanen. Snäckfågel stands in another part of Stora torg in 2026, and Vattenlek is in store then.
+two directions, all the others in one photo each on the municipality's pages, so that their backs are guesses. The laser scans
+have all of the five but Leda och svanen. Snäckfågel stands in another part of Stora torg in 2026, and Vattenlek is in store then.
+
+The other nine have no label on the map yet, because their names have not been agreed on. In the data file they have `what`
+and no `name`. Four are placed by photos and laser scans: the steel column in Edelbergsparken, the bronze group at the old
+courthouse, the mare and foal at Karlsrobadet and the two boys in Kockska parken. Where the other five stood in 1998 is a guess: the woman north
+of the church, the girl and the granite head in Stadsparken, the dragonfly at Trollsjögården and the spaceship at Sallerupskolan.
 
 ### What places are for
 
