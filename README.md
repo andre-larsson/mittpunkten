@@ -272,19 +272,22 @@ descriptions and photos that were looked at and not copied.
   photos, its looks and heights from a photo of 2017.
 - **The pavilion on Föreningstorget** (M12): a low hall with its corners cut and a raised part in the middle, measured in the laser
   scan of 2018. It came after 1973 and was gone in 2025. What it was is not known, and its walls, windows and doors are guesses.
-- **The painted gable** at the corner of Kanalgatan and Västergatan (L13), from 1986: drawn anew and much simpler than the real one.
+- **Solglöd**, the painted gable at the corner of Kanalgatan and Västergatan (L13), from 1986: drawn anew and much simpler than the real one.
+- **Trollsjögården** (H14), the care home: three wings of red brick with two floors round a courtyard with a pond. It is built like
+  all other houses, from the data file; the dark red window bays and the roofs over the doors are made by hand. Its shape is from the
+  aerial photos and its looks from a later photo of the courtyard. The sides to the street are a guess.
 
 The sizes of windows, doors and buttresses are read off photos, good to about half a metre. One cannot go inside.
 
-`tools/sculptures.mjs` makes fourteen sculptures and fountains. Five stood on the squares: Snäckfågel, Leda och svanen,
+`tools/sculptures.mjs` makes fourteen sculptures and fountains, and a pond. Five stood on the squares: Snäckfågel, Leda och svanen,
 Vattenlek, Äventyret and Granitblomman. Leda och svanen follows a photo loosely. Granitblomman is measured in photos from
 two directions, all the others in one photo each on the municipality's pages, so that their backs are guesses. The laser scans
 have all of the five but Leda och svanen. Snäckfågel stands in another part of Stora torg in 2026, and Vattenlek is in store then.
 
-The other nine have no label on the map yet, because their names have not been agreed on. In the data file they have `what`
-and no `name`. Four are placed by photos and laser scans: the steel column in Edelbergsparken, the bronze group at the old
-courthouse, the mare and foal at Karlsrobadet and the two boys in Kockska parken. Where the other five stood in 1998 is a guess: the woman north
-of the church, the girl and the granite head in Stadsparken, the dragonfly at Trollsjögården and the spaceship at Sallerupskolan.
+Four of the other nine are placed by photos and laser scans: Begynnelse in Edelbergsparken, Vägskälet at the old courthouse, Sto
+med föl at Karlsrobadet and Bollspelande pojkar in Kockska parken. Where the other five stood in 1998 is a guess: Prima Vera north of
+the church, Flicka med snäcka and Ulla in Stadsparken, Trollsländan at Trollsjögården and Aniara at Sallerupskolan. All have their
+real titles on the map. One with `what` and no `name` in the data file has no label, as the pond at Trollsjögården.
 
 ### What places are for
 

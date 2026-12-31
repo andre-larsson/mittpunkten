@@ -1,6 +1,7 @@
 // More houses that people in Eslöv know, made by hand: Rådhuset, the old cinema at Norregatan, the two
 // chapels of brick, Sjöhusgården by the lake, the gables of the folk high school, the pools of Karlsrobadet, the shallow
-// pool at Gröna torg, the stage by Trollsjön, the painted gable at Kanalgatan and the pavilion on Föreningstorget.
+// pool at Gröna torg, the stage by Trollsjön, the painted gable at Kanalgatan, the
+// pavilion on Föreningstorget and what is put on to the walls of Trollsjögården.
 //
 // data/years/1998-landmarks.json says where they stand and how anyone knows. Heights are metres over the
 // ground at the house, s and o its own directions, as in tools/portraits.mjs.
@@ -223,7 +224,20 @@ export function buildMural(D, has) {
   for (const [s, top, wide] of D.pyramids) { paint([[s - wide, D.foot], [s + wide, D.foot], [s, top]], [176, 116, 74], 0.06); paint([[s + wide * 0.3, D.foot], [s + wide, D.foot], [s, top]], [136, 88, 62], 0.07); }
   { const [s, y] = D.airship, oval = [...Array(16)].map((_, i) => [s + Math.cos(i * Math.PI / 8) * 1.2, y + Math.sin(i * Math.PI / 8) * 0.32]); paint(oval, [196, 196, 188], 0.06); paint([[s - 1.25, y - 0.35], [s - 0.75, y - 0.1], [s - 0.75, y + 0.1], [s - 1.25, y + 0.35]], [172, 172, 168], 0.07); paint([[s - 0.3, y - 0.45], [s + 0.25, y - 0.45], [s + 0.3, y - 0.28], [s - 0.35, y - 0.28]], [150, 150, 148], 0.07); }
   for (const [s, y, w, t] of D.strips) paint([[s - w / 2, y], [s + w / 2, y], [s + w / 2, y + t], [s - w / 2, y + t]], [104, 116, 152], 0.06); for (const [s, y, w, t] of D.windows) W.pic('sash', s + h, y, w, t, undefined, 0.07);
-  const made = H.close([], null); return Object.assign(made, { mark: null, tree: (p) => p, bush: () => true });
+  return Object.assign(H.close([], D.name), { tree: (p) => p, bush: () => true });
+}
+
+// ---------------------------------------------------------------- Trollsjögården: window bays of dark red wood and roofs over the doors, on a house that is built like all others
+
+export function buildCareHome(D, has) {
+  const H = house(D, has), { box, walls, lid, close } = H, RED = [120, 46, 42], PALE = [188, 184, 174], [wide, deep, top] = D.bay;
+  for (const [s, o, x, z] of D.bays) {
+    const p = (u, d) => [s - z * u + x * d, o + x * u + z * d], w = wide / 2, ring = [p(-w, -0.1), p(-w, deep), p(w, deep), p(w, -0.1)]; walls('panel', ring, 0.25, top, RED); lid('plain', ring, 0.25, RED, [], -1); const over = [p(-w - 0.2, -0.1), p(-w - 0.2, deep + 0.25), p(w + 0.2, deep + 0.25), p(w + 0.2, -0.1)]; walls('plain', over, top, top + 0.14, RED); lid('plain', over, top + 0.14, RED.map((v) => v * 0.8)); lid('plain', over, top, PALE, [], -1);
+    for (const y of D.floors) { const at = (u, d) => { const [a, b] = p(u, d); return [a, y + 0.75, b]; }; for (const k of both) { H.picture('sash', at(k * w / 2, deep), w - 0.16, 1.45, [x, 0, z]); H.picture('sash', at(k * w, deep / 2), deep - 0.2, 1.45, [-z * k, 0, x * k]); } }
+  }
+  for (const { high, ring, posts } of D.canopies) { walls('plain', ring, high, high + 0.2, RED); lid('plain', ring, high + 0.2, [150, 148, 142]); lid('boards', ring, high, PALE, [], -1); const c = ring.reduce((v, q) => [v[0] + q[0] / ring.length, v[1] + q[1] / ring.length], [0, 0]); for (const n of posts) { const [s, o] = ring[n].map((v, i) => v + (c[i] - v) * 0.1); box('plain', s - 0.05, s + 0.05, LOW, high, o - 0.05, o + 0.05, RED); } }
+  for (const [s, o, x, z] of D.doors) H.picture('door', [s, 0, o], 1.7, 2.2, [x, 0, z], undefined, 0.06);
+  return Object.assign(close([], null), { mark: null, tree: (p) => p, bush: () => true });
 }
 
 // ---------------------------------------------------------------- the pavilion on Föreningstorget: a low hall with its corners cut, a dark roof and a raised part in the middle

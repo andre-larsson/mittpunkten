@@ -23,7 +23,7 @@ import { buildSculpture } from './sculptures.mjs';
 import { gaps, layGraves } from './graves.mjs';
 import { scoreTown } from './confidence.mjs';
 import { tellPlaces } from './places.mjs';
-import { buildBasin, buildEastChapel, buildLakeFarm, buildMural, buildOldCinema, buildPavilion, buildPool, buildSchoolGables, buildStage, buildTownHall, buildWestChapel } from './houses.mjs';
+import { buildBasin, buildCareHome, buildEastChapel, buildLakeFarm, buildMural, buildOldCinema, buildPavilion, buildPool, buildSchoolGables, buildStage, buildTownHall, buildWestChapel } from './houses.mjs';
 import { buildThings } from './things.mjs';
 import { ornaments } from './fronts.mjs';
 import { placeLamps, LOW, BARE } from './lamps.mjs';
@@ -75,7 +75,7 @@ const placed = (D) => ([s, o]) => [D.at[0] + D.along[0] * s - D.along[1] * o, D.
 for (const D of [...BACK, ...ORDINARY.houses]) for (const id of D.replaces ?? []) gone.add(id);
 if (LANDMARKS.stage) { const { building, body: [a, b, front, back] } = LANDMARKS.stage; shapes.set(building, { outer: [[a, front], [b, front], [b, back], [a, back]].map(placed(LANDMARKS.stage)) }); }      // the map of today has it four metres off
 for (const h of ORDINARY.houses) { measured[h.id] = { parts: h.parts.map(({ ring, ...part }) => ({ ...part, rings: [ring.map(placed(h))] })) }; uses[h.id] = h.use; PLAN84[h.id] = h.plan; }
-for (const [id, k] of Object.entries(ORDINARY.know)) { if (k.plan) PLAN84[id] = k.plan; if (k.wall) measured[id] = { parts: [{ wall: k.wall, rise: k.rise, roof: k.roof }] }; }
+for (const [id, k] of Object.entries(ORDINARY.know)) { if (k.plan) PLAN84[id] = k.plan; if (k.wall) measured[id] = { parts: [{ wall: k.wall, rise: k.rise, roof: k.roof }] }; if (k.parts) measured[id] = { parts: k.parts }; if (k.use) uses[id] = k.use; }
 // Written beside the old file and then put in its place, so that nobody reads half a file.
 function save(file, data) { mkdirSync(file.slice(0, file.lastIndexOf('/')), { recursive: true }); writeFileSync(`${file}.new`, data); renameSync(`${file}.new`, file); }
 const count = { left: 0, cut: 0, reshaped: 0, roadsBack: 0, added: 0, buildings: 0, walls: 0, doors: 0, gabled: 0, hipped: 0, flat: 0, measured: 0, roads: 0, rails: 0, areas: 0, barriers: 0 };
@@ -440,7 +440,7 @@ function whole(walls) {
 // plane, or two that meet in the ridge, so any outline can carry it: the walls
 // simply reach up to it, and the gables come by themselves.
 function addPart(t, rings, part, f, roofCol, edges, siblings) {
-  const { wall: H, rise } = part, [along, across] = G.axes(rings[0]), dot = (p, n) => p[0] * n[0] + p[1] * n[1];
+  const { wall: H, rise } = part, [along, across] = part.along ? [part.along, [-part.along[1], part.along[0]]] : G.axes(rings[0]), dot = (p, n) => p[0] * n[0] + p[1] * n[1];
   const range = (n) => { const d = rings[0].map((p) => dot(p, n)); return [Math.min(...d), Math.max(...d)]; };
   const walls = (rs, top, eave = H, ridgeOf = () => null) => { for (const r of rs) r.forEach((a, i) => { const b = r[(i + 1) % r.length]; const { role, above, shop, axes } = roleOf(edges, a, b, siblings, part); facadeWall(t, a, b, eave, top, ridgeOf(a, b), f, role, above, shop, axes); }); };
   const roof = (rs, top) => { for (const tri of triangles({ outer: rs[0], holes: rs.slice(1) })) face(t, tri.map((p) => at(p, top(p))), [roofCol, roofCol, roofCol], UP); };
@@ -694,8 +694,8 @@ for (const [n, h] of (SPIRITS?.houses ?? []).entries()) {
 for (const [n, D] of [...BACK, ...ORDINARY.houses].entries()) { addBuilding({ id: 92e10 + n, tags: { building: 'yes' }, seen: D.id ?? D.building }, { outer: G.cleanRing(D.outline.map(placed(D))), holes: [] }); count.added++; }
 families(standing);
 for (const f of raise) f();
-// Its yard, the sculptures, the pools, a painted gable and the gables of the folk high school: made by hand, and no houses.
-for (const [D, make] of [[SPIRITS, buildYard], [LANDMARKS.school, buildSchoolGables], ...LANDMARKS.pools.map((d) => [d, buildPool]), ...LANDMARKS.basins.map((d) => [d, buildBasin]), ...LANDMARKS.sculptures.map((d) => [d, buildSculpture]), ...LANDMARKS.murals.map((d) => [d, buildMural])]) {
+// Its yard, the sculptures, the pools, a painted gable, the gables of the folk high school and the bays of Trollsjögården: made by hand, and no houses.
+for (const [D, make] of [[SPIRITS, buildYard], [LANDMARKS.school, buildSchoolGables], [LANDMARKS.careHome, buildCareHome], ...LANDMARKS.pools.map((d) => [d, buildPool]), ...LANDMARKS.basins.map((d) => [d, buildBasin]), ...LANDMARKS.sculptures.map((d) => [d, buildSculpture]), ...LANDMARKS.murals.map((d) => [d, buildMural])]) {
   if (!D) continue;
   const made = make(D, { shadeOf, base: groundAt(D.ground ?? D.at) }); handmade.push(made); made.solid.forEach((p, i) => collide(p, made.solid[(i + 1) % made.solid.length]));
 }

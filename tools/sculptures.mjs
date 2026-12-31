@@ -166,9 +166,14 @@ export function buildSculpture(D, has) {
       box('plain', -0.02, 0.02, 1.25, 1.32, 0.2, 0.245, [146, 144, 140]); box('plain', -0.045, 0.045, 1.185, 1.2, 0.18, 0.208, [100, 98, 96]);
       return 0.45;
     },
-    // A dragonfly over the water of a round pool. The pool and the rod that holds it are guesses: it hangs indoors today.
+    // A pond with plants all round, level with the ground.
+    pond: () => {
+      lid('plain', ringOf(24, 2.3), 0.05, WATER); for (let i = 0; i < 26; i++) { const a = i * Math.PI / 13, r = 2.45 + (i * 5 % 3) * 0.14, h = 0.34 + (i * 7 % 4) * 0.06, w = 0.36 + (i * 3 % 4) * 0.05, [s, o] = [Math.cos(a) * r, Math.sin(a) * r]; turned('plain', [[s, 0, o, w * 0.8], [s, h * 0.55, o, w], [s, h, o, w * 0.45]], i % 3 ? [84, 112, 58] : [98, 124, 66], 6); }
+      return 2.35;
+    },
+    // A dragonfly over the water of a round pool, or of the pond. The pool and the rod that holds it are guesses: it hangs indoors today.
     dragonfly: () => {
-      basin(ringOf(24, 1.9), ringOf(24, 1.65), 0.35, CONCRETE, 0.12, 'concrete'); tube([[0, 0, 0, 0.03], [0, 1.35, 0, 0.03]], IRON, 6); const Y = 1.4;
+      if (!D.pond) basin(ringOf(24, 1.9), ringOf(24, 1.65), 0.35, CONCRETE, 0.12, 'concrete'); tube([[0, 0, 0, 0.03], [0, 1.35, 0, 0.03]], IRON, 6); const Y = 1.4;
       tube([[-0.36, Y - 0.02, 0, 0.09], [-0.28, Y, 0, 0.14], [-0.14, Y + 0.03, 0, 0.16], [0.02, Y, 0, 0.12], [0.12, Y - 0.04, 0, 0.06], ...[0, 1, 2, 3, 4, 5].flatMap((k) => [[0.18 + k * 0.13, Y - 0.05 - k * 0.035, 0, 0.055 - k * 0.004], [0.28 + k * 0.13, Y - 0.08 - k * 0.035, 0, 0.042 - k * 0.004]])], BRONZE, 8);
       for (const k of [-1, 1]) {
         for (const [root, tip, w] of [[[-0.16, Y + 0.14, 0.07], [-0.5, Y + 0.34, 1.05], 0.13], [[-0.02, Y + 0.1, 0.07], [0.22, Y + 0.24, 1.0], 0.12]]) { const d = sub(tip, root), l = Math.hypot(d[0], d[2]), e = [d[2] / l, 0, -d[0] / l], P = [[0, 0.25], [0.45, 0.6], [0.8, 1], [0.95, 0.7], [1, 0], [0.95, -0.7], [0.8, -1], [0.45, -0.6], [0, -0.25]].map(([t, u]) => [root[0] + d[0] * t + e[0] * u * w, root[1] + d[1] * t, (root[2] + d[2] * t + e[2] * u * w) * k]); leaf(P, [104, 92, 78], [0, 1, 0]); }

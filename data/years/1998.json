@@ -20645,6 +20645,12 @@
  ],
  "dropped": [],
  "grounds": [
+  {"cover": 1, "over": [4, 6], "what": "the lawn in the courtyard of Trollsjögården", "outer": [[-1200, -45], [-1172, -45], [-1166, -40], [-1166, -6], [-1178, -7], [-1195, -13], [-1203, -15], [-1198, -20], [-1196, -30], [-1199, -38], [-1203, -43]]},
+  {"cover": 1, "over": [4, 6], "what": "the grass along its north wing", "outer": [[-1202, -55], [-1167, -53], [-1167, -49], [-1183, -49], [-1186, -52], [-1193, -52], [-1196, -49], [-1202, -49]]},
+  {"cover": 1, "over": [4, 6], "what": "the grass along its south wing", "outer": [[-1211, -4], [-1204, -10.5], [-1194, -9], [-1180, -3.5], [-1166, -1.5], [-1163, 13], [-1177, 9], [-1191, 4]]},
+  {"cover": 1, "over": [4, 6], "what": "the green strip along the street", "outer": [[-1221.5, -77], [-1239.5, -9], [-1235, -7], [-1217, -77]]},
+  {"cover": 1, "over": [4, 6], "what": "the lawn before its entrance", "outer": [[-1244, 9], [-1233, 11], [-1230, 24], [-1250, 24], [-1254, 20]]},
+  
   {
    "cover": 6,
    "what": "bare ground of the building site",
