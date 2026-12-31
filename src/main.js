@@ -6,6 +6,7 @@ import { Player } from './player.js';
 import { Gate } from './gates.js';
 import { gridRef, gridBox } from './grid.js';
 import { TownMap } from './map.js';
+import { CLEAR, STEPS, Sliders, keptSight, sightWords } from './sight.js';
 import { Night } from './night.js';
 import { LIGHT } from './light.js';
 import { clockTime, sunWords } from './sun.js';
@@ -20,7 +21,6 @@ THREE.ColorManagement.enabled = false;
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
-const FOG_STEPS = [25, 40, 60, 90, 140, 220, 350, 600, 1200];
 const settings = { fog: 140, coarse: true, lines: 240, sky: [168, 172, 172], hud: true };
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -44,12 +44,13 @@ addEventListener('resize', resize);
 resize();
 
 // The fog that the player chose is for a grey day. In clear weather one sees further, in fog and snow less.
-function setFog(far) { settings.fog = far; clearFog(); }
-const sight = (w) => Math.min(Math.max(1200, settings.fog), settings.fog * w.sight);
+function setFog(far) { settings.fog = far; clearFog(); sliders.show(far); }
+const sliders = new Sliders(setFog);
+const sight = (w) => (settings.fog >= CLEAR ? CLEAR : Math.min(Math.max(1200, settings.fog), settings.fog * w.sight));
 function clearFog() {
-  const far = sight(weather.now), near = far * weather.now.near; if (scene.fog.far === far && scene.fog.near === near) return;
-  scene.fog.near = near; scene.fog.far = far;
-  camera.far = far * 1.6 + 20; camera.updateProjectionMatrix();        // lamps shine a little further than the fog lets one see
+  const far = sight(weather.now), near = far >= CLEAR ? far - 1 : far * weather.now.near, eye = player?.flying && player.above > 8 ? 1 : far > 1200 ? 0.2 : 0.12; if (scene.fog.far === far && scene.fog.near === near && camera.near === eye) return;
+  scene.fog.near = near; scene.fog.far = far; camera.near = eye;       // far away, two walls close to each other can only be told apart if nothing is drawn right before the eye
+  camera.far = Math.min(9000, far * 1.6 + 20); camera.updateProjectionMatrix();        // lamps shine a little further than the fog lets one see
 }
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -61,7 +62,7 @@ function readout() {
   const east = Math.round(player.x), north = Math.round(-player.z);
   $('stats').textContent = [
     `${gridRef(player.x, player.z) || 'off the grid'}   ${Math.abs(east)} m ${east < 0 ? 'west' : 'east'}, ${Math.abs(north)} m ${north < 0 ? 'south' : 'north'} of the station   facing ${COMPASS[Math.round(player.heading / 45) % 8]}`,
-    `${player.speed.toFixed(1)} m/s${player.fast ? `  FAST (${player.pace} m/s)` : ''}${player.flying ? `  FLYING ${Math.round(player.above)} m up` : ''}${player.ghost ? '  THROUGH WALLS' : ''}   fog ${Math.round(scene.fog.far)} m${laid ? `   photo of ${laid.year} on the ground` : ''}   ${Math.round(world.triangles / 1000)}k triangles   ${fps} fps`,
+    `${player.speed.toFixed(1)} m/s${player.fast ? `  FAST (${player.pace} m/s)` : ''}${player.flying ? `  FLYING ${Math.round(player.above)} m up` : ''}${player.ghost ? '  THROUGH WALLS' : ''}   ${scene.fog.far >= CLEAR ? 'no fog' : `fog ${Math.round(scene.fog.far)} m`}${laid ? `   photo of ${laid.year} on the ground` : ''}   ${Math.round(world.triangles / 1000)}k triangles   ${fps} fps`,
     [night.real ? `${clockTime(night.time())} on ${dateWords(year.date)} in Eslöv, ${year.season}, sun ${Math.abs(night.sun).toFixed(0)}° ${night.sun < 0 ? 'below' : 'above'} the horizon` : (year.real || year.season !== 'summer') && `${year.season}, ${dateWords(year.date)}`, weather.live ? `now in Eslöv: ${weatherWords()}` : weather.kind !== 'grey' && weather.want.words].filter(Boolean).join('   '),
     pack.places.map((p, n) => `${n + 1} ${p.name}`).join('   '),
   ].filter(Boolean).join('\n');
@@ -79,7 +80,7 @@ function frame(now) {
   if (!map?.open) player.update(dt); else player.contact = false;
   year.step(dt); weather.step(dt); clearFog();
   const far = sight(weather.want), seen = scene.fog.far > far + 1 ? Math.ceil(scene.fog.far / 50) * 50 : far;      // houses go when they are out of sight, not before
-  world.update(player.x, player.z, Math.max(150, Math.min(seen, 900) + 40));
+  world.update(player.x, player.z, Math.max(150, seen + 40)); world.work(8);
   for (const g of world.gates) g.update(dt, now);
   camera.position.set(player.x + player.sway * Math.cos(player.yaw), player.height, player.z - player.sway * Math.sin(player.yaw));
   camera.rotation.set(player.pitch, player.yaw, 0);
@@ -96,10 +97,14 @@ function frame(now) {
 function goTo(text) {
   const box = gridBox(text), at = box ? { x: (box[0] + box[2]) / 2, z: (box[1] + box[3]) / 2 } : world.findStreet(text);
   if (!at) return false;
-  world.update(at.x, at.z, 250);
+  world.prepare(at.x, at.z);
   const [x, z] = world.openSpot(at.x, at.z), far = Math.hypot(at.x - x, at.z - z) > 1;
   player.place({ x, z, yaw: far ? Math.atan2(x - at.x, z - at.z) : player.yaw });
   return true;
+}
+// Goes to a place from the list on the map: one to start from, a street, or anything with a name, which one then looks at.
+function visit(to) {
+  closeMap(); if (to.street) goTo(to.street); else { world.prepare(to.x, to.z); player.place(to.place ?? world.viewSpot(to.x, to.z)); } flash(to.name);
 }
 // Lays the aerial photo of the next year on the ground, starting with that of the year of the game. After the last one the ground is as it was.
 async function nextPhoto() {
@@ -154,6 +159,7 @@ function openMap() { document.exitPointerLock?.(); player.keys.clear(); map.show
 function closeMap() { map.hide(); player.keys.clear(); }
 $('mapclose').addEventListener('click', closeMap);
 
+function readouts(on) { settings.hud = on; for (const id of ['hud', 'when', 'sight']) $(id).hidden = !on; }
 function closeGoTo() { $('goto').hidden = true; $('goto').classList.remove('wrong'); $('goto').blur(); }
 $('goto').addEventListener('keydown', (e) => {
   e.stopPropagation();                                       // the letters are not for walking
@@ -168,8 +174,8 @@ addEventListener('keydown', (e) => {
   const digit = /^Digit([1-9])$/.exec(e.code);
   if (digit && pack.places[digit[1] - 1]) player.place(pack.places[digit[1] - 1]);
   else if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
-    const n = FOG_STEPS.indexOf(settings.fog) + (e.code === 'BracketLeft' ? -1 : 1);
-    setFog(FOG_STEPS[Math.max(0, Math.min(FOG_STEPS.length - 1, n))]);
+    const n = STEPS.indexOf(settings.fog) + (e.code === 'BracketLeft' ? -1 : 1);
+    setFog(STEPS[Math.max(0, Math.min(STEPS.length - 1, n))]); flash(settings.fog >= CLEAR ? 'No fog' : `You see ${sightWords(settings.fog)}`);
   } else if (e.code === 'KeyP') { settings.coarse = !settings.coarse; resize(); }
   else if (e.code === 'KeyB') { const w = world.gates.some((g) => g.want) ? 0 : 1; for (const g of world.gates) g.want = w; }
   else if (e.code === 'KeyM' && map && !e.ctrlKey && !e.metaKey) openMap();
@@ -186,13 +192,13 @@ addEventListener('keydown', (e) => {
   else if ((e.key === '+' || e.key === '=' || e.key === '-') && !e.ctrlKey && !e.metaKey) player.shift(e.key === '-' ? -1 : 1);
   else if (e.code === 'KeyX' && !e.ctrlKey && !e.metaKey) { player.fly(); flash(player.flying ? 'Flying: Space up, C down, the wheel for the speed' : 'Back on the ground'); }
   else if (e.code === 'KeyN') player.ghost = !player.ghost;
-  else if (e.code === 'KeyH') { settings.hud = !settings.hud; $('hud').hidden = $('when').hidden = !settings.hud; }
+  else if (e.code === 'KeyH') readouts(!settings.hud);
   else if (e.code === 'KeyR') player.place(pack.spawn);
   else if (e.code === 'KeyI' && !e.ctrlKey && !e.metaKey) $('help').hidden = !$('help').hidden;
   else if (e.code === 'Escape') $('help').hidden = true;
   else if (e.code === 'KeyG' && $('start').hidden && !e.ctrlKey && !e.metaKey) {
     e.preventDefault(); document.exitPointerLock?.(); player.keys.clear();
-    settings.hud = true; $('hud').hidden = $('when').hidden = false; $('goto').hidden = false; $('goto').focus(); $('goto').select();
+    readouts(true); $('goto').hidden = false; $('goto').focus(); $('goto').select();
   }
 });
 
@@ -216,14 +222,14 @@ async function start(saved = {}) {
   if (Number.isFinite(saved.x) && Number.isFinite(saved.z)) player.place(saved);
   shadows = new Shadows(renderer, scene, world); year = new Year(world.shapes); weather.cold = () => year.season === 'winter';
   night = new Night({ scene, renderer, world, player, pack, sky, weather, year });
-  setFog(FOG_STEPS.includes(saved.fog) ? saved.fog : settings.fog);
+  for (const id of ['sight', 'sightstart']) sliders.add($(id)); setFog(STEPS.includes(saved.fog) ? saved.fog : keptSight() ?? settings.fog);
   hot?.snapshot?.(() => ({ year: travel.now.year, x: player.x, z: player.z, yaw: player.yaw, fog: settings.fog }));
   $('credit').textContent = credit = 'Map data © OpenStreetMap contributors, ODbL · Aerial photos, laser scans and building register © Lantmäteriet, CC BY 4.0';
   const photos = await fetch('./map/photos.json').then((r) => r.json()).catch(() => []);
-  sheets = new TownMap(photos, { map: $('map'), sheet: $('sheet'), mini: $('mini'), years: $('years'), go: $('mapgo'), under: $('mapunder'), note: $('mapnote'), score: $('mapscore'), card: $('mapplace') }, () => player, (x, z) => { world.update(x, z, 250); const [a, b] = world.openSpot(x, z); player.place({ x: a, z: b, yaw: player.yaw }); });
+  sheets = new TownMap(photos, { map: $('map'), sheet: $('sheet'), mini: $('mini'), years: $('years'), go: $('mapgo'), under: $('mapunder'), note: $('mapnote'), score: $('mapscore'), card: $('mapplace'), list: $('maplist') }, () => player, (x, z) => { world.prepare(x, z); const [a, b] = world.openSpot(x, z); player.place({ x: a, z: b, yaw: player.yaw }); }, visit);
   $('help').append($('start').querySelector('table').cloneNode(true));      // the keys, to look at on the way
   settle(town); for (const id of ['when', 'whenever']) travel.buttons($(id), travelTo); travel.mark(town.about);
-  for (const [id, light] of [['go', 0], ['gonight', 1], ['gonow', 'real']]) { $(id).disabled = false; $(id).addEventListener('click', (e) => { if (light === 'real') { year.follow(true); night.follow(true); followWeather(true); } else night.want = light; night.wake(); $('start').hidden = true; $('hud').hidden = $('when').hidden = !settings.hud; $('mini').hidden = !map; if (e.pointerType !== 'touch') player.capture(); }); }
+  for (const [id, light] of [['go', 0], ['gonight', 1], ['gonow', 'real']]) { $(id).disabled = false; $(id).addEventListener('click', (e) => { if (light === 'real') { year.follow(true); night.follow(true); followWeather(true); } else night.want = light; night.wake(); $('start').hidden = true; readouts(settings.hud); $('mini').hidden = !map; if (e.pointerType !== 'touch') player.capture(); }); }
   window.kp = { get pack() { return pack; }, travel, travelTo, light: LIGHT, world, player, settings, setFog, resize, renderer, camera, goTo, night, weather, year, shadows, get map() { return map; }, nextPhoto };
   requestAnimationFrame(frame);
 }

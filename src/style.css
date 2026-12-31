@@ -9,6 +9,8 @@ body { font: 14px/1.4 ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospa
 #when, #whenever { display: flex; gap: 6px; } #when { position: fixed; left: 12px; top: 28px; } #when[hidden] { display: none; } #whenever { margin: 0 0 10px; } #whenever button { flex: 1; }
 #when button, #whenever button { font-size: 13px; padding: 5px 10px; background: #1c2022b0; color: #f2f0e8; border: 1px solid #f2f0e860; border-radius: 3px; }
 #when button[aria-pressed="true"], #whenever button[aria-pressed="true"] { background: #f2f0e8; color: #1c2022; }
+.sight { display: flex; align-items: center; gap: 8px; font-size: 13px; } .sight input { width: 130px; margin: 0; accent-color: #f2f0e8; cursor: pointer; } .sight output { min-width: 56px; }
+#sight { position: fixed; left: 12px; top: 66px; padding: 3px 10px; background: #1c2022b0; border-radius: 3px; } #sight[hidden] { display: none; } #sightstart { margin: 14px 0 0; } #sightstart input { flex: 1; }
 #credit { position: fixed; right: 10px; top: 8px; font-size: 11px; opacity: 0.75; text-shadow: 0 1px 2px #000; pointer-events: none; }
 
 #mini { position: fixed; right: 12px; bottom: 12px; width: clamp(130px, 22vmin, 210px); aspect-ratio: 1; border-radius: 50%; border: 2px solid #f2f0e8; box-shadow: 0 1px 8px #0009; pointer-events: none; }
@@ -19,7 +21,7 @@ body { font: 14px/1.4 ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospa
 #mapbar button:hover, #mapbar button:focus-visible { background: #3a4246; } #mapbar button[aria-pressed="true"] { background: #f2f0e8; color: #1c2022; }
 #years { display: flex; flex-wrap: wrap; gap: 6px; } #mapgo { margin-left: auto !important; background: #1c5fb8 !important; } #mapgo[hidden] + #mapclose { margin-left: auto; }
 #mapunder, #mapnote { position: absolute; left: 12px; bottom: 12px; padding: 4px 9px; background: #1c2022e6; border-radius: 3px; font-size: 13px; pointer-events: none; } #mapnote { bottom: 46px; } #mapunder:empty, #mapnote:empty { display: none; }
-#map[hidden], #mini[hidden], #mapgo[hidden], .panel[hidden] { display: none; }
+#map[hidden], #mini[hidden], #mapgo[hidden], .panel[hidden] { display: none !important; }
 
 .panel { position: absolute; top: 56px; width: 300px; max-height: calc(100% - 130px); box-sizing: border-box; padding: 14px 16px; overflow: auto; touch-action: pan-y; background: #f7f4eaf5; color: #26221c; border: 1px solid #1c2022; border-radius: 3px; font-family: system-ui, 'DejaVu Sans', sans-serif; font-size: 13px; }
 .panel h2 { margin: 0; font-size: 17px; } .panel h3 { margin: 0; font-size: 15px; flex: 1; } .panel p { margin: 4px 0 0; color: #57503f; }
@@ -28,12 +30,14 @@ body { font: 14px/1.4 ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospa
 #mapscore .key { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.25; } #mapscore .key i { display: block; height: 10px; margin-bottom: 4px; } #mapscore .key b, #mapscore .key span { display: block; }
 .panel .detail { margin-top: 12px; padding-top: 12px; border-top: 1px solid #c9c3ae; } .panel .head { display: flex; gap: 12px; align-items: flex-start; } .panel .head strong { font-size: 22px; line-height: 1; padding-bottom: 3px; border-bottom: 5px solid; }
 .panel dl { margin: 10px 0 0; } .panel dt { display: flex; align-items: center; gap: 7px; margin-top: 8px; } .panel dt i { width: 11px; height: 11px; flex: none; } .panel dt b { margin-left: auto; } .panel dd { margin: 1px 0 0 18px; color: #57503f; }
-#mapscore { right: 12px; } #mapplace { left: 12px; }
+#maplist { display: flex; flex-direction: column; overflow: hidden; } #maplist input { margin: 10px 0 4px; padding: 7px 9px; font: inherit; font-size: 14px; color: #26221c; background: #fff; border: 1px solid #8f8a78; border-radius: 3px; -webkit-user-select: text; user-select: text; }
+#maplist .rows { overflow: auto; touch-action: pan-y; min-height: 0; } #maplist h3 { margin: 12px 0 4px; } #maplist ul { margin: 0; padding: 0; list-style: none; } #maplist li button { display: flex; width: 100%; gap: 10px; align-items: baseline; padding: 5px 6px; border: 0; text-align: left; } #maplist li b { font-weight: 600; } #maplist li span { margin-left: auto; text-align: right; color: #57503f; font-size: 12px; }
+#mapscore, #maplist { right: 12px; } #mapplace { left: 12px; }
 #mapplace .text { color: #26221c; font-size: 14px; margin-top: 8px; } #mapplace h2 { flex: 1; } #mapplace .head { margin-top: 16px; } #mapplace .head:first-child { margin-top: 0; }
 #mapplace ul { margin: 6px 0 0; padding: 0; list-style: none; } #mapplace li { margin-top: 6px; color: #57503f; } #mapplace a { color: #1b4a82; } #mapplace .close { flex: none; padding: 4px 9px; }
 @media (max-width: 640px) {
   .panel { left: 8px !important; right: 8px !important; top: auto; bottom: 56px; width: auto; max-height: 46%; padding: 12px; } #mapscore.picked > p { display: none; } #mapscore .asks { grid-template-columns: repeat(4, 1fr); margin: 8px 0; } #mapscore button { padding: 4px 2px; font-size: 12px; line-height: 1.2; } .panel button { min-height: 44px; } #mapplace a { display: block; padding: 6px 0; }
-  .panel:not([hidden]) ~ #mapunder, #mapplace:not([hidden]) ~ #mapscore { display: none; }
+  .panel:not([hidden]) ~ #mapunder, #mapplace:not([hidden]) ~ #mapscore, #mapplace:not([hidden]) ~ #maplist { display: none; }
 }
 
 #map:not([hidden]) ~ #credit { top: auto; bottom: 3px; color: #26221c; text-shadow: none; }
@@ -56,6 +60,6 @@ td:first-child { opacity: 0.75; white-space: nowrap; }
 #help table { width: max-content; max-width: 100%; margin: 0; font-size: min(13px, 2.1vh); }      /* all of it fits in a low window: it does not scroll */
 .small { font-size: 12px; opacity: 0.7; margin: 6px 0 0; }
 #flash { position: fixed; left: 0; right: 0; top: 34px; text-align: center; text-shadow: 0 1px 2px #000, 0 0 6px #0008; pointer-events: none; }
-@media (max-width: 700px) { #credit { left: 12px; } #when { top: 56px; } #flash { top: 96px; } }      /* the credit takes three lines there */
+@media (max-width: 700px) { #credit { left: 12px; } #when { top: 56px; } #sight { top: 94px; } #flash { top: 128px; } }      /* the credit takes three lines there */
 #black { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 #say { position: fixed; left: 50%; bottom: 24%; transform: translateX(-50%); width: min(620px, calc(100vw - 48px)); text-align: center; font-size: 17px; text-shadow: 0 1px 3px #000, 0 0 10px #000; pointer-events: none; }

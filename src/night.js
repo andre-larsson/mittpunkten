@@ -48,10 +48,10 @@ export class Night {
     const { day, dark, rain, wind } = this.weather.now; this.shine(dt, night); this.sky.setRGB(...day.map((v, j) => Math.min(1, (v * this.dim[j] + (dark[j] - v * this.dim[j]) * e) / 255 + L.flash.value * 0.3))); this.scene.fog.color.copy(this.sky);
     if (this.event) this.tunnel(dt, t, night);
     if (this.version !== this.world.version) {
-      this.version = this.world.version; this.streets = new Streets(this.world.tiles.values()); this.sampleAt = 0;
+      this.version = this.world.version; this.streets = new Streets(this.world.near()); this.sampleAt = 0;
     }
     this.lamps.update(dt, now, p, { night, fog, version: this.version, streets: this.streets,
-      gather: () => [...this.world.tiles.values()].flatMap((q) => [...(q.lamps ?? []), ...(q.shops ?? [])]) });
+      gather: () => this.world.near().flatMap((q) => [...(q.lamps ?? []), ...(q.shops ?? [])]) });
 
     const sample = t >= this.sampleAt || !this.ground;
     if (sample || p.contact) {

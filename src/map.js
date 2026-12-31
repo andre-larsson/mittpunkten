@@ -6,6 +6,7 @@
 import { GRID, gridRef } from './grid.js';
 import { Scores } from './score.js';
 import { PlaceCard } from './places.js';
+import { PlaceList } from './placelist.js';
 
 const INK = { land: '#d8d4c0', casing: '#8f8a78', road: '#f7f4ea', path: '#a08a6a', house: '#8c6c5e', wall: '#5e463c', water: '#8fb0c4', rail: '#33302c', grid: '#3a5f8a', text: '#26221c', halo: '#f7f4ea', me: '#d0342c', goal: '#1c5fb8', line: '#ffd84a' };
 const SMALL = new Set(['footway', 'path', 'cycleway', 'steps', 'track', 'bridleway', 'corridor']);
@@ -15,9 +16,9 @@ const line = (d) => { const out = []; for (let n = 0, x = 0, z = 0; n < d.length
 const trace = (path, pts, close) => { pts.forEach(([x, z], n) => (n ? path.lineTo(x, z) : path.moveTo(x, z))); if (close) path.closePath(); return path; };
 
 export class TownMap {
-  // `el` has the page's elements, `where()` tells where the player is, `go(x, z)` puts them somewhere.
-  constructor(photos, el, where, go) {
-    Object.assign(this, { photos, el, where, go }); this.photo = null; this.lines = true; this.pictures = new Map(); this.listen();
+  // `el` has the page's elements, `where()` tells where the player is, `go(x, z)` puts them somewhere and `visit(place)` to a place from the list.
+  constructor(photos, el, where, go, visit) {
+    Object.assign(this, { photos, el, where, go }); this.list = new PlaceList(el.list, visit); this.photo = null; this.lines = true; this.pictures = new Map(); this.listen();
   }
 
   // The map of another year. `town` comes from src/travel.js.
@@ -31,6 +32,7 @@ export class TownMap {
     const roads = new Map(); for (const [w, kind, l] of plan.roads) { const k = `${SMALL.has(kind) ? 0 : 1},${w}`; if (!roads.has(k)) roads.set(k, new Path2D()); trace(roads.get(k), line(l)); }
     this.roads = [...roads].map(([k, path]) => { const [big, w] = k.split(',').map(Number); return { big: big === 1, w, path }; }).sort((a, b) => a.w - b.w);
     this.rails = plan.rails.reduce((p, l) => trace(p, line(l)), new Path2D()); this.names = plan.names.map(([name, parts]) => ({ name, parts: parts.map(line) })); this.marks = plan.marks ?? [];
+    this.list.enter({ places: this.places, marks: this.marks, named: plan.named ?? 0, streets: this.names.map((s) => s.name), street: (x, z, reach) => this.street(x, z, reach) });
     this.buttons(); if (this.open) this.show();
   }
 
@@ -44,7 +46,8 @@ export class TownMap {
     add('Drawing', () => !this.photo, () => this.setPhoto(null));
     for (const p of this.photos) add(String(p.year), () => this.photo === p, () => this.setPhoto(p));
     if (this.photos.length) add('Lines on photo', () => this.lines, () => { this.lines = !this.lines; this.sheet = null; });
-    if (this.researched) add('Confidence Score', () => !!this.scores?.open, () => this.showScores());
+    if (this.researched) add('Confidence Score', () => !!this.scores?.open, () => { this.list.toggle(false); this.showScores(); });
+    add('Places', () => this.list.open, () => { if (this.scores?.open) this.scores.toggle(); this.list.toggle(); });
   }
   // The scores are fetched the first time somebody asks for them.
   async showScores() {

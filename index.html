@@ -17,6 +17,7 @@
   </div>
   <div id="black"></div>
   <div id="when" role="group" aria-label="The year" hidden></div>
+  <label id="sight" class="sight" hidden></label>
   <div id="flash" role="status"></div>
   <div id="say" role="status"></div>
   <canvas id="mini" hidden></canvas>
@@ -32,6 +33,7 @@
       <ol class="key" aria-label="Colours"></ol>
       <div class="detail" aria-live="polite"></div>
     </section>
+    <section id="maplist" class="panel" aria-label="Places to go to" hidden></section>
     <div id="mapunder"></div>
     <div id="mapnote" role="status"></div>
   </div>
@@ -44,6 +46,7 @@
       <p id="status">Loading the town…</p>
       <div id="whenever" role="group" aria-label="The year to arrive in"></div>
       <div class="ways"><button id="go" disabled>Arrive by day</button><button id="gonight" disabled>Arrive at night</button><button id="gonow" title="With the season, the light and the weather of this moment in Eslöv" disabled>Arrive now</button></div>
+      <label id="sightstart" class="sight"></label>
       <table>
         <tr><td>W A S D, arrows</td><td>walk and turn</td></tr>
         <tr><td>Mouse</td><td>look (click to capture, Esc to release)</td></tr>
@@ -57,10 +60,10 @@
         <tr><td>K</td><td>sound on or off</td></tr>
         <tr><td>1 to 9</td><td>go to a place</td></tr>
         <tr><td>G</td><td>go to a grid square (N15-37) or a street</td></tr>
-        <tr><td>M</td><td>map of the town and its Confidence Score (click a name to read about it, or a spot to go there)</td></tr>
+        <tr><td>M</td><td>map of the town, with a list of places to go to and the Confidence Score (click a name to read about it, or a spot to go there)</td></tr>
         <tr><td>V</td><td>small map on or off</td></tr>
         <tr><td>O</td><td>lay an aerial photo on the ground, then the next year</td></tr>
-        <tr><td>[ and ]</td><td>fog closer or further</td></tr>
+        <tr><td>[ and ]</td><td>see less far or further, up to no fog at all</td></tr>
         <tr><td>P</td><td>coarse or fine pixels</td></tr>
         <tr><td>F, N</td><td>fast travel, walk through walls</td></tr>
         <tr><td>X</td><td>fly where you look, Space up, C down</td></tr>

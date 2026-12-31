@@ -35,7 +35,7 @@ J8-04`. The station is at the north-west corner of N15.
   an area, a street or an id, K copies the place under the mouse, Ctrl+drag copies
   an area and marks nothing. `http://localhost:5198/#M11-87` opens at a square.
 - Game: the readout shows the square, G goes to a square or a street.
-- `node tools/where.mjs M11-87 Norregatan w1240529036` looks things up.
+- `node tools/where.mjs M11-87 Norregatan w1240529036` looks things up, with a link to the game and one to Street View.
 
 The code is `src/grid.js`. The review page holds a copy, and `npm test` compares them.
 
@@ -70,6 +70,12 @@ login, and names the products that the account has no access to yet.
 | Building register, land cover | Byggnader / Marktäcke Nedladdning, vektor | what a building is, what the ground is |
 | Photos of 1957, 1973, 2004 | Ortofoto Nedladdning | what stood before and after 1998; colours |
 | Infrared photo of 2007 | Ortofoto Nedladdning | plants against asphalt and gravel |
+
+`npm run laser` fetches only the laser scans and the ground heights, for the eight parts of the town grid round
+the centre: about 1.2 GB on the disk, the parts with the most houses first. It can be stopped and run again, and
+what is done is kept. `npm run laser -- --list` says what there is and what is here already, without a login,
+and `npm run laser -- "A10 to H19"` takes one part. No other tool reads these parts yet: they are for checking
+where the houses outside the centre stand, and how high they are.
 
 It lands in `data/raw/detail/<area>/` (not in git). `.pts` is 8 bytes a point: x and
 y from the south-west corner in steps of 4 cm, height in cm above `base` (uint16
@@ -131,7 +137,7 @@ on the pin. `http://localhost:5198/#comment-3` opens at a comment.
 | Mouse | look (click to capture, Esc to release) |
 | Shift | run |
 | 1 to 9 | go to a place |
-| [ and ] | fog closer or further |
+| [ and ] | see less far or further, from 25 m up to no fog at all. The slider at the top left does the same, and the page remembers it |
 | P | coarse or fine pixels |
 | F | fast travel |
 | X | fly, and land again. One flies where one looks, Space goes up and C down, Shift faster |
@@ -145,7 +151,7 @@ on the pin. `http://localhost:5198/#comment-3` opens at a comment.
 | Y | the next kind of weather: grey, clear, broken clouds, fog, rain, thunder, sleet, snow. Shift+Y goes back |
 | U | the weather in Eslöv right now, on or off |
 | K | sound on or off |
-| M | the map: drag, zoom, click a spot and go there. The years show aerial photos |
+| M | the map: drag, zoom, click a spot and go there. The years show aerial photos. Places opens a list of all that has a name, and a click goes there. Its search finds streets too |
 | V | the small map on or off |
 | O | lay an aerial photo on the ground, then the next year, then none |
 | H | hide or show the readout |
@@ -153,8 +159,15 @@ on the pin. `http://localhost:5198/#comment-3` opens at a comment.
 | I | show or hide the list of keys. One can walk on while it is open |
 
 Fast travel and flying are there to look around the town while it is being built. Who flies
-goes through walls and roofs, but not into the ground, and lands outside the walls. From high up,
-] moves the fog away.
+goes through walls and roofs, but not into the ground, and lands outside the walls.
+
+Without fog the whole town stands: 1023 tiles, and three to four million triangles. What is within 940 m has all
+its detail. Further away there are no bushes and lamp posts, and the picture of the ground is coarser. The town comes a little at
+a time, the nearest first (`work` in `src/world.js`). It needs a good graphics card.
+
+The list on the map is `src/placelist.js`. It has the places to start from, and all names on the map of that year (`marks` in
+`plan.json`; those from number `named` on are of things made by hand), so a new name is in it by itself. `viewSpot` in
+`src/world.js` finds a spot outdoors, a few steps away, from which one looks at the thing.
 
 On a phone, drag the left half of the screen to walk and the right half to look.
 
@@ -619,7 +632,7 @@ The game is meant to be grey, and it begins that way. Y goes through the other k
 takes the weather of this moment in Eslöv.
 
 - **Kinds:** `src/forecast.js` has them in a table: the colours of the sky, how far one sees, what falls, and what lies on the ground.
-- **How far one sees** is a share of the fog that [ and ] set: two and a half times as far when it is clear, a third in fog.
+- **How far one sees** is a share of the fog that the slider or [ and ] set: two and a half times as far when it is clear, a third in fog. Without fog the weather does not change it.
 - **On the town:** `src/light.js` wets the ground and lays snow on whatever faces up, except what has its own light, as that is indoors.
 - **In the air:** `src/weather.js` draws the sky, the clouds, rain, snow and lightning. Rain and snow also fall under roofs that
   one can stand under outdoors. Whoever has asked their system for less motion gets thunder without flashes.

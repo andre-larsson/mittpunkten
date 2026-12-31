@@ -876,7 +876,7 @@ let shown;
     raw, key, gone, shapes, polysOf, pts, groundAt, shadeOf, lay, collide, houses: standing, housesNear: (p) => [...new Set(nearby(standCells, p, 1))], streetsNear: (p) => nearby(streetCells, p, 2), roadsNear, tracks, toEdge, shops: SHOPS.map((s) => (s[4] > OLDEST && s[4] > YEAR ? [null, ...s.slice(1)] : s)), stones: YARDS.flatMap((y) => y.stones),
     trees: [...tiles.values()].flatMap((t) => t.plants), keepOff: [...places.map((p) => [p.x, p.z, 4]), [...railway.spot(-20, 0), 7], ...handmade.flatMap((made) => made.keep)], hard: (p) => { const c = coverAt(p[0], p[1]); return c === 4 ? 'yes' : !c && 'maybe'; },
   });
-  shown.marks.push(...handmade.map((made) => made.mark).filter(Boolean));
+  shown.named = shown.marks.length; shown.marks.push(...handmade.map((made) => made.mark).filter(Boolean));
   // The lamps come last and take what room is left.
   const { frame } = shown.room, light = [...shown.lights], DARKLY = [44, 44, 46];
   {
@@ -984,7 +984,7 @@ if (past) for (const c of covers) {                           // an older map dr
 }
 plan.areas.sort((a, b) => a.order - b.order || b.size - a.size);
 const planText = JSON.stringify({ year: YEAR, bounds, ground: S.GROUND, areas: plan.areas.map((a) => [a.colour, a.rings.map(steps)]), water: plan.water.map(([w, l]) => [w, steps(l)]), roads: plan.roads.map(([w, k, l]) => [w, k, steps(l)]), rails: plan.rails.map(steps), houses: plan.houses.map((h) => h.rings.map(steps)),
-  tunnels: [[STATION.tunnel.half * 2, steps([railway.spot(0, 0), railway.spot(railway.tunnel.end, 0)])]], names: [...streetNames].map(([name, parts]) => [name, parts.map((p) => steps(p))]), marks: shown.marks.map(([word, x, z]) => [word, Math.round(x), Math.round(z)]) });
+  tunnels: [[STATION.tunnel.half * 2, steps([railway.spot(0, 0), railway.spot(railway.tunnel.end, 0)])]], names: [...streetNames].map(([name, parts]) => [name, parts.map((p) => steps(p))]), marks: shown.marks.map(([word, x, z]) => [word, Math.round(x), Math.round(z)]), named: shown.named });
 save(`${OUT}/plan.json`, planText);
 // The town of this year as a list, for the tools that read the photos: tools/cover-year.py.
 save(`data/work/town-${YEAR}.json`, JSON.stringify({

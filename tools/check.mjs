@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { openPack } from '../src/pack.js';
 import { World } from '../src/world.js';
+import { findPlaces, groupPlaces } from '../src/placelist.js';
 import { footing, Streets, distance, horizon, RAYS } from '../src/surroundings.js';
 import { Player } from '../src/player.js';
 import { sunHeight, sunPlace, afternoon, darkness, clockTime } from '../src/sun.js';
@@ -344,6 +345,20 @@ for (let x = -900; x < 900; x += 150) for (let z = -900; z < 900; z += 150) {   
 check(indoors === 0, `${tried} squares visited, ${indoors} landed in a wall`);
 const street = world.findStreet('smalandsv');
 check(street && (world.update(street.x, street.z, 300), world.street(street.x, street.z)) === 'Smålandsvägen', 'a street is found by the start of its name');
+// The list on the map: everything with a name is in it, and one ends up outdoors, near the thing.
+{
+  const groups = groupPlaces({ places: pack.places, marks: plan.marks, named: plan.named, streets: plan.names.map(([name]) => name), street: () => '' }), [start, own, usual, streets] = groups.map(([, list]) => list), all = new Set([...start, ...own, ...usual].map((p) => p.name));
+  const lost = plan.marks.filter(([name]) => !all.has(name)).map(([name]) => name), tight = [], found = findPlaces(groups, 'vagskal').flatMap(([, list]) => list.map((p) => p.name)), bad = [];
+  check(!lost.length && own.length > 25 && streets.length > 100 && found.includes('Vägskälet') && findPlaces(groups, '').length === 3, `the list of places has ${start.length} to start from, ${own.length} landmarks, ${usual.length} others and ${streets.length} streets${lost.length ? `, but not ${lost.join(', ')}` : ''}`);
+  for (const p of [...own, ...usual]) { world.prepare(p.x, p.z); const v = world.viewSpot(p.x, p.z), far = Math.hypot(v.x - p.x, v.z - p.z), ahead = -Math.sin(v.yaw) * (p.x - v.x) - Math.cos(v.yaw) * (p.z - v.z); if (nearest(v.x, v.z) < 0.7 || far > 90 || ahead < far - 0.1) bad.push(`${p.name} (${far.toFixed(0)} m)`); if (p.own && far < 4) tight.push(p.name); }
+  check(!bad.length && !tight.length, `from the list one arrives outdoors, looking at the place${bad.length ? `, but not at ${bad.join(', ')}` : ''}${tight.length ? `, and too close to ${tight.join(', ')}` : ''}`);
+}
+// Without fog the whole town stands, and only what is near has all its detail.
+{
+  const w = new World(new THREE.Scene(), pack); w.update(0, 0, 10000); const first = w.tiles.size; w.work(1e6); const whole = w.tiles.size, near = w.near().length; w.update(1500, 0, 10000); w.work(1e6);
+  const moved = w.near().filter((t) => t.data && Math.hypot(t.cx - 1500, t.cz) > 1100).length, bare = w.near().filter((t) => t.data && !t.small).length; w.update(1500, 0, 180);
+  check(first < 130 && whole >= keys.length && near < 130 && !moved && !bare && w.tiles.size <= 9 && w.near().length === w.tiles.size, `without fog: ${first} tiles at once, ${whole} in the end, ${near} with all their detail, and ${w.tiles.size} when the fog is back`);
+}
 
 console.log(failed ? `\n${failed} failed` : '\nall passed');
 process.exit(failed ? 1 : 0);
