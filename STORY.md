@@ -10,7 +10,8 @@ again in Eslöv, she has had six years to regret it.
 His first problem is getting to Malmö. By the time he knows how, his problem
 is who he'll leave behind.
 
-[Premise](#premise) · [Story](#story) · [People](#people) ·
+[Premise](#premise) · [How we tell the story](#how-we-tell-the-story) ·
+[Story](#story) · [People](#people) ·
 [Places and years](#places-and-years) · [Horror and everyday life](#horror-and-everyday-life) ·
 [Endings](#endings) · [Open questions](#open-questions) · [Editing this bible](#editing-this-bible)
 
@@ -35,6 +36,73 @@ this section is a **working draft** unless marked otherwise.
 - The player learns by walking, getting lost, talking to people, returning
   to places and noticing what has changed. Horror and magical realism share
   the same ordinary streets. Some mysteries can be lived with.
+
+## How we tell the story
+
+**Working direction.** Most of the time the player walks through Eslöv in
+first person. Let them be the first to notice that something has changed.
+Save cutscenes for moments when the timing of a look, a silence or a
+revelation matters. Leave long stretches of the walk uninterrupted.
+
+### Conversations and choices
+
+Write spoken exchanges with **no dialogue trees or response menus**. The
+traveller speaks occasionally in key scenes. On a walk he leaves room for
+the player to think. He doesn't explain a puzzle or announce that the
+street looks different.
+
+A character can call from a bench, gesture for company, talk while walking
+or fall silent outside a particular house. Two people may already be deep
+in conversation when the player arrives. Let the player linger or leave.
+If a passing remark carries an essential clue, give it a second home.
+Someone who leaves the sect meeting early can still find the route on a
+transparency beside the projector.
+
+**Choices are actions.** Answer a ringing phone, wait with the mother,
+deliver a tape, join the procession or take a shortcut to the station.
+Remember the actions that matter. A later scene can change because of what
+the player did. Keep the final decision at the train door playable.
+
+### Choosing a form for a scene
+
+| Moment | How to tell it | What the player controls |
+|---|---|---|
+| Waking on the train | Let the sound of the headphones draw attention to the empty seat. | Where to look and when to search the carriage. |
+| The tunnel blackout | Stage it in first person. Let the last lamp reveal the railway employee. | Keep walking, stop or turn back. |
+| The morning in 1957 | Repeat the walk across Stora torg. The missing stairs are the first sign he's left 1998. | Where to go and what to compare. |
+| The reunion on the stairs | Try a short illustrated cutscene. Hold on the woman's face when he says “last night.” | Approach her to begin. Return to the same steps afterwards, with her still there. |
+| The sect meeting | Project diagrams and instructional slides in the room. Let the speaker explain a crossing as calmly as a fire drill. | Listen, inspect the material or walk out. |
+| The stranger at the bus shelter | Use a brief in-engine cutscene. Hold the camera still while the town changes behind the stranger. | Sit down to begin. Give control back as the rain returns. |
+| The procession | Let the walkers move through town independently. | Follow someone, get ahead of them or interrupt the crossing. |
+
+### Pictures, voices and sound
+
+Keep the town in the game's low-resolution 3D. For intimate scenes try a
+few detailed, muted illustrations with film grain, sparse text, speech and
+subtitles. Hold each image long enough to read a face. Reserve more
+surreal paintings for dreams and glimpses beyond the town. The sect has
+its own visual language of photocopies, overhead transparencies and
+instructional films.
+
+Sound can carry a scene across a cut. On the hotel stairs, keep the same
+wind and distant railway noise under the illustrations and back into the
+walk. Elsewhere let an ordinary station announcement slowly become
+personal. Give the player a chance to hear it behaving normally first.
+
+### A first scene to try
+
+Try the reunion both in the engine and as a handful of stills. Start with
+the approach across the square. A cigarette falls from her hand.
+
+> “We were on the train together.”<br>
+> “Yes.”<br>
+> “Last night.”<br>
+> “Was it?”
+
+Hold the silence. When he sits beside her, she admits she waited here
+every evening, at least for the first winter. Let the player walk away
+afterwards. Which version lets them feel how long she's waited before
+anyone mentions six years?
 
 ## Story
 
@@ -277,9 +345,10 @@ at Kristianstad station in the rain. The woman holds the door.
 
 > “Going to Malmö?”
 
-Leave the controls with the player. He can board again, walk away or,
-if he's learnt enough about her, persuade her to step down. If she does,
-they stand in the rain as the train leaves. A few minutes later an
+Leave the controls with the player. He can board again or walk away. If
+he's learnt enough about her, a gesture or an object he shows her might
+persuade her to step down. If she does, they stand in the rain as the
+train leaves. A few minutes later an
 announcement directs them to another platform. The credits run over an
 entirely uneventful journey home.
 
@@ -297,7 +366,7 @@ entirely uneventful journey home.
 
 These need decisions before their scenes are final.
 
-1. What can the traveller show or say at the door that would persuade the
+1. What can the traveller show or do at the door that would persuade the
    woman to step down? What did she know the first time?
 2. How does he get from the hotel in 1957 back to the stairs in 1998?
    Which small discovery teaches him to change years for himself?
@@ -321,7 +390,9 @@ reunion is genuine. Different witnesses may disagree.
    Keep the current version readable. Git retains earlier drafts.
 3. For each new encounter, record **where and when**, **time experienced
    by each person**, **what the player can do**, **what they learn** and
-   **what changes later**. Check it still works if visited out of order.
+   **what changes later**. Choose [how to tell it](#how-we-tell-the-story).
+   If a cutscene takes control, say when the player gets it back. Check
+   the encounter still works if visited out of order.
 4. Check physical details against the map for that year. Flag deliberate
    impossibilities. Ask before adding names and offer several options.
 
