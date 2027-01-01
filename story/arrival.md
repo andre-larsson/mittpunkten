@@ -1,9 +1,9 @@
 # The arrival — first draft
 
 **Spoilers.** This plays out [section 1 and the first half of section 2](../STORY.md#story)
-of the story bible, from the train door in Kristianstad to the hotel door in
-Eslöv. About fifteen minutes. Lines taken from the bible are unchanged.
-Everything else is a proposal.
+of the story bible, from his parents' house in Kristianstad to the first
+night in Eslöv. Allow about fifteen minutes to reach the hotel. The opening
+and the hotel scene are scripted in the bible.
 
 Sunday 13 September 1998. It was the only wet Sunday that month
 ([sources](#what-is-true-and-what-is-made-up)).
@@ -16,18 +16,22 @@ minute. He takes that one.
 
 So his own train is still on its way, twenty minutes behind him. In Eslöv he
 reads that the next train to Malmö is the 20.50, delayed until 21.10. He
-came on the 20.50. At ten past nine the train he should have been on passes
-over his head while he stands in the tunnel underneath it.
+thought he'd just got off the 20.50. At ten past nine the train he should
+have been on stops at the outer platform.
 
 Nobody points this out. A player who puts the times together knows, a long
 time before the sect says otherwise, that he was never chosen.
 
 ## 1. The door
 
-*Kristianstad, 19.50. First person. The player has control from the first
-second.*
+Open with [Two rings](../STORY.md#two-rings). Play the family's voices
+over black. Let the rain on the station roof come in under his father's
+last few words.
 
-Black. Rain on a tin roof. A loudspeaker, a long way down the platform.
+*Kristianstad, 19.50. First person. The player has control as soon as the
+platform comes into view.*
+
+A loudspeaker, a long way down the platform.
 
 > *Tåget mot Malmö …*
 
@@ -55,7 +59,8 @@ She steps back to let him in. The door shuts behind him by itself.
 
 Seats in groups of four, a lamp over each. Wet coats. He has his bag on his
 shoulder. His ticket is in his wallet and the player can take it out:
-Kristianstad–Malmö, 13 September, 19.50. Nobody comes to punch it.
+Kristianstad–Malmö, 13 September, 19.50. A little nick in one edge, just
+under the time. Nobody comes to punch it.
 
 - **The elderly couple** share a newspaper. He holds the right-hand page and
   she the left, and they turn it together. One ticket lies on the table.
@@ -72,11 +77,15 @@ As the traveller passes, the car falls into the aisle and rolls against his
 shoe. *The player can pick it up and hand it back, or step over it.* If he
 gives it back the boy looks at him carefully and says nothing.
 
-One group of four is free. When the player sits down, the view turns to the
-window. Rain runs sideways over the glass. Behind it is the reflection of
-the carriage, warm and full of people. The newspaper turns. The view grows
-heavy. *This is the only time before the hotel that the game takes the
-controls. It gives them back when he wakes.*
+One group of four is free across the aisle from the boy. When the player
+chooses a seat, he puts his bag on the rack, takes it down and stands it
+upright between his feet. Rain runs sideways over the glass. Behind it is
+the reflection of the carriage, warm and full of people. The newspaper
+turns. The mother's knife scrapes the table. Let us hear that little sound
+clearly once before he falls asleep.
+
+*This is the only time before the hotel that the game takes the controls.
+It gives them back when he wakes.*
 
 ## 3. Nästa Eslöv
 
@@ -233,14 +242,29 @@ many. Some are old.
 
 Warm light behind the hotel door. He takes hold of the handle.
 
-*Cut. The receptionist has a key ready.*
+## 8. The room
+
+*Cut to the desk. Give control back with the key in his hand.* Play
+[the room scene](../STORY.md#the-room) even if he missed the phone box,
+the employee or both. He has the number in his head.
+
+Keep the drawer and the receiver within reach of each other. Let him
+compare the tickets before or after the call. If he goes straight to bed,
+he can still open the drawer in the morning.
+
+Give the player the whole pause after the second ring to put the receiver
+down. While he listens, keep the line in one ear and the room in both.
+Subtitle the source of each sound, including the scrape from the carriage.
+The wall goes quiet as soon as he puts his ear to it.
+
+*Lying down ends the evening. Return control at the window in the morning.*
 
 ## Record
 
 | | |
 |---|---|
-| **Time experienced** | The traveller, one evening. The others on the train, the same hour, as far as he can see. The woman, six years when he meets her again. |
-| **Choices that are remembered** | The toy car, given back or in his pocket. The tube, taken or not. Where he was at ten past nine. |
+| **Time experienced** | The traveller, one evening. The others on the train, the same hour, as far as he can see. The woman, six years when he meets her again. How much time has passed for his parents, or whose voices he heard at the hotel, stays open. |
+| **Choices that are remembered** | The car, returned, pocketed or left behind. The tube, taken or not. Where he was at ten past nine. Whether he let his father pick up, hung up after two rings or went to bed without reaching home. |
 | **What the player learns** | How to walk, run, look, pick up and sit. The tunnel. The way from the station to the square. What the great stairs look like. |
 | **What the player may notice** | The 20.50 hadn't come yet. The man in the suit came in from somewhere dry. The couple had one ticket. |
 
@@ -248,6 +272,10 @@ Warm light behind the hotel door. He takes hold of the handle.
 
 - *The car.* The grown man remembers a stranger who gave it back. Or the
   traveller has it in his pocket, and it's what makes the man believe him.
+  If he left it behind, let the man describe the missing wheel himself.
+- *The call.* If he heard his father at the hotel, use the same take of
+  “Well? How was the train?” in the [ending](../STORY.md#endings). This
+  time the traveller gets to answer.
 - *The ticket.* The one in the hotel drawer has been punched. His own
   hasn't.
 - *The announcement.* At the end, back in Kristianstad, the player hears it
@@ -258,14 +286,9 @@ Warm light behind the hotel door. He takes hold of the handle.
 - *The bus.* He'll just miss it every time.
 - *The cigarette ends.* She's waited on those stairs every evening.
 
-## What this would change in the bible
-
-1. The ordinary Malmö train left Kristianstad **twenty minutes** later.
-   The bible says a few minutes.
-2. It would answer half of open question 3. The note, the clock and what he
-   met at ten past nine are evidence that the ordinary train ran.
-3. The woman is halfway out of her seat when the train leaves. In the bible
-   everyone is sitting.
+**Open.** The note, the clock and the stop at 21.10 suggest the ordinary
+train ran. What could he find outside the station to prove it? See
+[question 3](../STORY.md#open-questions).
 
 ## What the game has and what it needs
 
@@ -281,10 +304,12 @@ night. These fit as they are:
 
 To make: the inside of one carriage, the strip of platform in Kristianstad,
 people, things to pick up, the note, a watch, a passing train's brakes and
-doors, and light in the hotel sign. The blackout should wait until the
-player has read the note. If he goes to the outer platform without reading
-it, the tunnel stays quiet, and ten past nine comes after about two minutes
-up there. If he's left the station, it comes when he's out of sight of it.
+doors, light in the hotel sign, the desk and room, and a working telephone.
+Keep the tunnel quiet on the first walk to the hall. If he goes straight
+to the outer platform without reading the note, ten past nine comes after
+about two minutes up there. If he's left the station, it comes when he's
+out of sight of it. In either case save the blackout for his next walk
+between the middle and outer stairs.
 
 **Try first:** sections 4 to 6, with the employee as a plain standing figure
 and his lines as subtitles. They need the least that's new, and they show

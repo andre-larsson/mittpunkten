@@ -108,25 +108,60 @@ anyone mentions six years?
 
 ### 1. The wrong train
 
-**Draft.** [The arrival](story/arrival.md) plays this out scene by scene, as far
-as the hotel door in section 2.
+**Opening draft.** [The arrival](story/arrival.md) follows the player from
+Kristianstad to the hotel room. The times and the delay are invented.
 
-Sunday evening in September. He's spent the weekend visiting his parents.
-He has work in the morning. An overnight bag, a wallet, a paper ticket,
-loose change. A platform announcement gets lost in the noise of an arriving
-train. He's about to miss it.
+#### Two rings
+
+*Sunday evening, September 1998. Over black, the last few seconds of the
+weekend at his parents' house.*
+
+A zip catches. His mother holds the two sides of the bag together while
+he pulls.
+
+> “There's lunch for tomorrow in there. Keep it upright.”<br>
+> “I will.”<br>
+> “Two rings when you get in.”<br>
+> “Tell Dad.”<br>
+> “He knows.”<br>
+> “He picked up last time.”
+
+From somewhere well inside the house, his father calls out.
+
+> “I wanted to know how the train was.”
+
+The zip runs free. A station loudspeaker crackles.
+
+*Kristianstad, 19.50. First person from the first glimpse of the platform.*
+
+> *Tåget mot Malmö …*<br>
+> *… tjugo minuter …*
+
+Brakes drown out the rest. Through the rain a woman is waving him over.
+She's got her back against a closing door. He can hear it beeping all the
+way down the platform. She waits even if he walks.
 
 > “Going to Malmö?”<br>
 > “Yes.”<br>
 > “So am I.”
 
-The woman holds the door. Give the player time to notice the other passengers
-and their belongings. An elderly couple share a newspaper. A young woman
-listens to a cassette. A man in a suit sleeps. A mother keeps a small boy
-occupied. Rain runs across the glass. The protagonist dozes off.
+She lets him past. The beeping stops.
 
-When he wakes, the carriage is empty. The newspaper is open. Music leaks
-from the headphones. Someone has left half a sandwich.
+#### The last carriage
+
+Let the player walk the aisle. An elderly couple turn the page of a
+newspaper together. A young woman listens to a cassette. A man in a suit
+sleeps. A boy rolls a three-wheeled toy car off the windowsill. The player
+can hand it back. Years later, a grown man will remember the favour.
+
+When the player chooses a seat, he puts his bag on the rack, thinks better
+of it and stands it upright between his feet. Hold on the reflection in
+the window. Across the aisle the boy's mother is sawing a sandwich in half
+with a plastic knife. He dozes off to the scrape of the knife on the table.
+
+Give control back on the same view. His is the only face in the window.
+Somewhere behind him music leaks from a pair of headphones. Half the
+sandwich is still on the table.
 
 > *Eslöv. Nästa Eslöv.*<br>
 > *Samtliga resande ombeds stiga av.*<br>
@@ -134,22 +169,31 @@ from the headphones. Someone has left half a sandwich.
 
 Everyone must get off. The train terminates here.
 
-He steps onto the platform. The train immediately pulls away. In the last
-carriage, all the missing passengers are sitting together, looking at him.
+He can search the empty seats. The door to the last carriage is locked.
+The instant he steps onto the platform the train pulls away. The last
+carriage goes by lit up like a shop window. Everyone's in there, looking
+at him. The woman who held the door is getting to her feet.
 
-**First playable objective in Eslöv — find the platform for Malmö.** The
-timetable gives him twenty minutes. Let him spend them as he likes. Waiting
-at the right platform should yield a clue too.
+**First playable objective in Eslöv — find the platform for Malmö.**
+It's 20.50 by his watch. He crosses the tunnel to the station hall. A note
+in the ticket window says the 20.50 to Malmö is running twenty minutes late.
+Outer platform. The clock above the stairs already says ten past nine.
 
 ### 2. Somewhere to spend the night
 
-The ticket office is shut. The phone has no dial tone. A bicycle leans
-against a wall. Somebody switches on a light across the street. Let the
-player entertain the possibility that this is simply a bad evening.
+The ticket office is shut. He has change for the phone outside. He'll have
+to explain why he's late, so this time he needs his father to pick up.
+There's no dial tone. The coin rattles back into the tray.
 
-In the pedestrian tunnel, a train passes overhead. The tubes go out one
-by one until a single pool of light remains. When the lights come back a
-railway employee is standing at the far end.
+**At 21.10** a train stops. In the tunnel the player hears doors open
+overhead, someone laugh, doors close. On the outer platform they can see
+the rain breaking against the sides of an invisible carriage. Then the gap
+in the rain slides away towards Malmö.
+
+The tubes in the tunnel go out one by one until a single pool of light
+remains. If the player waited upstairs, save the blackout for the walk
+back. When the lights come back a railway employee is standing at the far
+end. He's brought a ladder.
 
 > “You're still here?”<br>
 > “I'm waiting for the train to Malmö.”<br>
@@ -160,9 +204,51 @@ railway employee is standing at the far end.
 He recommends Hotell Övernatten at Stora torg. Asked when the next train
 will arrive, he says, “They usually come eventually.”
 
-The receptionist has a key ready. The room is paid for. A damp towel, a
-paper from Kristianstad. In the bedside drawer he finds his own ticket.
-The original is still in his wallet.
+Let him walk the rest of the way in peace. Past the dark cinema, round
+the corner and up three flights of steps from the square. In the lee of
+one of the planters somebody has been stubbing out cigarettes for a very
+long time.
+
+#### The room
+
+*Hotell Övernatten, later the same evening. Stay in first person.*
+
+The receptionist has a key ready. The room is paid for.
+
+> “Can I use your phone?”<br>
+> “There's one by the bed. Zero for an outside line.”
+
+A damp towel hangs over the back of a chair. A paper from Kristianstad
+lies folded on the bed. In the drawer under the phone is his ticket, down
+to the little nick where he tore it getting it out of his wallet. Someone
+has punched it. He can lay his own beside it. Same nick, no hole.
+
+The player can pick up the receiver. He dials his parents from memory.
+
+The first ring comes through the receiver. On the second ring he hears
+the telephone itself, just the other side of the wall behind the bed.
+
+*Let the player hang up.*
+
+If they put the receiver down after two rings, the phone next door stops
+too. A chair scrapes back. His father, as far away as he was at the start
+of the evening, calls out to his mother.
+
+> “He's home.”
+
+If they wait for a third ring, his father picks up.
+
+> “Well? How was the train?”
+
+His voice comes through the wall. In the receiver there's only the sound
+of a knife scraping a little table.
+
+Leave the player in the room. They can put an ear to the wall, try the
+phone again or go straight to bed. After either exchange the line is dead.
+Hang up early and they can still try again. Going to bed without calling
+leaves the promise hanging until he gets home.
+
+#### Morning
 
 In the morning the view from the window has changed. It's **1957**.
 The hotel front and great stairs he used last night don't belong in this
@@ -211,9 +297,10 @@ sacred. An older folder makes an equally convincing case for four entirely
 different years.
 
 **The discovery about the train.** The demigod sometimes sends trains
-through brief openings to collect passengers. An ordinary Malmö service
-left Kristianstad a few minutes later. He could have caught it. The sect
-insists he was chosen. Give him a way to check their account independently.
+through brief openings to collect passengers. In the [arrival draft](story/arrival.md)
+the ordinary Malmö service left Kristianstad twenty minutes late. He could
+have caught it. The sect insists he was chosen. The note in the station
+and the stop at 21.10 give him grounds to doubt them.
 
 **The turn.** Offer a plausible way home while there's still time to leave
 alone. By now the player knows exactly who would be staying behind.
@@ -351,9 +438,15 @@ at Kristianstad station in the rain. The woman holds the door.
 Leave the controls with the player. He can board again or walk away. If
 he's learnt enough about her, a gesture or an object he shows her might
 persuade her to step down. If she does, they stand in the rain as the
-train leaves. A few minutes later an
-announcement directs them to another platform. The credits run over an
-entirely uneventful journey home.
+train leaves. This time they hear the whole announcement. The Malmö train
+is twenty minutes late. The credits run over an entirely uneventful journey
+home.
+
+**Possible last sound.** In his parents' house the telephone rings twice.
+His father picks up halfway through the second ring.
+
+> “Well? How was the train?”<br>
+> “Fine, Dad.”
 
 **Alternatives to keep available**
 
