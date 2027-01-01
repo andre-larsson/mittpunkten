@@ -108,9 +108,6 @@ anyone mentions six years?
 
 ### 1. The wrong train
 
-**Draft.** [The arrival](story/arrival.md) plays this out scene by scene, as far
-as the hotel door in section 2.
-
 Sunday evening in September. He's spent the weekend visiting his parents.
 He has work in the morning. An overnight bag, a wallet, a paper ticket,
 loose change. A platform announcement gets lost in the noise of an arriving
