@@ -2,11 +2,11 @@
 # Downloads Lantmäteriet's 1998 aerial photo of Eslöv into data/raw/ortho/.
 # Needs a Geotorget account with access to "Ortofoto Nedladdning".
 # Run it in a terminal: it asks for the password and does not keep it. The username
-# is kept in ~/.config/knutpunkt/geotorget-user, see tools/login.mjs.
+# is kept in ~/.config/mittpunkten/geotorget-user, see tools/login.mjs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p data/raw/ortho
-kept=${XDG_CONFIG_HOME:-$HOME/.config}/knutpunkt/geotorget-user
+kept=${XDG_CONFIG_HOME:-$HOME/.config}/mittpunkten/geotorget-user
 user=$(cat "$kept" 2>/dev/null || true)
 if [ -n "$user" ]; then echo "Geotorget username: $user (stored)"; else read -rp 'Geotorget username: ' user; fi
 read -rsp 'Password: ' pass; echo
