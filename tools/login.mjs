@@ -1,12 +1,12 @@
 // The Geotorget login for the download tools. The username is kept in
-// ~/.config/knutpunkt/geotorget-user, outside the project, once it has worked.
+// ~/.config/mittpunkten/geotorget-user, outside the project, once it has worked.
 // The password is asked for every time and never written down.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 
-const FILE = path.join(process.env.XDG_CONFIG_HOME || path.join(homedir(), '.config'), 'knutpunkt', 'geotorget-user');
+const FILE = path.join(process.env.XDG_CONFIG_HOME || path.join(homedir(), '.config'), 'mittpunkten', 'geotorget-user');
 const stored = () => { try { return readFileSync(FILE, 'utf8').trim(); } catch { return ''; } };
 
 function ask(question, hidden) {
